@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncControls
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -127,7 +128,6 @@ internal fun ContactSyncCard(
     GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         shape = MaterialTheme.shapes.extraLarge,
-        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.22f),
     ) {
         Column {
         // Its content on the window margin, the card sitting spacing.small in (docs/DESIGN_SYSTEM.md §7).
@@ -164,7 +164,7 @@ internal fun ContactSyncCard(
             }
             GlassButton(
                 onClick = onPrimary,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                tint = GlassCanonical.primaryTint(MaterialTheme.colorScheme),
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {

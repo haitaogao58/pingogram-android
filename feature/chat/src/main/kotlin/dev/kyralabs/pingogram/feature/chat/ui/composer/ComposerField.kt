@@ -70,6 +70,7 @@ import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import kotlin.math.roundToInt
 
 /**
@@ -101,6 +102,9 @@ internal fun ComposerField(
     trailingIcons: (@Composable RowScope.() -> Unit)? = null,
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     hint: String? = null,
+    // False in a bottom sheet (forward comment, attach caption): a separate window cannot sample
+    // the backdrop, so the pill is translucent tint + highlight fallback glass there.
+    sampleBackdrop: Boolean = true,
     onAiEdit: (() -> Unit)? = null,
     onSnippets: (() -> Unit)? = null,
 ) {
@@ -157,6 +161,8 @@ internal fun ComposerField(
                     placeholder = placeholder,
                     icons = PillIcons(leadingIcons, trailingIcons),
                     focused = focused,
+                    containerColor = containerColor,
+                    sampleBackdrop = sampleBackdrop,
                     hint = hint?.let { InlineHintText(it, textLayout) },
                     customEmoji = customEmoji,
                 ),
@@ -181,6 +187,8 @@ private fun pillDecorator(
     placeholder: String,
     icons: PillIcons,
     focused: Boolean,
+    containerColor: Color,
+    sampleBackdrop: Boolean,
     hint: InlineHintText?,
     customEmoji: FieldCustomEmoji?,
 ): TextFieldDecorator {
@@ -210,13 +218,17 @@ private fun pillDecorator(
         )
     return TextFieldDecorator { innerTextField ->
         Box {
-            TextFieldDefaults.Container(
-                enabled = true,
-                isError = false,
-                interactionSource = interactionSource,
-                modifier = Modifier.matchParentSize(),
-                colors = colors,
-                shape = shape,
+            // Liquid glass (stage 2): the pill refracts the messages behind it; the tint stays
+            // readable over them. Material's container paints nothing over the glass.
+            Box(
+                Modifier
+                    .matchParentSize()
+                    .chatGlass(
+                        shape = shape,
+                        tint = containerColor.copy(alpha = 0.62f),
+                        sampleBackdrop = sampleBackdrop,
+                        refractionScale = 0.7f,
+                    ),
             )
             Row(Modifier.padding(spacing.extraSmall), verticalAlignment = Alignment.Bottom) {
                 icons.leading?.let { leading ->

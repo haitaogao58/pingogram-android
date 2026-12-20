@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.text.resolve
@@ -139,8 +140,7 @@ internal fun HeaderAccountButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
-                                refractionScale = 0.6f,
+                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                             ).padding(3.dp),
                     ) {
                         Avatar(

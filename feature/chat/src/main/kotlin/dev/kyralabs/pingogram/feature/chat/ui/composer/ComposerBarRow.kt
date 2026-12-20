@@ -9,8 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
@@ -37,6 +35,7 @@ import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.sendas.SendAsButton
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -101,7 +100,7 @@ internal fun ComposerBarRow(
             BarTexts(title = title, preview = bar.preview.resolve())
         }
         (bar as? ComposerBar.Edit)?.replace?.let { replace -> ReplaceButton(replace, onReplace) }
-        IconButton(onClick = onClose) {
+        ChatGlassIconButton(onClick = onClose) {
             Icon(painter = painterResource(UiR.drawable.ic_close), contentDescription = stringResource(closeLabel))
         }
     }
@@ -152,7 +151,7 @@ private fun ReplaceButton(
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+        ChatGlassIconButton(onClick = onClick) {
             Icon(painter = painterResource(R.drawable.ic_swap_horiz), contentDescription = label)
         }
     }

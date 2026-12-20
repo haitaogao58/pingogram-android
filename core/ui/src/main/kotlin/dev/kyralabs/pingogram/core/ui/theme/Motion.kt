@@ -8,7 +8,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.PathEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import kotlin.math.sign
 
 /**
@@ -69,9 +69,10 @@ fun AnimatedContentTransitionScope<*>.sharedAxisXExit(
  */
 fun fadeThroughEnter(motionScheme: MotionScheme): EnterTransition =
     fadeIn(motionScheme.defaultEffectsSpec()) +
-        // Stage 1.2 Q-elastic (owner direction): tab/folder switches pop in on a
-        // low-damping spring with overshoot, not a stiff spatial tween.
-        scaleIn(spring(dampingRatio = 0.55f, stiffness = 320f), initialScale = FADE_THROUGH_INITIAL_SCALE)
+        // Stage 1.2 Q-elastic (owner direction), stage 2 naturalised and
+        // slider-driven: tab/folder switches pop in on the GlassSprings pop
+        // spring, not a stiff spatial tween.
+        scaleIn(GlassSprings.pop, initialScale = FADE_THROUGH_INITIAL_SCALE)
 
 /** The outgoing half of a fade-through ([fadeThroughEnter]): a fade out on the [motionScheme]'s fast effects spring. */
 fun fadeThroughExit(motionScheme: MotionScheme): ExitTransition = fadeOut(motionScheme.fastEffectsSpec())

@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
@@ -83,7 +84,7 @@ internal fun AccountCard(
                 // translucent tint so the page behind refracts through it.
                 .liquidGlass(
                     shape = MaterialTheme.shapes.extraLargeIncreased,
-                    tint = colors.primaryContainer.copy(alpha = 0.38f),
+                    tint = GlassCanonical.selectedTint(colors),
                 ).padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
@@ -230,7 +231,7 @@ private fun EditProfileButton(
     GlassButton(
         onClick = onClick,
         modifier = modifier,
-        tint = colors.primary.copy(alpha = 0.50f),
+        tint = GlassCanonical.primaryTint(colors),
         contentColor = colors.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
@@ -253,7 +254,7 @@ private fun QrCodeButton(
     GlassButton(
         onClick = onClick,
         modifier = modifier,
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f),
+        tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(

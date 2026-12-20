@@ -1,11 +1,10 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 
 // The composer floats over the messages (docs/DESIGN_SYSTEM.md §6): no bar behind it, with or without a wallpaper.
@@ -18,5 +17,8 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 @Composable
 internal fun Modifier.composerBars(): Modifier =
     padding(horizontal = MaterialTheme.spacing.small)
-        .clip(MaterialTheme.shapes.extraLarge)
-        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+        .chatGlass(
+            shape = MaterialTheme.shapes.extraLarge,
+            tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+            refractionScale = 0.7f,
+        )

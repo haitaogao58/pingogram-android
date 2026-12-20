@@ -13,7 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -68,8 +69,12 @@ private fun Person(
         modifier =
             modifier
                 .width(sizes.avatarMedium + spacing.extraLarge)
-                .clip(MaterialTheme.shapes.large)
-                .clickable(role = Role.Button, onClick = onClick)
+                // Liquid glass (stage 2): each suggested person is a glass card.
+                .chatsGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                    refractionScale = 0.7f,
+                ).clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = spacing.small)
                 .clearAndSetSemantics { contentDescription = description },
         verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),

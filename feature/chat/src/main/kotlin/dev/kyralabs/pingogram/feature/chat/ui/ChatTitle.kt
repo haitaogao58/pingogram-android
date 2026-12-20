@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +33,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import dev.kyralabs.pingogram.core.domain.model.ChatHeaderStyle
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
@@ -72,10 +75,16 @@ internal fun ChatTitle(
     val openLabel = stringResource(R.string.chat_open_profile)
     val infoLabel = stringResource(R.string.chat_open_info)
     val openInfo = onOpenChatInfo.takeIf { header.opensChatInfo }
+    val spacing = MaterialTheme.spacing
+    // Liquid glass (stage 2): the avatar and name sit in a glass pill of their own on the bar,
+    // clipped before the click so its ripple keeps the pill's shape.
     val modifier =
         Modifier
             .testTag(CHAT_TITLE_TEST_TAG)
-            .titleClick(
+            .chatGlass(
+                shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(28.dp),
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+            ).titleClick(
                 when {
                     userId != null && onOpenProfile != null -> openLabel to { onOpenProfile(userId) }
                     openInfo != null -> infoLabel to { openInfo(header.chatId) }
@@ -84,13 +93,15 @@ internal fun ChatTitle(
             ).semantics(mergeDescendants = true) {
                 heading()
                 if (isAction || connecting != null) liveRegion = LiveRegionMode.Polite
-            }
+            }.padding(
+                horizontal = if (compact) spacing.small else spacing.medium,
+                vertical = if (compact) spacing.extraSmall else spacing.small,
+            )
     val avatar =
         @Composable {
             val transformKey = avatarTransformKey(userId.takeIf { onOpenProfile != null }, openInfo, header)
             TitleAvatar(header, title, cluster = !compact, transformKey)
         }
-    val spacing = MaterialTheme.spacing
     if (compact) {
         Row(
             modifier = modifier,

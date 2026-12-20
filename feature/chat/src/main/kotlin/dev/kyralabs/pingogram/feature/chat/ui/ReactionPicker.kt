@@ -21,7 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.HorizontalUncontainedCarousel
@@ -96,6 +95,7 @@ internal fun ReactionPickerContent(
                         picture = sheet.pictureOf(reaction.label),
                         style = style,
                         onToggle = { choose(ChatEvent.ToggleReaction(sheet.reactionsMessageId, reaction.label)) },
+                        sampleBackdrop = false,
                         modifier =
                             Modifier.fillMaxWidth().animateItem(
                                 fadeInSpec = motion.defaultEffectsSpec(),
@@ -118,7 +118,7 @@ private fun PickerHeader(onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconButton(onClick = onBack) {
+        ChatGlassIconButton(onClick = onBack, sampleBackdrop = false) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_arrow_back),
                 contentDescription = stringResource(R.string.reaction_picker_back),

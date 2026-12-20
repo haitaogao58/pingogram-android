@@ -2,9 +2,7 @@ package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Badge
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -70,11 +68,7 @@ private fun SecretChatActions(
     // The badge over the button's top end, inside its touch target, so it never covers the next button; not inside
     // the button, which clips its content to its shape.
     Box {
-        FilledTonalIconButton(
-            onClick = { onEvent(SecretChatEvent.OpenTimer) },
-            enabled = secret.canSetTimer,
-            shapes = IconButtonDefaults.shapes(),
-        ) {
+        ChatGlassIconButton(onClick = { onEvent(SecretChatEvent.OpenTimer) }, enabled = secret.canSetTimer) {
             Icon(painter = painterResource(UiR.drawable.ic_timer), contentDescription = timerLabel)
         }
         if (seconds > 0) {
@@ -113,7 +107,7 @@ private fun CallAction(
     calls: CallStarter,
 ) {
     CallButtonMenu(userId = userId, calls = calls) { onClick, modifier ->
-        FilledTonalIconButton(onClick = onClick, modifier = modifier, shapes = IconButtonDefaults.shapes()) {
+        ChatGlassIconButton(onClick = onClick, modifier = modifier) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_call_filled),
                 contentDescription = stringResource(R.string.chat_call),

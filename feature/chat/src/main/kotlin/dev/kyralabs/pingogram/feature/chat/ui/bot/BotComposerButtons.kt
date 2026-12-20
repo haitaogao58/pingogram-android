@@ -7,11 +7,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +19,9 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.composer.BOTTOM_EDGES
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ChatBottomBar
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerText
@@ -48,7 +46,7 @@ internal fun BotMenuButton(
             ComposerBotButton.Commands -> stringResource(R.string.bot_commands_button)
             is ComposerBotButton.MiniApp -> stringResource(R.string.bot_mini_app_button, button.text.bidiIsolated())
         }
-    IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+    ChatGlassIconButton(onClick = onClick) {
         Icon(
             painter =
                 painterResource(
@@ -78,7 +76,12 @@ internal fun BotStartButton(
                 .padding(vertical = MaterialTheme.spacing.medium),
         contentAlignment = Alignment.Center,
     ) {
-        Button(onClick = onStart, enabled = !start.isStarting, shapes = ButtonDefaults.shapes()) {
+        GlassButton(
+            onClick = onStart,
+            enabled = !start.isStarting,
+            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
             Text(stringResource(R.string.bot_start), style = MaterialTheme.typography.labelLargeEmphasized)
         }
     }

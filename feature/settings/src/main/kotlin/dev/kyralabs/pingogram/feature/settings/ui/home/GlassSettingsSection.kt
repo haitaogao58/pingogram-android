@@ -26,11 +26,13 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import java.util.Locale
 
 /**
- * The liquid-glass parameters on Settings home (stage 1): the same 8 sliders as AiYuPlayer —
- * refraction height/amount, chromatic aberration, highlight, tint, sheen, blur, saturation —
- * writing [GlassSettings.params] live (every glass surface in the app follows at once) and
- * persisting through [GlassSettings.save] when a drag ends. Defaults are the player's tuned
- * thin-surface values; "恢复默认" puts them back.
+ * The liquid-glass parameters on the Appearance page (stage 1 on Settings home, moved
+ * stage 2): the same 8 sliders as AiYuPlayer — refraction height/amount, chromatic
+ * aberration, highlight, tint, sheen, blur, saturation — plus "Q弹强度" (bounce,
+ * stage 2), writing [GlassSettings.params] live (every glass surface and spring in
+ * the app follows at once) and persisting through [GlassSettings.save] when a drag
+ * ends. Defaults are the player's tuned thin-surface values and the natural bounce;
+ * "恢复默认" puts them all back, bounce included.
  */
 @Composable
 internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
@@ -45,7 +47,6 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
     GlassPanel(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
-        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.14f),
     ) {
         Column(
             Modifier.padding(spacing.large),
@@ -131,6 +132,14 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 range = 0.5f..2.5f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { update(params.copy(saturation = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "Q弹强度",
+                value = params.bounce,
+                range = 0f..1f,
+                format = { "%.0f%%".format(Locale.US, it * 100f) },
+                onChange = { update(params.copy(bounce = it)) },
                 onFinished = ::save,
             )
         }

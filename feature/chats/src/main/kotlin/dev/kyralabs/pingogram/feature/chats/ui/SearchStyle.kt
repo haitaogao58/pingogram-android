@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,18 +44,22 @@ internal fun searchBarColors(): SearchBarColors {
         containerColor = scheme.surfaceContainerLow,
         inputFieldColors =
             SearchBarDefaults.inputFieldColors(
-                focusedContainerColor = scheme.surfaceContainerHighest,
-                unfocusedContainerColor = scheme.surfaceContainerHighest,
+                // Transparent: the field's glass capsule is its container (stage 2).
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
             ),
     )
 }
 
-/** The header's background: [color] in [shape] (§13.4), with [bottomPadding] inside it. */
+/** The header's background: liquid glass in [shape] (stage 2), with [bottomPadding] inside it. */
+@Composable
 internal fun Modifier.headerBackground(
     color: Color,
     shape: Shape,
     bottomPadding: Dp,
-): Modifier = background(color, shape).padding(bottom = bottomPadding)
+): Modifier =
+    chatsGlass(shape = shape, tint = color.copy(alpha = 0.55f), refractionScale = 0.7f)
+        .padding(bottom = bottomPadding)
 
 /**
  * A chat row's end: the button that removes a recent chat ([onRemove]), else a chevron (`docs/DESIGN_SYSTEM.md`

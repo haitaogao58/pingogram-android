@@ -44,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -92,9 +93,14 @@ internal fun ContactRow(
                     .clip(RoundedCornerShape(24.dp))
                     .liquidGlass(
                         shape = RoundedCornerShape(24.dp),
-                        tint = MaterialTheme.colorScheme.secondaryContainer
-                            .copy(alpha = if (menuOpen) 0.5f else 0.2f),
-                        refractionScale = 0.55f,
+                        // Stage 2: canonical preset, as the floating bar;
+                        // the selected tint while its menu is open.
+                        tint =
+                            if (menuOpen) {
+                                GlassCanonical.selectedTint(MaterialTheme.colorScheme)
+                            } else {
+                                GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
+                            },
                     )
                     .rowSemantics(item, resources, onEdit, onDelete),
             onLongClick = { menuOpen = true },

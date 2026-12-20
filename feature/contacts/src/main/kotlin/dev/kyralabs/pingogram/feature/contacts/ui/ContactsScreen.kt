@@ -228,7 +228,6 @@ private fun TopBarAction(
         GlassIconButton(
             onClick = onClick,
             size = tabHeaderActionSize() - 8.dp,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             modifier = modifier.semantics { contentDescription = label },
         ) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))

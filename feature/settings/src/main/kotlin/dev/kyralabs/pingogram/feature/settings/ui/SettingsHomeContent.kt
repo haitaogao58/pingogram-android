@@ -5,7 +5,6 @@ import dev.kyralabs.pingogram.core.ui.component.LocalIsDemo
 import dev.kyralabs.pingogram.feature.settings.ui.home.AccountCard
 import dev.kyralabs.pingogram.feature.settings.ui.home.AccountSwitcher
 import dev.kyralabs.pingogram.feature.settings.ui.home.FrozenAccountBanner
-import dev.kyralabs.pingogram.feature.settings.ui.home.GlassSettingsSection
 import dev.kyralabs.pingogram.feature.settings.ui.home.HomeDestination
 import dev.kyralabs.pingogram.feature.settings.ui.home.SettingsHomeGroups
 import dev.kyralabs.pingogram.feature.settings.ui.home.SettingsHomeSummaries
@@ -47,8 +46,8 @@ internal fun SettingsHome(
             switcher = switcher,
         )
     }
-    // Stage 1: the liquid-glass parameter sliders, right under the account card.
-    GlassSettingsSection()
+    // Stage 2: the liquid-glass parameter sliders moved to Appearance
+    // (GlassSettingsSection in AppearanceContent); home stays a directory.
     SettingsHomeGroups(summaries, onOpen, selection)
     LogOutGroup(state, onEvent)
 }

@@ -31,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scrim
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -44,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -324,10 +324,12 @@ private fun ReactionsBar(
 ) {
     val spacing = MaterialTheme.spacing
     val style = rememberReactionButtonStyle()
-    Surface(
-        shape = CircleShape,
-        color = MenuDefaults.groupStandardContainerColor,
-        shadowElevation = MenuDefaults.ShadowElevation,
+    // Liquid glass (stage 2): the reactions pill refracts the blurred conversation behind it.
+    Box(
+        Modifier.chatGlass(
+            shape = CircleShape,
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        ),
     ) {
         Row(
             modifier = Modifier.padding(spacing.extraSmall),
@@ -373,7 +375,18 @@ private fun MenuGroups(
         verticalArrangement = Arrangement.spacedBy(MenuDefaults.GroupSpacing),
     ) {
         groups.forEachIndexed { groupIndex, group ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groups.size)) {
+            // Liquid glass (stage 2): each menu group is a glass panel over the scrim and the
+            // blurred messages; Material paints no container over the refraction.
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(groupIndex, groups.size),
+                modifier =
+                    Modifier.chatGlass(
+                        shape = MenuDefaults.groupShape(groupIndex, groups.size).shape,
+                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        refractionScale = 0.7f,
+                    ),
+                containerColor = Color.Transparent,
+            ) {
                 group.forEachIndexed { index, action ->
                     MenuAction(
                         action,

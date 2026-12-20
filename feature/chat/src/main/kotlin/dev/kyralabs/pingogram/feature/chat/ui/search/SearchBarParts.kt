@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.chat.ui.search
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
@@ -21,9 +22,6 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -31,7 +29,6 @@ import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
@@ -60,6 +57,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -68,7 +66,9 @@ import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatSearchEvent
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ChatSearchPreviewData
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -118,14 +118,15 @@ private fun SearchCounter(
     if (results is SearchResults.Failed) {
         val failed = stringResource(R.string.search_failed)
         Box(modifier, contentAlignment = Alignment.Center) {
-            TextButton(
+            GlassButton(
                 onClick = onRetry,
-                shapes = ButtonDefaults.shapes(),
                 modifier =
                     Modifier.semantics {
                         liveRegion = LiveRegionMode.Polite
                         contentDescription = failed
                     },
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
                 Text(stringResource(R.string.search_retry))
             }
@@ -178,18 +179,9 @@ private fun SenderChip(
     val name = sender.name.resolve()
     val description = stringResource(R.string.search_sender_chip, name)
     val removeLabel = stringResource(R.string.search_sender_remove)
-    InputChip(
-        selected = true,
+    // Liquid glass (stage 2): the picked sender in a glass chip.
+    GlassButton(
         onClick = onRemove,
-        label = {
-            Text(
-                text = name,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = LocalTextStyle.current.userContent,
-            )
-        },
-        shapes = InputChipDefaults.shapes(),
         modifier =
             modifier.semantics {
                 contentDescription = description
@@ -198,15 +190,24 @@ private fun SenderChip(
                     true
                 }
             },
-        avatar = { Avatar(photo = sender.photo, name = name, id = sender.id, size = InputChipDefaults.AvatarSize) },
-        trailingIcon = {
-            Icon(
-                painter = painterResource(UiR.drawable.ic_close),
-                contentDescription = null,
-                modifier = Modifier.size(InputChipDefaults.IconSize),
-            )
-        },
-    )
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Avatar(photo = sender.photo, name = name, id = sender.id, size = InputChipDefaults.AvatarSize)
+        Text(
+            text = name,
+            modifier = Modifier.padding(horizontal = 6.dp),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = LocalTextStyle.current.userContent,
+        )
+        Icon(
+            painter = painterResource(UiR.drawable.ic_close),
+            contentDescription = null,
+            modifier = Modifier.size(InputChipDefaults.IconSize),
+        )
+    }
 }
 
 /** An icon button of the bar, named by [label] for screen readers and in a [PlainTooltip], as in toolbars. */
@@ -223,7 +224,7 @@ internal fun BarButton(
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+        ChatGlassIconButton(onClick = onClick, enabled = enabled) {
             Icon(painter = painterResource(icon), contentDescription = label)
         }
     }

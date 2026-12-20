@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,7 +20,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
@@ -29,8 +27,6 @@ import androidx.compose.material3.ChipShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -243,14 +239,23 @@ private fun SearchField(
     val searchBarState = rememberSearchBarState(initialValue = SearchBarValue.Expanded)
     val keyboard = LocalSoftwareKeyboardController.current
     val hasText = textFieldState.text.isNotEmpty()
+    // Liquid glass (stage 2): the search field is a glass capsule refracting the results.
+    Box(
+        modifier =
+            modifier.chatsGlass(
+                shape = SearchBarDefaults.inputFieldShape,
+                tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+                refractionScale = 0.7f,
+            ),
+    ) {
     SearchBarDefaults.InputField(
         textFieldState = textFieldState,
         searchBarState = searchBarState,
         onSearch = { keyboard?.hide() },
-        modifier = modifier,
+        modifier = Modifier.fillMaxWidth(),
         placeholder = { Text(stringResource(R.string.search_placeholder)) },
         leadingIcon = {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            ChatsGlassIconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.search_back),
@@ -260,7 +265,7 @@ private fun SearchField(
         trailingIcon =
             if (hasText) {
                 {
-                    IconButton(onClick = onClear, shapes = IconButtonDefaults.shapes()) {
+                    ChatsGlassIconButton(onClick = onClear) {
                         Icon(
                             painter = painterResource(UiR.drawable.ic_close),
                             contentDescription = stringResource(R.string.search_clear),
@@ -272,6 +277,7 @@ private fun SearchField(
             },
         colors = colors.inputFieldColors,
     )
+    }
 }
 
 /**

@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.animation.core.animate
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -39,6 +38,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chats.R
@@ -130,7 +130,8 @@ internal class PullRevealState(
                 animate(
                     initialValue = revealPx,
                     targetValue = target,
-                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 300f),
+                    // Stage 2: Q弹强度 slider drives this settle spring too.
+                    animationSpec = GlassSprings.pop,
                 ) { value, _ ->
                     revealPx = value.coerceIn(0f, maxPx)
                     onFraction(fraction)
@@ -201,7 +202,6 @@ internal fun PullRevealRow(
     val fraction = state.fraction
     if (fraction <= 0f) return
     val spacing = MaterialTheme.spacing
-    val tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
     Box(
         modifier
             .fillMaxWidth()
@@ -234,7 +234,6 @@ internal fun PullRevealRow(
                     onOpenDownloads()
                 },
                 size = 40.dp,
-                tint = tint,
                 modifier = Modifier.semantics { contentDescription = downloadsLabel },
             ) {
                 Icon(
@@ -251,7 +250,6 @@ internal fun PullRevealRow(
                 },
                 enabled = onOpenBookmarks != null,
                 size = 40.dp,
-                tint = tint,
                 modifier = Modifier.semantics { contentDescription = bookmarksLabel },
             ) {
                 Icon(

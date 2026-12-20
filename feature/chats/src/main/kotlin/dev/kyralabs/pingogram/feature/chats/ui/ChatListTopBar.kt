@@ -379,9 +379,8 @@ internal fun TopBarAction(
             GlassIconButton(
                 onClick = onClick,
                 size = size,
-                // Stage 1.1: the default 0.05 tint read as a bare icon on the light
-                // header; a slightly deeper thin tint keeps the circle visible.
-                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                // Stage 2: canonical bar-pill tint; the guaranteed surface +
+                // outline edge keep the circle visible on the flat header.
                 modifier =
                     Modifier.semantics {
                         contentDescription = description?.invoke() ?: label

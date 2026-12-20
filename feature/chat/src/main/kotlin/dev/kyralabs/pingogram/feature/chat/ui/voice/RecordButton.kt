@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -39,11 +40,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -82,6 +81,7 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.VideoNoteEvent
 import dev.kyralabs.pingogram.feature.chat.ui.VoiceEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.composer.composerActionShapes
 import kotlinx.coroutines.launch
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -153,7 +153,17 @@ internal fun RecordButton(
                     .minimumInteractiveComponentSize()
                     .animatedWidth(width, uniform.height)
                     .recordInput(input, drag, actions, isLocked = face == ButtonFace.Send)
-                    .fadingContainer(colors, shapes.shape),
+                    // Liquid glass (stage 2): primaryContainer glass at rest, primary glass while
+                    // recording; Material's container is transparent (RecordButtonColors.button).
+                    .chatGlass(
+                        shape = RoundedCornerShape(50),
+                        tint =
+                            (if (face == ButtonFace.Mic || face == ButtonFace.Camera) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                MaterialTheme.colorScheme.primary
+                            }).copy(alpha = 0.6f),
+                    ),
             // A pill while it records, the press morph only while it is the microphone or camera, or sends.
             shapes = if (face == ButtonFace.Level) IconButtonShapes(shapes.shape, shapes.shape) else shapes,
             colors = colors.button(),
@@ -218,8 +228,10 @@ private class RecordButtonColors(
     @Composable
     fun button(): IconButtonColors =
         IconButtonDefaults.filledIconButtonColors(
-            containerColor = if (fading) Color.Transparent else target,
+            // Transparent: the glass surface behind the button is its container (stage 2).
+            containerColor = Color.Transparent,
             contentColor = if (mic) micContent else recordingContent,
+            disabledContainerColor = Color.Transparent,
         )
 }
 
@@ -239,15 +251,6 @@ private fun rememberRecordButtonColors(mic: Boolean): RecordButtonColors {
         RecordButtonColors(mic, container, target, micContent, recordingContent)
     }
 }
-
-/** While [colors] fade, the button's container in [shape], drawn behind it from the fade's color. */
-private fun Modifier.fadingContainer(
-    colors: RecordButtonColors,
-    shape: Shape,
-): Modifier =
-    drawBehind {
-        if (colors.fading) drawOutline(shape.createOutline(size, layoutDirection, this), colors.containerColor)
-    }
 
 /** What the record button shows: the microphone or the camera, the voice's level while held, or send while locked. */
 private enum class ButtonFace {

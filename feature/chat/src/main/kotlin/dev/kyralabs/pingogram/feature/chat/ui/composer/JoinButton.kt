@@ -7,8 +7,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
 
 /**
@@ -43,7 +42,12 @@ internal fun JoinButton(
                 .padding(vertical = MaterialTheme.spacing.medium),
         contentAlignment = Alignment.Center,
     ) {
-        Button(onClick = onJoin, enabled = !join.isJoining, shapes = ButtonDefaults.shapes()) {
+        GlassButton(
+            onClick = onJoin,
+            enabled = !join.isJoining,
+            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        ) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized)
         }
     }

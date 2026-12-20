@@ -324,6 +324,7 @@ private fun CaptionRow(
             onFocusChanged = {},
             modifier = Modifier.weight(1f),
             placeholder = stringResource(R.string.attach_caption),
+            sampleBackdrop = false,
         )
         SendButton(
             canSchedule = preview.canSchedule,

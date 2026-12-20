@@ -10,17 +10,18 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
@@ -43,6 +44,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.model.FoundEvent
 import dev.kyralabs.pingogram.core.ui.component.PingogramBottomSheet
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -101,6 +103,18 @@ internal fun MessageActionsBottomSheet(
         },
         sheetState = sheetState,
     ) {
+        // Liquid glass (stage 2): inset fallback-glass panel in the sheet (separate window).
+        Box(
+            Modifier
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 8.dp)
+                .chatGlass(
+                    shape = RoundedCornerShape(28.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
+                    sampleBackdrop = false,
+                    refractionScale = 0.7f,
+                ).padding(top = 4.dp),
+        ) {
         AnimatedContent(
             targetState = sheet.showsPicker && sheet.picker != null,
             transitionSpec = {
@@ -120,6 +134,7 @@ internal fun MessageActionsBottomSheet(
             } else {
                 ActionsContent(sheet, choose, onExpand = { currentOnEvent(ChatEvent.ExpandReactions) })
             }
+        }
         }
     }
 }
@@ -177,26 +192,28 @@ private fun QuickReactions(
                     picture = sheet.pictureOf(reaction.label),
                     style = style,
                     onToggle = { choose(ChatEvent.ToggleReaction(sheet.reactionsMessageId, reaction.label)) },
+                    sampleBackdrop = false,
                 )
             }
         }
-        if (sheet.picker != null) MoreReactionsButton(onExpand)
+        if (sheet.picker != null) MoreReactionsButton(onExpand, sampleBackdrop = false)
     }
 }
 
 /** The button that opens the reactions picker: a medium filled icon button whose shape morphs while pressed. */
 @Composable
-internal fun MoreReactionsButton(onClick: () -> Unit) {
+internal fun MoreReactionsButton(
+    onClick: () -> Unit,
+    // False in the bottom sheet (a separate window): fallback glass there.
+    sampleBackdrop: Boolean = true,
+) {
     val scheme = MaterialTheme.colorScheme
-    FilledIconButton(
+    ChatGlassIconButton(
         onClick = onClick,
-        shapes = IconButtonDefaults.shapes(),
-        modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
-        colors =
-            IconButtonDefaults.filledIconButtonColors(
-                containerColor = scheme.surfaceContainerHighest,
-                contentColor = scheme.onSurfaceVariant,
-            ),
+        size = IconButtonDefaults.mediumContainerSize().width,
+        tint = scheme.surfaceContainerHighest.copy(alpha = 0.55f),
+        contentColor = scheme.onSurfaceVariant,
+        sampleBackdrop = sampleBackdrop,
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_add),
@@ -218,6 +235,17 @@ private fun ActionItem(
     val scheme = MaterialTheme.colorScheme
     ListItem(
         onClick = onClick,
+        // Liquid glass (stage 2): each action is a fallback-glass card in the sheet (a separate
+        // window cannot sample the backdrop).
+        modifier =
+            Modifier
+                .padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
+                .chatGlass(
+                    shape = RoundedCornerShape(20.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+                    sampleBackdrop = false,
+                    refractionScale = 0.7f,
+                ),
         leadingContent = { Icon(painterResource(action.icon), contentDescription = null) },
         colors =
             ListItemDefaults.colors(

@@ -15,20 +15,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.InputChipDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipAnchorPosition
@@ -46,6 +44,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -68,6 +67,8 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ChatSearchEvent
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ChatSearchPreviewData
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -93,7 +94,15 @@ internal fun ChatSearchTopBar(
     val focus = remember { FocusRequester() }
     val spacing = MaterialTheme.spacing
     val hasText = query.text.isNotEmpty()
-    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surfaceContainer) {
+    // Liquid glass (stage 2): the search bar is a glass sheet, its field a glass pill in it.
+    Box(
+        modifier =
+            modifier.chatGlass(
+                shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                refractionScale = 0.7f,
+            ),
+    ) {
         Box(
             modifier =
                 Modifier
@@ -103,10 +112,16 @@ internal fun ChatSearchTopBar(
                     .padding(horizontal = spacing.small),
             contentAlignment = Alignment.Center,
         ) {
-            Surface(
-                modifier = Modifier.widthIn(max = MaterialTheme.sizes.contentMaxWidth).fillMaxWidth(),
-                shape = SearchBarDefaults.inputFieldShape,
-                color = SearchBarDefaults.colors().containerColor,
+            Box(
+                modifier =
+                    Modifier
+                        .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
+                        .fillMaxWidth()
+                        .chatGlass(
+                            shape = SearchBarDefaults.inputFieldShape,
+                            tint = SearchBarDefaults.colors().containerColor.copy(alpha = 0.62f),
+                            refractionScale = 0.7f,
+                        ),
             ) {
                 SearchBarDefaults.InputField(
                     textFieldState = query,
@@ -115,7 +130,7 @@ internal fun ChatSearchTopBar(
                     modifier = Modifier.fillMaxWidth().focusRequester(focus),
                     placeholder = { Text(stringResource(R.string.search_placeholder)) },
                     leadingIcon = {
-                        IconButton(onClick = onClose, shapes = IconButtonDefaults.shapes()) {
+                        ChatGlassIconButton(onClick = onClose) {
                             Icon(
                                 painter = painterResource(UiR.drawable.ic_arrow_back),
                                 contentDescription = stringResource(R.string.search_close),
@@ -125,7 +140,7 @@ internal fun ChatSearchTopBar(
                     trailingIcon =
                         if (hasText) {
                             {
-                                IconButton(onClick = { query.clearText() }, shapes = IconButtonDefaults.shapes()) {
+                                ChatGlassIconButton(onClick = { query.clearText() }) {
                                     Icon(
                                         painter = painterResource(UiR.drawable.ic_close),
                                         contentDescription = stringResource(R.string.search_clear),
@@ -159,7 +174,18 @@ internal fun ChatSearchBottomBar(
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val results = state.results
     val found = results as? SearchResults.Found
-    Surface(modifier = modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surface) {
+    // Liquid glass (stage 2): the search controls float in a glass pill, as the composer does.
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+                .chatGlass(
+                    shape = RoundedCornerShape(28.dp),
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+                    refractionScale = 0.7f,
+                ),
+    ) {
         Row(
             modifier =
                 Modifier

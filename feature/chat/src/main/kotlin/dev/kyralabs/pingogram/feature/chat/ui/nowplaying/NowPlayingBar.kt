@@ -2,7 +2,6 @@ package dev.kyralabs.pingogram.feature.chat.ui.nowplaying
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,17 +9,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
@@ -37,6 +32,8 @@ import dev.kyralabs.pingogram.core.ui.text.UiText
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.content.SpeedChip
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -66,8 +63,12 @@ internal fun NowPlayingBar(
     Column(
         modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            // Liquid glass (stage 2): the now-playing bar refracts the messages behind it.
+            .chatGlass(
+                shape = MaterialTheme.shapes.large,
+                tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+                refractionScale = 0.7f,
+            )
             .semantics { paneTitle = pane }
             .padding(start = MaterialTheme.spacing.small),
     ) {
@@ -93,7 +94,7 @@ private fun PlayPause(
     onClick: () -> Unit,
 ) {
     Box(contentAlignment = Alignment.Center) {
-        FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+        ChatGlassIconButton(onClick = onClick) {
             Icon(
                 painterResource(if (isPlaying) UiR.drawable.ic_pause_filled else UiR.drawable.ic_play_arrow_filled),
                 contentDescription =
@@ -177,7 +178,7 @@ private fun PillButton(
     enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, enabled = enabled, shapes = IconButtonDefaults.shapes()) {
+    ChatGlassIconButton(onClick = onClick, enabled = enabled) {
         Icon(painterResource(icon), contentDescription = stringResource(label))
     }
 }

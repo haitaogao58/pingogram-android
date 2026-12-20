@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncControls
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
@@ -115,7 +116,6 @@ internal fun SyncOffer(
     GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         shape = MaterialTheme.shapes.extraLarge,
-        tint = colors.surfaceContainerHigh.copy(alpha = 0.22f),
     ) {
         // From 150% font the buttons go under the text, which needs the room. The badge starts spacing.small inside
         // the card, which sits spacing.small in: on the window margin, as the contacts' avatars (§7).
@@ -189,7 +189,7 @@ private fun SyncOfferButtons(
 ) {
     GlassButton(
         onClick = onTurnOn,
-        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+        tint = GlassCanonical.primaryTint(MaterialTheme.colorScheme),
         contentColor = MaterialTheme.colorScheme.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
     ) {

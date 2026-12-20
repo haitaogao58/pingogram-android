@@ -54,6 +54,7 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.theme.themeColorScheme
 import dev.kyralabs.pingogram.feature.settings.R
+import dev.kyralabs.pingogram.feature.settings.ui.home.GlassSettingsSection
 import kotlinx.collections.immutable.persistentListOf
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -113,6 +114,9 @@ internal fun AppearanceContent(
             )
         }
     }
+    // Stage 2: liquid-glass parameters (8 sliders + Q弹强度), moved here from
+    // Settings home; they apply live app-wide (GlassSettings).
+    GlassSettingsSection()
     ChatListGroup(state.chatList, onEvent)
     SettingsGroup(title = stringResource(R.string.settings_section_chats)) {
         item { shapes ->

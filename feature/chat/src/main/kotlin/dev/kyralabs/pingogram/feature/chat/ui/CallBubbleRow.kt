@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.annotation.DrawableRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +16,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -60,8 +58,7 @@ internal fun CallBubbleRow(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    .clip(shape)
-                    .background(colors.container)
+                    .chatGlassBubble(colors.container, shape)
                     .then(
                         if (calls != null && callUserId != null) {
                             Modifier.clickable(onClickLabel = callBack, role = Role.Button) {

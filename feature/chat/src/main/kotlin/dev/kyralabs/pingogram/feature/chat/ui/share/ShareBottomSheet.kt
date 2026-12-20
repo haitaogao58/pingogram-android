@@ -291,6 +291,7 @@ private fun SendToSeveral(
             onFocusChanged = {},
             modifier = Modifier.weight(1f),
             placeholder = stringResource(R.string.share_comment),
+            sampleBackdrop = false,
         )
         Button(
             onClick = onSend,

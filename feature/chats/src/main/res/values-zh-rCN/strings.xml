@@ -434,4 +434,32 @@
     <string name="restore_prompt_not_now">暂不</string>
     <string name="restore_prompt_restore">恢复</string>
     <string name="restore_prompt_choose">选择文件</string>
+
+    <!-- stage2 补译 -->
+    <string name="catch_up_back">返回对话</string>
+    <string name="catch_up_close">关闭补看未读</string>
+    <string name="catch_up_done_title">全部补看完了</string>
+    <string name="catch_up_empty_body">没有未读对话在等待。已静音的对话和频道不包括在内，除非你包含它们。</string>
+    <string name="catch_up_empty_title">没有要补看的</string>
+    <string name="catch_up_include_muted">包含已静音的对话和频道</string>
+    <string name="catch_up_include_muted_summary">补看未读也会显示它们。此设置仅保存在本机。</string>
+    <string name="catch_up_mark_as_read">标记已读</string>
+    <string name="catch_up_open_chat">打开对话</string>
+    <string name="catch_up_position">%1$d / %2$d · %3$s</string>
+    <string name="catch_up_progress">对话 %1$d / %2$d</string>
+    <string name="catch_up_reply">原地回复</string>
+    <string name="catch_up_reply_cancel">取消回复</string>
+    <string name="catch_up_reply_note">发送也会把此对话标记为已读并转到下一个。</string>
+    <string name="catch_up_reply_placeholder">回复</string>
+    <string name="catch_up_reply_to">回复 %s</string>
+    <string name="catch_up_reply_to_message">回复此消息</string>
+    <string name="catch_up_send_and_next">发送并转到下一个</string>
+    <string name="catch_up_settings">补看未读设置</string>
+    <string name="catch_up_settings_title">补看未读</string>
+    <string name="catch_up_since">自 %s 起</string>
+    <string name="catch_up_skip">跳过</string>
+    <string name="catch_up_stamp_read">已读</string>
+    <string name="catch_up_stamp_skip">跳过</string>
+    <string name="catch_up_swipe_hint">滑走标记已读 · 滑回跳过</string>
+    <string name="catch_up_title">补看未读</string>
 </resources>

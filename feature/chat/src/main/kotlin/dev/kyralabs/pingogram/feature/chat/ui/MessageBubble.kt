@@ -504,7 +504,8 @@ private fun PaddedBubble(
                 },
                 { if (bubble.showsTime) BubbleMeta(bubble, style.colors) },
             ),
-        modifier = modifier.background(style.colors.container, shape),
+        // Liquid glass feel (stage 2): translucent container + sheen + rim, no per-bubble refraction.
+        modifier = modifier.chatGlassBubble(style.colors.container, shape),
         measurePolicy = rememberTextBubbleMeasurePolicy(textLayout),
     )
 }
@@ -567,9 +568,9 @@ private fun MediaBubble(
                 .width(edgeToEdgeWidth(bubble.content, isAlbum = bubble.album != null))
                 .then(
                     if (coversItsPlace) {
-                        Modifier.backgroundAroundMedia(colors.container, shape, placement)
+                        Modifier.backgroundAroundMedia(colors.container.copy(alpha = 0.88f), shape, placement)
                     } else {
-                        Modifier.background(colors.container, shape)
+                        Modifier.chatGlassBubble(colors.container, shape)
                     },
                 ),
         measurePolicy = rememberMediaBubbleMeasurePolicy(textLayout, placement),

@@ -10,13 +10,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -29,6 +26,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
@@ -54,6 +52,7 @@ import dev.kyralabs.pingogram.core.ui.text.textBlocks
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.SearchPreviewData
 import kotlinx.collections.immutable.ImmutableList
@@ -79,7 +78,15 @@ internal fun SearchChatRow(
     val description = chatDescription(item, title, subtitle)
     ListItem(
         onClick = onClick,
-        modifier = modifier.semantics { contentDescription = description },
+        // Liquid glass (stage 2): each row is a glass card (the New chat contacts, plain lists).
+        modifier =
+            modifier
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .chatsGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+                    refractionScale = 0.55f,
+                ).semantics { contentDescription = description },
         leadingContent = { ChatAvatar(item, title, containerColor) },
         trailingContent = chatTrailing(title, onRemove),
         supportingContent = subtitle?.let { text -> { ChatSubtitle(text) } },
@@ -110,14 +117,21 @@ internal fun SearchChatSegment(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier.semantics { contentDescription = description },
+        // Liquid glass (stage 2): each result row is a glass card in its segmented shape.
+        modifier =
+            modifier
+                .chatsGlass(
+                    shape = shapes.shape,
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+                    refractionScale = 0.55f,
+                ).semantics { contentDescription = description },
         leadingContent = { ChatAvatar(item, title, colors.containerColor) },
         trailingContent = onOpenApp?.let { open -> { OpenAppButton(title, open) } } ?: chatTrailing(title, onRemove),
         supportingContent = subtitle?.let { text -> { ChatSubtitle(text) } },
         // Material tops the avatar and the end in rows past a height meant for three lines; a chat's row has two at
         // most, however large the font, so they stay centred as at 100%.
         verticalAlignment = Alignment.CenterVertically,
-        colors = colors,
+        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
         content = { ChatTitle(title, item.isSecret, item.badge, item.isMuted, isUnread = false) },
     )
 }
@@ -147,7 +161,7 @@ internal fun RemoveRecentButton(
     title: String,
     onRemove: () -> Unit,
 ) {
-    IconButton(onClick = onRemove, shapes = IconButtonDefaults.shapes()) {
+    ChatsGlassIconButton(onClick = onRemove) {
         Icon(
             painter = painterResource(UiR.drawable.ic_close),
             contentDescription = stringResource(R.string.search_remove_recent, title),
@@ -162,10 +176,11 @@ private fun OpenAppButton(
     onOpen: () -> Unit,
 ) {
     val description = stringResource(R.string.search_open_app_description, title.bidiIsolated())
-    FilledTonalButton(
+    GlassButton(
         onClick = onOpen,
-        shapes = ButtonDefaults.shapes(),
         modifier = Modifier.semantics { contentDescription = description },
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
         Text(stringResource(R.string.search_open_app))
     }
@@ -208,10 +223,16 @@ internal fun SearchMessageRow(
         onClick = onClick,
         shapes = shapes,
         modifier =
-            modifier.semantics {
-                val message = sender?.let { resources.getString(R.string.chat_list_a11y_sender_text, it, text) } ?: text
-                contentDescription = spokenList(resources, listOf(chatTitle, message, item.date))
-            },
+            modifier
+                .chatsGlass(
+                    shape = shapes.shape,
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+                    refractionScale = 0.55f,
+                ).semantics {
+                    val message =
+                        sender?.let { resources.getString(R.string.chat_list_a11y_sender_text, it, text) } ?: text
+                    contentDescription = spokenList(resources, listOf(chatTitle, message, item.date))
+                },
         leadingContent = {
             Avatar(
                 photo = item.photo,
@@ -225,7 +246,7 @@ internal fun SearchMessageRow(
         },
         supportingContent = { MessagePreview(preview) },
         trailingContent = trailingContent,
-        colors = itemColors,
+        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
         content = {
             TitleWithDate(item.date) {
                 ChatTitle(chatTitle, isSecret = false, badge = item.badge, isMuted = false, isUnread = false)

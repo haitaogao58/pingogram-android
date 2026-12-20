@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
@@ -145,7 +146,7 @@ internal fun BarAddContactButton(
             onClick = onClick,
             size = size,
             shape = shape,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+            tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             Icon(

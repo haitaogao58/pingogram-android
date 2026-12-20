@@ -1,7 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.sendas
 
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -15,6 +13,7 @@ import dev.kyralabs.pingogram.core.ui.text.UiText
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 
 /**
  * The send-as button at the start of the composer, before the attach button (`REQUIREMENTS.md` FR-C5,
@@ -31,10 +30,9 @@ internal fun SendAsButton(
 ) {
     val name = choice.name.resolve()
     val description = stringResource(R.string.send_as_button, name)
-    IconButton(
+    ChatGlassIconButton(
         onClick = onClick,
         modifier = modifier.semantics { contentDescription = description },
-        shapes = IconButtonDefaults.shapes(),
     ) {
         Avatar(
             photo = choice.photo,

@@ -48,6 +48,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -66,6 +67,7 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -74,6 +76,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -102,15 +105,43 @@ class GlassBackdrop(val layerBackdrop: LayerBackdrop)
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 
 /**
- * The app's Q-elastic spring specs (stage 1.2, owner direction): low damping so
- * presses, indicators and expansions overshoot and settle with a bounce instead
- * of a linear tween. [press] for button squash, [pop] for indicators/shortcuts
- * appearing, [slide] for indicators travelling between tabs/folders.
+ * The app's Q-elastic spring specs (stage 1.2, owner direction; stage 2
+ * naturalised): presses, indicators and expansions overshoot a little and
+ * settle with a soft bounce instead of a linear tween. [press] for button
+ * squash, [pop] for indicators/shortcuts appearing, [slide] for indicators
+ * travelling between tabs/folders.
+ *
+ * The specs are getters, not constants: damping follows the user's
+ * "Q弹强度" slider ([GlassParams.bounce], Appearance page) live. At the
+ * natural default ([NATURAL_BOUNCE]) damping is press 0.65 / pop 0.68 /
+ * slide 0.70; slider at 0 is critically damped (~1.0, no bounce), pulled
+ * to 1 it is very elastic (~0.35). Reading [GlassSettings.params] in the
+ * getter means composable callers recompose with the new spec as the
+ * slider moves.
  */
 object GlassSprings {
-    val press = spring<Float>(dampingRatio = 0.42f, stiffness = 520f)
-    val pop = spring<Float>(dampingRatio = 0.5f, stiffness = 320f)
-    val slide = spring<Float>(dampingRatio = 0.55f, stiffness = 340f)
+    /** The "Q弹强度" slider value that gives the natural damping below. */
+    const val NATURAL_BOUNCE = 0.5f
+
+    val pressDamping: Float get() = damping(natural = 0.65f)
+    val popDamping: Float get() = damping(natural = 0.68f)
+    val slideDamping: Float get() = damping(natural = 0.70f)
+
+    val press get() = spring<Float>(dampingRatio = pressDamping, stiffness = 520f)
+    val pop get() = spring<Float>(dampingRatio = popDamping, stiffness = 320f)
+    val slide get() = spring<Float>(dampingRatio = slideDamping, stiffness = 340f)
+
+    /** Maps the 0..1 bounce slider onto a damping ratio around [natural]. */
+    private fun damping(natural: Float): Float {
+        val bounce = GlassSettings.params.bounce.coerceIn(0f, 1f)
+        return if (bounce <= NATURAL_BOUNCE) {
+            // 0 -> critically damped (1.0, no overshoot), natural at the default.
+            1f + (natural - 1f) * (bounce / NATURAL_BOUNCE)
+        } else {
+            // Default -> natural, pulled full -> very elastic (0.35).
+            natural + (0.35f - natural) * ((bounce - NATURAL_BOUNCE) / (1f - NATURAL_BOUNCE))
+        }
+    }
 }
 
 /** User-tunable liquid-glass parameters (Settings page), applied app-wide. */
@@ -123,6 +154,9 @@ data class GlassParams(
     val sheen: Float = 0.13f,
     val blur: Float = 0f,
     val saturation: Float = 1.5f,
+    // "Q弹强度" 0..1 (stage 2): drives every GlassSprings damping ratio;
+    // the default is the natural档 (see GlassSprings.NATURAL_BOUNCE).
+    val bounce: Float = GlassSprings.NATURAL_BOUNCE,
 )
 
 object GlassSettings {
@@ -145,6 +179,7 @@ object GlassSettings {
             sheen = prefs.getFloat("gp_sheen", d.sheen),
             blur = prefs.getFloat("gp_blur", d.blur),
             saturation = prefs.getFloat("gp_saturation", d.saturation),
+            bounce = prefs.getFloat("gp_bounce", d.bounce),
         )
     }
 
@@ -160,10 +195,47 @@ object GlassSettings {
             .putFloat("gp_sheen", gp.sheen)
             .putFloat("gp_blur", gp.blur)
             .putFloat("gp_saturation", gp.saturation)
+            .putFloat("gp_bounce", gp.bounce)
             .apply()
     }
 
     private const val PREFS_NAME = "liquid_glass"
+}
+
+/**
+ * The canonical liquid-glass preset (stage 2, owner direction): the floating
+ * navigation bar's glass is the ideal, so its parameters are the one preset
+ * every glass surface in the app uses — no per-page tint/alpha tuning.
+ * [surfaceTint] is the bar pill (`surfaceContainerHigh` at 0.05),
+ * [selectedTint] its selected indicator (`secondaryContainer` at 0.32),
+ * [primaryTint] the same recipe for filled primary actions (white label),
+ * refraction/dispersion/highlight come from [GlassSettings.params] at
+ * [REFRACTION_SCALE] with the white highlight edge.
+ *
+ * The one deliberate addition in-page is显形: on a flat background the bar's
+ * recipe alone has no silhouette (its refraction needs content behind it),
+ * so in-page glass keeps the outline edge ([IN_PAGE_EDGE_ALPHA]) and the
+ * guaranteed surface drawing (see guaranteedGlassSurface) over the exact
+ * canonical tint — same material, readable outline. The bar itself passes
+ * edgeAlpha 0 and stays byte-for-byte the approved original. Functional
+ * opacity exceptions (the folder bar muting rows scrolling under it) say
+ * so at the call site.
+ */
+object GlassCanonical {
+    const val SURFACE_TINT_ALPHA = 0.05f
+    const val SELECTED_TINT_ALPHA = 0.32f
+    const val PRIMARY_TINT_ALPHA = 0.5f
+    const val REFRACTION_SCALE = 1f
+    const val IN_PAGE_EDGE_ALPHA = 0.85f
+
+    fun surfaceTint(colors: ColorScheme): Color =
+        colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
+
+    fun selectedTint(colors: ColorScheme): Color =
+        colors.secondaryContainer.copy(alpha = SELECTED_TINT_ALPHA)
+
+    fun primaryTint(colors: ColorScheme): Color =
+        colors.primary.copy(alpha = PRIMARY_TINT_ALPHA)
 }
 
 @Composable
@@ -254,6 +326,58 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
     )
 }
 
+/** [shape]'s outline as a clip path for this draw scope's size. */
+private fun DrawScope.shapePath(shape: Shape): androidx.compose.ui.graphics.Path {
+    val outline = shape.createOutline(size, layoutDirection, this)
+    return androidx.compose.ui.graphics.Path().apply {
+        when (outline) {
+            is androidx.compose.ui.graphics.Outline.Rectangle -> addRect(outline.rect)
+            is androidx.compose.ui.graphics.Outline.Rounded -> addRoundRect(outline.roundRect)
+            is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path)
+        }
+    }
+}
+
+/**
+ * Stage 2 root fix for in-page glass vanishing on device (three screenshot
+ * rounds: folder capsule, header circles, cards all invisible, rows showing
+ * through the folder bar). In-page glass sits *inside* the layer
+ * [glassBackdropSource] records for the floating bar to refract, and miuix's
+ * drawBackdrop does not paint there — neither the sampled backdrop nor its
+ * onDrawSurface/onDrawFront run, so the surface, tint and edge simply never
+ * reach the screen (the bar, outside the recording layer, is fine).
+ *
+ * This wrapper guarantees the surface with plain drawing, which always
+ * records: tint + sheen clipped to [shape] under the content, the outline
+ * highlight over it, both following the press squash. Where drawBackdrop
+ * does paint (outside a recording layer) the sampled backdrop covers the
+ * under-tint and only the edge stroke lands twice, slightly stronger —
+ * acceptable, and the refraction is untouched. Callers with edgeAlpha 0
+ * (the navigation bar, owner-approved as-is) never get this wrapper.
+ */
+private fun Modifier.guaranteedGlassSurface(
+    shape: Shape,
+    tint: Color,
+    pressProgress: () -> Float,
+    pressScaleX: Float,
+    pressScaleY: Float,
+    edge: Color,
+    edgeAlpha: Float,
+): Modifier = drawWithContent {
+    val press = pressProgress().coerceIn(0f, 1f)
+    val scaleX = 1f + (pressScaleX - 1f) * press
+    val scaleY = 1f + (pressScaleY - 1f) * press
+    withTransform({ scale(scaleX, scaleY, center) }) {
+        clipPath(shapePath(shape)) {
+            drawGlassSurface(tint, press, body = edge.copy(alpha = 0.07f * edgeAlpha))
+        }
+    }
+    drawContent()
+    withTransform({ scale(scaleX, scaleY, center) }) {
+        drawGlassHighlight(shape, press, edge, edgeAlpha)
+    }
+}
+
 /**
  * The liquid-glass surface. [pressProgress] (0 resting, 1 pressed) is read
  * in the draw phase; [pressScaleX]/[pressScaleY] are the droplet squash at
@@ -261,25 +385,43 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
  */
 fun Modifier.liquidGlass(
     shape: Shape = RoundedCornerShape(50),
-    // Unspecified resolves to the theme surface at alpha 0.05 (thin: first law).
+    // Unspecified resolves to the canonical bar-pill tint (GlassCanonical).
     tint: Color = Color.Unspecified,
     pressProgress: () -> Float = { 0f },
     pressScaleX: Float = 1f,
     pressScaleY: Float = 1f,
     sampleBackdrop: Boolean = true,
-    // Stage 1.1: large thin surfaces (navigation pill, folder bar) refract gentler
-    // than buttons; at full strength their edges smeared into rainbow stripes.
-    refractionScale: Float = 1f,
-    // 0 keeps the original white-only highlight (navigation bar, owner-approved as-is).
-    edgeAlpha: Float = 0.85f,
+    // Canonical refraction (GlassCanonical); the bar and in-page glass match.
+    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+    // In-page显形 edge over the canonical white highlight; 0 keeps the
+    // original white-only highlight (navigation bar, owner-approved as-is).
+    edgeAlpha: Float = GlassCanonical.IN_PAGE_EDGE_ALPHA,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     val gp = GlassSettings.params
     val edge = MaterialTheme.colorScheme.outline
     val resolvedTint =
-        if (tint == Color.Unspecified) MaterialTheme.colorScheme.surface.copy(alpha = 0.05f) else tint
+        if (tint == Color.Unspecified) GlassCanonical.surfaceTint(MaterialTheme.colorScheme) else tint
     if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
-        Modifier.drawBackdrop(
+        // Stage 2: in-page glass (edgeAlpha > 0) gets the guaranteed surface
+        // under/over drawBackdrop, which does not paint inside the backdrop
+        // recording layer (see guaranteedGlassSurface). edgeAlpha 0 (the
+        // navigation bar) keeps the exact original chain.
+        val guarantee =
+            if (edgeAlpha > 0f) {
+                Modifier.guaranteedGlassSurface(
+                    shape = shape,
+                    tint = resolvedTint,
+                    pressProgress = pressProgress,
+                    pressScaleX = pressScaleX,
+                    pressScaleY = pressScaleY,
+                    edge = edge,
+                    edgeAlpha = edgeAlpha,
+                )
+            } else {
+                Modifier
+            }
+        guarantee.drawBackdrop(
             backdrop = backdrop.layerBackdrop,
             shape = { shape },
             effects = {
@@ -325,15 +467,7 @@ fun Modifier.liquidGlass(
             }
             .drawBehind {
                 val press = pressProgress().coerceIn(0f, 1f)
-                val outline = shape.createOutline(size, layoutDirection, this)
-                val clip = androidx.compose.ui.graphics.Path().apply {
-                    when (outline) {
-                        is androidx.compose.ui.graphics.Outline.Rectangle -> addRect(outline.rect)
-                        is androidx.compose.ui.graphics.Outline.Rounded -> addRoundRect(outline.roundRect)
-                        is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path)
-                    }
-                }
-                clipPath(clip) {
+                clipPath(shapePath(shape)) {
                 drawRect(
                     brush = Brush.verticalGradient(
                         listOf(
@@ -369,7 +503,7 @@ fun GlassButton(
     shape: Shape = RoundedCornerShape(50),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     sampleBackdrop: Boolean = true,
-    refractionScale: Float = 1f,
+    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -429,7 +563,7 @@ fun GlassIconButton(
     contentColor: Color = Color.Unspecified,
     shape: Shape = CircleShape,
     sampleBackdrop: Boolean = true,
-    refractionScale: Float = 1f,
+    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -495,8 +629,8 @@ fun GlassChip(
         onClick = onClick,
         modifier = modifier,
         tint = when {
-            !selected -> colors.surface.copy(alpha = 0.04f)
-            selectedTint == Color.Unspecified -> colors.primaryContainer.copy(alpha = 0.30f)
+            !selected -> GlassCanonical.surfaceTint(colors)
+            selectedTint == Color.Unspecified -> GlassCanonical.selectedTint(colors)
             else -> selectedTint
         },
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
@@ -551,13 +685,13 @@ fun GlassBottomBar(
             .fillMaxWidth()
             .height(56.dp)
             .clip(shape)
-            .liquidGlass(shape = shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.03f))
+            .liquidGlass(shape = shape, edgeAlpha = 0f)
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
         val indicatorOffset by animateDpAsState(
             targetValue = itemWidth * selectedIndex.coerceIn(0, items.lastIndex),
-            animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+            animationSpec = spring(dampingRatio = GlassSprings.slideDamping, stiffness = 380f),
             label = "glassBottomBarIndicator",
         )
         // Sliding selected indicator (mint glass pill).
@@ -569,7 +703,8 @@ fun GlassBottomBar(
                 .clip(shape)
                 .liquidGlass(
                     shape = shape,
-                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.40f),
+                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                    edgeAlpha = 0f,
                 )
         )
         Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -622,12 +757,12 @@ fun GlassSlider(
         .coerceIn(0f, 1f)
     val trackHeight by animateDpAsState(
         targetValue = if (dragging) 18.dp else 12.dp,
-        animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
+        animationSpec = spring(dampingRatio = GlassSprings.slideDamping, stiffness = 500f),
         label = "glassSliderTrack",
     )
     val thumbScale by animateFloatAsState(
         targetValue = if (dragging) 1.3f else 1f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        animationSpec = spring(dampingRatio = GlassSprings.popDamping, stiffness = 500f),
         label = "glassSliderThumb",
     )
 
@@ -682,10 +817,7 @@ fun GlassSlider(
                 .fillMaxWidth()
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50))
-                .liquidGlass(
-                    shape = RoundedCornerShape(50),
-                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.07f),
-                )
+                .liquidGlass(shape = RoundedCornerShape(50))
         ) {
             // Glowing fill.
             Box(
@@ -715,7 +847,7 @@ fun GlassSlider(
                 .clip(CircleShape)
                 .liquidGlass(
                     shape = CircleShape,
-                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
+                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                 )
         )
     }

@@ -4,10 +4,8 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -18,7 +16,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
-import dev.kyralabs.pingogram.core.ui.component.RoundMenuButton
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.listen.LocalListenToUnread
 import dev.kyralabs.pingogram.feature.chat.ui.menu.LocalChatMenuEnd
@@ -160,7 +157,7 @@ internal fun MoreMenu(
     // The label of the item whose own menu shows.
     var opened by remember { mutableStateOf<Int?>(null) }
     Box {
-        RoundMenuButton(stringResource(R.string.chat_more_options), onClick = { expanded = true })
+        TonalBarButton(R.string.chat_more_options, UiR.drawable.ic_more_vert) { expanded = true }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
             MoreMenuGroups(items, destructive) { item ->
                 expanded = false
@@ -188,7 +185,7 @@ internal fun TonalBarButton(
     @DrawableRes icon: Int,
     onClick: () -> Unit,
 ) {
-    FilledTonalIconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+    ChatGlassIconButton(onClick = onClick) {
         Icon(painter = painterResource(icon), contentDescription = stringResource(label))
     }
 }
@@ -199,10 +196,17 @@ internal fun MuteToggle(
     isMuted: Boolean,
     onSetMuted: (Boolean) -> Unit,
 ) {
-    FilledTonalIconToggleButton(
-        checked = !isMuted,
-        onCheckedChange = { notify -> onSetMuted(!notify) },
-        shapes = IconButtonDefaults.toggleableShapes(),
+    // Notifications on reads as chosen: a deeper primary glass; off, the plain chat glass.
+    val colors = MaterialTheme.colorScheme
+    ChatGlassIconButton(
+        onClick = { onSetMuted(!isMuted) },
+        tint =
+            if (isMuted) {
+                colors.secondaryContainer.copy(alpha = 0.5f)
+            } else {
+                colors.primaryContainer.copy(alpha = 0.65f)
+            },
+        contentColor = if (isMuted) colors.onSurface else colors.onPrimaryContainer,
     ) {
         Icon(
             painter =

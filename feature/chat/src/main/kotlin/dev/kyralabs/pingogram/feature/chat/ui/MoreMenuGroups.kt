@@ -7,6 +7,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
@@ -26,7 +28,18 @@ internal fun MoreMenuGroups(
             } else {
                 MenuDefaults.itemColors()
             }
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groups.size)) {
+        // A dropdown popup is its own window and cannot sample the backdrop: translucent tint +
+        // highlight fallback glass (sampleBackdrop = false), no container of Material's over it.
+        DropdownMenuGroup(
+            shapes = MenuDefaults.groupShape(groupIndex, groups.size),
+            modifier =
+                Modifier.chatGlass(
+                    shape = MenuDefaults.groupShape(groupIndex, groups.size).shape,
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    sampleBackdrop = false,
+                ),
+            containerColor = Color.Transparent,
+        ) {
             group.forEachIndexed { index, item ->
                 DropdownMenuItem(
                     text = { Text(stringResource(item.label)) },

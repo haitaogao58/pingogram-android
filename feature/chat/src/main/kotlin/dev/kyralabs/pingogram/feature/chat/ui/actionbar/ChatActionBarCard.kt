@@ -15,16 +15,11 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.compositionLocalOf
@@ -40,7 +35,10 @@ import androidx.compose.ui.semantics.semantics
 import dev.kyralabs.pingogram.core.domain.model.ChatActionBar
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ActionBarEvent
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -96,10 +94,16 @@ internal fun ChatActionBarCard(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    // Liquid glass (stage 2): the action bar card refracts the messages behind it.
+    Box(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .chatGlass(
+                    shape = MaterialTheme.shapes.large,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+                    refractionScale = 0.7f,
+                ),
     ) {
         Column(Modifier.padding(start = spacing.medium, bottom = spacing.small)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -108,7 +112,7 @@ internal fun ChatActionBarCard(
                     modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleSmall,
                 )
-                IconButton(onClick = { onEvent(ActionBarEvent.Dismiss) }, shapes = IconButtonDefaults.shapes()) {
+                ChatGlassIconButton(onClick = { onEvent(ActionBarEvent.Dismiss) }) {
                     Icon(painterResource(UiR.drawable.ic_close), stringResource(R.string.action_bar_close))
                 }
             }
@@ -132,26 +136,38 @@ private fun ActionBarButtons(
     val canReport = bar is ChatActionBar.ReportAddBlock || bar is ChatActionBar.ReportSpam
     val canAdd = bar is ChatActionBar.ReportAddBlock || bar is ChatActionBar.AddContact
     if (canBlock) {
-        TextButton(
+        GlassButton(
             onClick = { onEvent(ActionBarEvent.Block) },
-            shapes = ButtonDefaults.shapes(),
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+            contentColor = MaterialTheme.colorScheme.error,
         ) {
             Text(stringResource(R.string.action_bar_block))
         }
     }
     if (canReport) {
-        TextButton(onClick = { onEvent(ChatEvent.ReportChat) }, shapes = ButtonDefaults.shapes()) {
+        GlassButton(
+            onClick = { onEvent(ChatEvent.ReportChat) },
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
             Text(stringResource(R.string.action_bar_report))
         }
     }
     if (canAdd) {
-        FilledTonalButton(onClick = { onEvent(ActionBarEvent.AddContact) }, shapes = ButtonDefaults.shapes()) {
+        GlassButton(
+            onClick = { onEvent(ActionBarEvent.AddContact) },
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
             Text(stringResource(R.string.action_bar_add_contact))
         }
     }
     if (bar is ChatActionBar.SharePhoneNumber) {
-        FilledTonalButton(onClick = { onEvent(ActionBarEvent.SharePhoneNumber) }, shapes = ButtonDefaults.shapes()) {
+        GlassButton(
+            onClick = { onEvent(ActionBarEvent.SharePhoneNumber) },
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        ) {
             Text(stringResource(R.string.action_bar_share_phone))
         }
     }

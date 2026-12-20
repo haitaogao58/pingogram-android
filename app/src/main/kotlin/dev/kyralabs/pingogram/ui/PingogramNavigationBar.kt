@@ -61,6 +61,7 @@ import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.ui.component.animateColorProducer
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -190,12 +191,16 @@ internal fun PingogramNavigationBar(
                     Modifier
                         // Stage 1.2: fixed-width pill, centred; four equal slots inside,
                         // selection never widens a tab (owner screenshot feedback).
-                        .widthIn(max = 360.dp)
+                        // Stage 2: 360 dp squeezed the selected tab's icon+label
+                        // against the slot edge at the owner's font scale; 400 dp
+                        // (still centred, still fixed equal slots) gives each
+                        // slot room to breathe. Glass parameters unchanged.
+                        .widthIn(max = 400.dp)
                         .fillMaxWidth()
                         .clip(pillShape)
                         .liquidGlass(
                             shape = pillShape,
-                            tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.05f),
+                            tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
                             edgeAlpha = 0f,
                         ),
                 ) {
@@ -249,13 +254,14 @@ private fun NavigationTabs(
     Row(
         Modifier
             .height(floatingNavigationBarHeight())
-            .padding(horizontal = MaterialTheme.spacing.small)
+            // Stage 2: tighter end padding, wider slots (see pill width).
+            .padding(horizontal = MaterialTheme.spacing.extraSmall)
             .selectableGroup(),
     ) {
         // The selected tab's pill and its content: a liquid-glass pill (stage 1) — translucent
         // secondaryContainer over the refracted content, never the solid lavender of stage 0.
         val colors = MaterialTheme.colorScheme
-        val selectedColors = colors.secondaryContainer.copy(alpha = 0.32f) to colors.onSecondaryContainer
+        val selectedColors = GlassCanonical.selectedTint(colors) to colors.onSecondaryContainer
         // Made again when the first tab is selected, at a start: its icon, indicator and color are there at once, with
         // nothing shown before to come from, and its icon draws no offscreen layer for a fade.
         key(selected != null) {
@@ -334,7 +340,7 @@ private fun NavigationTab(
         Box(
             Modifier
                 .matchParentSize()
-                .padding(vertical = spacing.small, horizontal = spacing.extraSmall)
+                .padding(vertical = spacing.small, horizontal = 2.dp)
                 .graphicsLayer {
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
@@ -357,11 +363,13 @@ private fun NavigationTab(
                     color = contentColor,
                     style = typography.labelLargeEmphasized,
                     maxLines = 1,
+                    softWrap = false,
                     // Fixed slot: the label shrinks to fit large font scales
-                    // instead of widening the tab.
+                    // instead of widening the tab. Stage 2: capped at 13 sp so
+                    // icon+label centre in the slot instead of hugging its edge.
                     autoSize = TextAutoSize.StepBased(
-                        minFontSize = 10.sp,
-                        maxFontSize = typography.labelLargeEmphasized.fontSize,
+                        minFontSize = 9.sp,
+                        maxFontSize = 13.sp,
                     ),
                 )
             }
@@ -394,12 +402,14 @@ private fun TabIcon(
     ) {
         val painter = painterResource(if (selected) destination.selectedIcon else destination.unselectedIcon)
         Icon(
+            // Stage 2: 22 dp (was the 24 dp default) so icon+label fit the slot.
+            modifier = Modifier.size(22.dp),
             painter = remember(painter, contentColor) { TintedPainter(painter, contentColor) },
             // Without a label, the icon names the tab.
             contentDescription = if (showLabel) null else label,
             tint = Color.Unspecified,
         )
-        if (showLabel) Spacer(Modifier.width(MaterialTheme.spacing.small))
+        if (showLabel) Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
     }
 }
 

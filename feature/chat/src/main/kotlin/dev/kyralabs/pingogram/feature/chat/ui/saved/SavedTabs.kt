@@ -56,6 +56,7 @@ import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 import dev.kyralabs.pingogram.core.ui.transition.LocalCoverEntering
 import dev.kyralabs.pingogram.core.ui.transition.rememberEnterSettled
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -85,7 +86,12 @@ internal fun SavedTabs(
     margin: Dp = windowMargin(),
 ) {
     val tabs = state.tabs
-    val colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    // Liquid glass (stage 2): transparent containers over a glass surface per tab.
+    val colors =
+        ToggleButtonDefaults.colors(
+            containerColor = androidx.compose.ui.graphics.Color.Transparent,
+            checkedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+        )
     val selectedIndex = tabs.indexOfFirst { it.topicId == state.selectedTopicId }
     val composed = rememberComposedTabs(tabs.size, selectedIndex)
     val labels = List(composed) { tabs[it].title.resolve() }
@@ -116,7 +122,16 @@ internal fun SavedTabs(
                         onCheckedChange = { onSelect(tab.topicId) },
                         modifier =
                             Modifier
-                                .animateWidth(interactionSource)
+                                .chatGlass(
+                                    shape = connectedShapes(index, tabs.lastIndex).shape,
+                                    tint =
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.32f)
+                                        },
+                                    refractionScale = 0.6f,
+                                ).animateWidth(interactionSource)
                                 .onPlaced { scroll.buttonBounds[index] = it.boundsInParent() }
                                 .semantics { role = Role.Tab }
                                 .then(if (tab.topicId == null) Modifier.testTag(SAVED_TAB_ALL_TEST_TAG) else Modifier),

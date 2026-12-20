@@ -11,7 +11,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,10 +23,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +35,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -66,6 +61,8 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.PinnedEvent
 import dev.kyralabs.pingogram.feature.chat.ui.preview.PinnedPreviewData
 import dev.kyralabs.pingogram.feature.chat.ui.senderPreview
@@ -111,8 +108,12 @@ internal fun PinnedMessagesBar(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = MaterialTheme.sizes.composerField)
-                .clip(CircleShape)
-                .background(colors.surfaceContainerHigh)
+                // Liquid glass (stage 2): the pinned bar refracts the messages scrolling under it.
+                .chatGlass(
+                    shape = CircleShape,
+                    tint = colors.surfaceContainerHigh.copy(alpha = 0.62f),
+                    refractionScale = 0.7f,
+                )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }
                 .semantics {
                     customActions =
@@ -155,20 +156,20 @@ private fun PinnedButtons(
     closeLabel: String,
     onEvent: (ChatEvent) -> Unit,
 ) {
-    IconButton(
+    ChatGlassIconButton(
         onClick = { onEvent(PinnedEvent.Close) },
         modifier = Modifier.semantics { hideFromAccessibility() },
-        shapes = IconButtonDefaults.shapes(),
     ) {
         val icon = if (bar.canUnpin) UiR.drawable.ic_keep_off else UiR.drawable.ic_close
         Icon(painterResource(icon), contentDescription = closeLabel)
     }
     // The list button closes the pill, a `primary` circle (§13.5).
     if (bar.count > 1) {
-        FilledIconButton(
+        ChatGlassIconButton(
             onClick = { onEvent(PinnedEvent.OpenList) },
             modifier = Modifier.semantics { hideFromAccessibility() },
-            shapes = IconButtonDefaults.shapes(),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+            contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(painterResource(UiR.drawable.ic_format_list_bulleted), contentDescription = listLabel)
         }

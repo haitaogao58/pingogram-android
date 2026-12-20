@@ -5,7 +5,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -17,7 +17,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -32,11 +36,26 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
     val label = stringResource(R.string.selection_action_save)
     Box {
         ToolbarTooltip(label) {
-            IconButton(onClick = { open = true }) {
+            ChatGlassIconButton(
+                onClick = { open = true },
+                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ) {
                 Icon(painter = painterResource(UiR.drawable.ic_download), contentDescription = label)
             }
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        // A popup window cannot sample the backdrop: fallback glass.
+        DropdownMenu(
+            expanded = open,
+            onDismissRequest = { open = false },
+            modifier =
+                Modifier.chatGlass(
+                    shape = RoundedCornerShape(16.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    sampleBackdrop = false,
+                ),
+            containerColor = Color.Transparent,
+        ) {
             listOf(MessageAction.SaveToDownloads, MessageAction.SaveToGallery).forEach { action ->
                 DropdownMenuItem(
                     text = { Text(stringResource(action.label)) },

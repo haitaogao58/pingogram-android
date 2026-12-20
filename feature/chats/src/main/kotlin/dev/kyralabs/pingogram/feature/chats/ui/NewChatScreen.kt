@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
@@ -13,9 +12,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -27,6 +25,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -90,6 +89,13 @@ internal fun NewChatScreen(
 @Composable
 private fun NewChatTopBar(onBack: () -> Unit) {
     TopAppBar(
+        // Liquid glass (stage 2): the bar is a glass sheet over the list, rounded at the bottom.
+        modifier =
+            Modifier.chatsGlass(
+                shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
+                tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
+                refractionScale = 0.7f,
+            ),
         title = {
             Text(
                 text = stringResource(R.string.new_chat),
@@ -99,7 +105,7 @@ private fun NewChatTopBar(onBack: () -> Unit) {
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+            ChatsGlassIconButton(onClick = onBack) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.new_chat_back),
@@ -193,13 +199,24 @@ private fun NewChatActionRow(
     val colors = ListItemDefaults.colors()
     ListItem(
         onClick = onClick,
-        modifier = modifier,
+        // Liquid glass (stage 2): each action is a glass card, its symbol in a glass circle.
+        modifier =
+            modifier
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+                .chatsGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                    refractionScale = 0.55f,
+                ),
         leadingContent = {
             Box(
                 modifier =
                     Modifier
                         .size(MaterialTheme.sizes.avatarSmall)
-                        .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                        .chatsGlass(
+                            shape = CircleShape,
+                            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        ),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(

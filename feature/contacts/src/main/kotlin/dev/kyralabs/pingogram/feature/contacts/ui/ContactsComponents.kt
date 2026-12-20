@@ -61,10 +61,8 @@ internal fun ContactsSearchField(
                 .fillMaxWidth()
                 .padding(bottom = MaterialTheme.spacing.small)
                 .clip(SearchBarDefaults.inputFieldShape)
-                .liquidGlass(
-                    shape = SearchBarDefaults.inputFieldShape,
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                ),
+                // Stage 2: canonical glass capsule (GlassCanonical), as the bar.
+                .liquidGlass(shape = SearchBarDefaults.inputFieldShape),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -34,6 +34,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -78,14 +79,24 @@ internal fun JumpToBottomButton(
         val resources = LocalResources.current
         val height = ButtonDefaults.MediumContainerHeight
         val spacing = MaterialTheme.spacing
-        FilledTonalButton(
+        Button(
             onClick = onClick,
             shapes = ButtonDefaults.shapesFor(height),
-            // Raised as an elevated button is, so it stands off the bubbles it floats over.
+            // Liquid glass (stage 2): the jump pill refracts the messages it floats over;
+            // Material's container is transparent over the glass.
+            colors =
+                ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                ),
             elevation = ButtonDefaults.elevatedButtonElevation(),
             modifier =
                 Modifier
                     .sizeIn(minWidth = height, minHeight = height)
+                    .chatGlass(
+                        shape = RoundedCornerShape(50),
+                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    )
                     .animateContentSize(motionScheme.defaultSpatialSpec())
                     .semantics { contentDescription = spokenList(resources, listOf(label, unread)) },
             // Round around the arrow alone; with the count, its capsule close to the pill's end.
@@ -246,11 +257,11 @@ private fun JumpToMentionButton(
         val label = stringResource(R.string.chat_jump_to_mention)
         val mentions = pluralStringResource(R.plurals.chat_unread_mentions, count, count)
         val resources = LocalResources.current
-        FloatingActionButton(
+        ChatGlassIconButton(
             onClick = onClick,
             modifier = Modifier.semantics { contentDescription = spokenList(resources, listOf(label, mentions)) },
-            shape = CircleShape,
-            containerColor = MaterialTheme.colorScheme.primary,
+            size = ButtonDefaults.MediumContainerHeight,
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Text(

@@ -4,17 +4,14 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemColors
@@ -25,6 +22,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -44,7 +42,9 @@ import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ForwardEvent
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerField
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerText
@@ -72,7 +72,20 @@ internal fun ForwardTargetRow(
     ListItem(
         checked = selected,
         onCheckedChange = { onToggle() },
-        modifier = modifier.padding(insets),
+        // Liquid glass (stage 2): each target is a fallback-glass card in the sheet; the picked
+        // one in deeper secondary glass.
+        modifier =
+            modifier
+                .padding(insets)
+                .chatGlass(
+                    shape = RoundedCornerShape(24.dp),
+                    tint =
+                        MaterialTheme.colorScheme.secondaryContainer.copy(
+                            alpha = if (selected) 0.6f else 0.28f,
+                        ),
+                    sampleBackdrop = false,
+                    refractionScale = 0.7f,
+                ),
         leadingContent = {
             Avatar(
                 photo = target.photo,
@@ -135,6 +148,7 @@ internal fun ForwardOptions(
             onFocusChanged = {},
             modifier = Modifier.weight(1f),
             placeholder = stringResource(R.string.forward_comment),
+            sampleBackdrop = false,
         )
         SendButton(count = sheet.selectedIds.size, onClick = onSend)
     }
@@ -147,13 +161,15 @@ private fun SendButton(
     onClick: () -> Unit,
 ) {
     val resources = LocalResources.current
-    Button(
+    GlassButton(
         onClick = onClick,
-        shapes = ButtonDefaults.shapes(),
         modifier =
             Modifier.semantics {
                 contentDescription = resources.getQuantityString(R.plurals.forward_send_description, count, count)
             },
+        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        sampleBackdrop = false,
     ) {
         Text(text = stringResource(R.string.forward_send), style = MaterialTheme.typography.labelLargeEmphasized)
     }
@@ -191,37 +207,45 @@ private fun OptionChip(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    FilterChip(
-        selected = checked,
+    // Liquid glass (stage 2): fallback-glass chip in the sheet; chosen in deeper secondary glass
+    // with its check, as the filter chip showed it.
+    val colors = MaterialTheme.colorScheme
+    GlassButton(
         onClick = {
             haptics.performToggle(!checked)
             onCheckedChange(!checked)
         },
-        label = { Text(label) },
         modifier = Modifier.semantics { role = Role.Checkbox },
-        leadingIcon =
+        tint =
             if (checked) {
-                {
-                    Icon(
-                        painter = painterResource(UiR.drawable.ic_check),
-                        contentDescription = null,
-                        modifier = Modifier.size(FilterChipDefaults.IconSize),
-                    )
-                }
+                colors.secondaryContainer.copy(alpha = 0.65f)
             } else {
-                null
+                colors.surfaceContainerHighest.copy(alpha = 0.5f)
             },
-        shapes = FilterChipDefaults.shapes(),
-    )
+        contentColor = if (checked) colors.onSecondaryContainer else colors.onSurface,
+        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+        sampleBackdrop = false,
+    ) {
+        if (checked) {
+            Icon(
+                painter = painterResource(UiR.drawable.ic_check),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(Modifier.size(6.dp))
+        }
+        Text(label)
+    }
 }
 
 /** The list item's colors on the sheet's color, or its selected colors for a picked chat. */
 @Composable
 private fun listItemColors(selected: Boolean): ListItemColors {
+    // Transparent containers: the row's glass card is its container (stage 2).
     if (!selected) return ListItemDefaults.colors(containerColor = Color.Transparent)
     val colors = ListItemDefaults.colors()
     return colors.copy(
-        containerColor = colors.selectedContainerColor,
+        containerColor = Color.Transparent,
         contentColor = colors.selectedContentColor,
         leadingContentColor = colors.selectedLeadingContentColor,
     )

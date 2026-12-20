@@ -1,18 +1,17 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -20,7 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -34,6 +33,7 @@ import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -53,9 +53,13 @@ internal fun DatePill(
         text = text,
         modifier =
             modifier
-                .background(
-                    if (floating) colors.surfaceContainerHigh else colors.surfaceContainerHighest,
-                    CircleShape,
+                // Liquid glass (stage 2): the date pill refracts the messages behind it.
+                .chatGlass(
+                    shape = CircleShape,
+                    tint =
+                        (if (floating) colors.surfaceContainerHigh else colors.surfaceContainerHighest)
+                            .copy(alpha = 0.62f),
+                    refractionScale = 0.7f,
                 ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         color = if (floating) colors.onSurface else colors.onSurfaceVariant,
         maxLines = 1,
@@ -99,8 +103,12 @@ internal fun ServiceMessageRow(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    .clip(shape)
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    // Liquid glass (stage 2): service messages sit in a glass pill.
+                    .chatGlass(
+                        shape = shape,
+                        tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+                        refractionScale = 0.7f,
+                    )
                     .then(
                         if (voiceChats != null && groupCallChatId != null) {
                             Modifier.clickable(
@@ -151,15 +159,15 @@ internal fun ServiceMessageRow(
 /** "Wave", an extra-small tonal button at the end of a join message's pill, which sends a greeting sticker. */
 @Composable
 private fun WaveButton(onWave: () -> Unit) {
-    FilledTonalButton(
+    GlassButton(
         onClick = onWave,
         modifier =
             Modifier
-                .padding(
-                    start = MaterialTheme.spacing.small,
-                ).heightIn(ButtonDefaults.ExtraSmallContainerHeight),
-        shapes = ButtonDefaults.shapesFor(ButtonDefaults.ExtraSmallContainerHeight),
-        contentPadding = ButtonDefaults.contentPaddingFor(ButtonDefaults.ExtraSmallContainerHeight),
+                .padding(start = MaterialTheme.spacing.small)
+                .heightIn(ButtonDefaults.ExtraSmallContainerHeight),
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     ) {
         Text(
             text = stringResource(R.string.chat_wave),
@@ -216,8 +224,12 @@ private fun UnreadPill(
             modifier =
                 Modifier
                     .semantics { heading() }
-                    .background(colors.primary, CircleShape)
-                    .padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
+                    // Liquid glass (stage 2): the unread count in primary glass.
+                    .chatGlass(
+                        shape = CircleShape,
+                        tint = colors.primary.copy(alpha = 0.65f),
+                        refractionScale = 0.7f,
+                    ).padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
             color = colors.onPrimary,
             style = MaterialTheme.typography.labelMediumEmphasized,
         )

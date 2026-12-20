@@ -85,7 +85,6 @@ internal fun ProxyScreen(modifier: Modifier = Modifier) {
             GlassPanel(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
-                tint = colors.surface.copy(alpha = 0.10f),
             ) {
                 Column(Modifier.padding(spacing.large)) {
                     Icon(

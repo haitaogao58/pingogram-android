@@ -27,8 +27,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -85,6 +83,8 @@ import dev.kyralabs.pingogram.core.ui.text.errorText
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.preview.PanelPreviewData
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -166,7 +166,12 @@ private fun PanelTabBar(
     ) {
         if (showStickers) {
             val tabs = PanelTab.entries
-            val colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+            // Liquid glass (stage 2): transparent containers over a glass surface per tab.
+            val colors =
+                ToggleButtonDefaults.colors(
+                    containerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    checkedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                )
             Row(
                 modifier = Modifier.align(Alignment.Center).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
@@ -176,6 +181,22 @@ private fun PanelTabBar(
                     val label = stringResource(entry.label)
                     Box(Modifier.panelTab(label, selected, onSelect = { onSelect(entry) })) {
                         ToggleButton(
+                            modifier =
+                                Modifier.chatGlass(
+                                    shape =
+                                        when (index) {
+                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes().shape
+                                            tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes().shape
+                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes().shape
+                                        },
+                                    tint =
+                                        if (selected) {
+                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.32f)
+                                        },
+                                    refractionScale = 0.6f,
+                                ),
                             checked = selected,
                             onCheckedChange = { onSelect(entry) },
                             shapes =
@@ -198,10 +219,9 @@ private fun PanelTabBar(
             }
         }
         if (tab == PanelTab.Emoji) {
-            IconButton(
+            ChatGlassIconButton(
                 onClick = onBackspace,
                 modifier = Modifier.align(Alignment.CenterEnd),
-                shapes = IconButtonDefaults.shapes(),
             ) {
                 Icon(painterResource(UiR.drawable.ic_backspace), stringResource(R.string.panel_backspace))
             }

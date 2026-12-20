@@ -6,6 +6,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
@@ -97,10 +99,13 @@ internal fun ChatTopBar(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     style: ChatHeaderStyle = MaterialTheme.chatStyle.headerStyle,
 ) {
+    // Liquid glass (stage 2): the bar itself is a glass sheet over the messages, rounded at the
+    // bottom; Material paints no container of its own over the refraction.
+    val barShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
     val barColors =
         TopAppBarDefaults.topAppBarColors(
-            containerColor = containerColor,
-            scrolledContainerColor = containerColor,
+            containerColor = Color.Transparent,
+            scrolledContainerColor = Color.Transparent,
         )
     // The first and last buttons' 40 dp containers start and end on the window margin (docs/DESIGN_SYSTEM.md §7): the
     // bar keeps spacing.extraSmall, the buttons' touch targets another.
@@ -110,7 +115,12 @@ internal fun ChatTopBar(
     // The two bars crossfade in place, the same height; a new count changes the selection bar's title, not the bar.
     StateCrossfade(
         targetState = selectedCount,
-        modifier = modifier,
+        modifier =
+            modifier.chatGlass(
+                shape = barShape,
+                tint = containerColor.copy(alpha = 0.55f),
+                refractionScale = 0.7f,
+            ),
         contentKey = { it != null },
         label = "ChatTopBar",
     ) { count ->

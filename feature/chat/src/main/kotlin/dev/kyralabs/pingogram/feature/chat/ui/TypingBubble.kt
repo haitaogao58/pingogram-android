@@ -5,7 +5,6 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -93,7 +92,7 @@ internal fun TypingBubbleRow(
             Box(
                 modifier =
                     Modifier
-                        .background(fill.container, MaterialTheme.shapes.large)
+                        .chatGlassBubble(fill.container, MaterialTheme.shapes.large)
                         .padding(horizontal = spacing.medium, vertical = spacing.small),
             ) {
                 TypingDots(color = fill.content, style = MaterialTheme.typography.bodyMedium)

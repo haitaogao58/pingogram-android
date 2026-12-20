@@ -17,8 +17,8 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Card
@@ -59,6 +59,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.withStyle
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
@@ -163,27 +164,37 @@ private fun GroupButton(
 ) {
     // From 150% font the labels need the icons' room.
     val showsIcon = LocalDensity.current.fontScale < LARGE_FONT_SCALE
-    // Stage 1: liquid-glass buttons (Invite / My QR / Scan), keeping the connected shapes.
+    // Stage 1: liquid-glass buttons (Invite / My QR / Scan), keeping the connected
+    // shapes. Stage 2: canonical glass (GlassCanonical default tint, as the bar)
+    // and tighter content so "我的二维码" fits its third at large font scales
+    // instead of truncating to "我的二…": smaller icon/gap/padding, label
+    // auto-shrinks before it would ellipsize.
     GlassButton(
         onClick = onClick,
         modifier = modifier,
         shape = shapes.shape,
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 10.dp),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 10.dp),
     ) {
         if (showsIcon) {
             Icon(
                 painter = painterResource(icon),
                 contentDescription = null,
-                modifier = Modifier.size(ButtonDefaults.IconSize),
+                modifier = Modifier.size(18.dp),
             )
         }
         Text(
             text = stringResource(label),
-            modifier = if (showsIcon) Modifier.padding(start = ButtonDefaults.IconSpacing) else Modifier,
+            modifier =
+                if (showsIcon) Modifier.padding(start = MaterialTheme.spacing.extraSmall) else Modifier,
             maxLines = 1,
+            softWrap = false,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelLarge,
+            autoSize =
+                TextAutoSize.StepBased(
+                    minFontSize = 10.sp,
+                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                ),
         )
     }
 }

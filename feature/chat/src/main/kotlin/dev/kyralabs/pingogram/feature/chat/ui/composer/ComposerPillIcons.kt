@@ -2,14 +2,13 @@ package dev.kyralabs.pingogram.feature.chat.ui.composer
 
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.attach.AttachOption
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.bot.BotMenuButton
 import kotlinx.collections.immutable.toImmutableList
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -23,10 +22,9 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
  */
 @Composable
 internal fun AttachButton(onAttach: () -> Unit) {
-    IconButton(
+    ChatGlassIconButton(
         onClick = onAttach,
-        colors = IconButtonDefaults.iconButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
-        shapes = IconButtonDefaults.shapes(),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_add_circle),

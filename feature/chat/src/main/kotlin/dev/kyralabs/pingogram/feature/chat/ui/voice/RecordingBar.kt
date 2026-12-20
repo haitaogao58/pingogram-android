@@ -17,10 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -47,7 +44,9 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.VideoNoteEvent
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.VoiceEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import java.util.Locale
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -75,11 +74,17 @@ internal fun RecordingBar(
     modifier: Modifier = Modifier,
     onVideoEvent: (VideoNoteEvent) -> Unit = {},
 ) {
-    Surface(
-        modifier = modifier.heightIn(min = MaterialTheme.sizes.composerField),
-        shape = MaterialTheme.shapes.extraLarge,
-        // The text field's pill in its place.
-        color = MaterialTheme.colorScheme.surfaceContainer,
+    Box(
+        modifier =
+            modifier
+                .heightIn(min = MaterialTheme.sizes.composerField)
+                // Liquid glass (stage 2): the recording pill refracts the messages, as the
+                // composer's pill it replaces does.
+                .chatGlass(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f),
+                    refractionScale = 0.7f,
+                ),
     ) {
         StateCrossfade(
             targetState = recording.isLocked,
@@ -168,7 +173,7 @@ private fun RowScope.LockedContent(
     onEvent: (VoiceEvent) -> Unit,
     onVideoEvent: (VideoNoteEvent) -> Unit,
 ) {
-    IconButton(onClick = { onEvent(VoiceEvent.Cancel) }, shapes = IconButtonDefaults.shapes()) {
+    ChatGlassIconButton(onClick = { onEvent(VoiceEvent.Cancel) }) {
         Icon(
             painter = painterResource(UiR.drawable.ic_delete),
             contentDescription = stringResource(R.string.voice_delete),
@@ -205,16 +210,15 @@ private fun RowScope.LockedContent(
         }
     }
     if (video?.canFlip == true) {
-        IconButton(onClick = { onVideoEvent(VideoNoteEvent.FlipCamera) }, shapes = IconButtonDefaults.shapes()) {
+        ChatGlassIconButton(onClick = { onVideoEvent(VideoNoteEvent.FlipCamera) }) {
             Icon(
                 painter = painterResource(R.drawable.ic_cameraswitch),
                 contentDescription = stringResource(R.string.video_note_flip),
             )
         }
     }
-    IconButton(
+    ChatGlassIconButton(
         onClick = { onEvent(if (recording.isPaused) VoiceEvent.Resume else VoiceEvent.Pause) },
-        shapes = IconButtonDefaults.shapes(),
     ) {
         val paused = recording.isPaused
         Icon(

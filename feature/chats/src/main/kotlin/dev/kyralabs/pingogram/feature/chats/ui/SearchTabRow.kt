@@ -1,12 +1,13 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabPosition
-import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -15,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -48,26 +50,38 @@ internal fun SearchTabRow(
             // The header block's edge ends the tabs; the divider below it carries the progress indicator.
             divider = {},
             indicator = {
-                TabRowDefaults.PrimaryIndicator(
+                // Liquid glass (stage 2): the selected tab's label sits in a glass pill that
+                // follows the pager in the layout phase, as the underline did.
+                Box(
                     modifier =
                         Modifier
                             .tabIndicatorLayout { measurable, constraints, tabs ->
                                 // Read here, in the layout phase: the pager's position moves the indicator alone.
                                 val span =
                                     indicatorSpan(tabs, pagerState.currentPage, pagerState.currentPageOffsetFraction)
-                                val width = span.width.roundToPx()
+                                val pillWidth = span.width + 28.dp
+                                val width = pillWidth.roundToPx()
+                                val height = 36.dp.roundToPx().coerceAtMost(constraints.maxHeight)
                                 val placeable =
                                     measurable.measure(
-                                        constraints.copy(minWidth = width, maxWidth = width, minHeight = 0),
+                                        constraints.copy(
+                                            minWidth = width,
+                                            maxWidth = width,
+                                            minHeight = height,
+                                            maxHeight = height,
+                                        ),
                                     )
                                 layout(constraints.maxWidth, constraints.maxHeight) {
                                     placeable.placeRelative(
-                                        span.offset.roundToPx(),
-                                        constraints.maxHeight - placeable.height,
+                                        (span.offset - 14.dp).roundToPx(),
+                                        (constraints.maxHeight - placeable.height) / 2,
                                     )
                                 }
-                            }.testTag(SEARCH_TAB_INDICATOR_TEST_TAG),
-                    width = Dp.Unspecified,
+                            }.testTag(SEARCH_TAB_INDICATOR_TEST_TAG)
+                            .chatsGlass(
+                                shape = RoundedCornerShape(50),
+                                tint = colors.secondaryContainer.copy(alpha = 0.32f),
+                            ),
                 )
             },
         ) {

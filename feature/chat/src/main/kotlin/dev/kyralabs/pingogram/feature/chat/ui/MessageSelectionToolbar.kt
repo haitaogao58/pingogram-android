@@ -15,12 +15,12 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.runtime.Composable
@@ -32,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalFocusManager
@@ -68,10 +69,20 @@ internal fun MessageSelectionToolbar(
     onAction: (MessageAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    // Liquid glass (stage 2): the selection toolbar is a glass pill over the messages, each
+    // action a glass circle in it; Material's container is transparent over the glass.
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+        modifier =
+            modifier.chatGlass(
+                shape = RoundedCornerShape(50),
+                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+            ),
+        colors =
+            FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                toolbarContainerColor = Color.Transparent,
+                toolbarContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            ),
     ) {
         val savesToGallery = MessageAction.SaveToGallery in actions
         actions.forEach { action ->
@@ -81,7 +92,11 @@ internal fun MessageSelectionToolbar(
                 val label =
                     stringResource(if (action == MessageAction.Copy) R.string.selection_action_copy else action.label)
                 ToolbarTooltip(label) {
-                    IconButton(onClick = { onAction(action) }) {
+                    ChatGlassIconButton(
+                        onClick = { onAction(action) },
+                        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    ) {
                         Icon(painter = painterResource(action.icon), contentDescription = label)
                     }
                 }

@@ -125,10 +125,11 @@ internal fun FolderTabs(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 1.2: alpha 0.5 still let rows scrolling under the floating
-                // bar show through and overlap its labels; 0.82 mutes them while
-                // the rim keeps refracting.
-                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.82f), refractionScale = 0.85f),
+                // Stage 2: the guaranteed surface (LiquidGlass) finally paints
+                // this tint inside the backdrop recording layer; 0.94 keeps rows
+                // scrolling under the floating bar from showing through and
+                // overlapping its labels at all, while the rim still reads glass.
+                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.94f)),
     ) {
         Row(
             modifier =
@@ -262,8 +263,10 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
-                                refractionScale = 0.85f,
+                                // Functional opacity exception to GlassCanonical:
+                                // inside the near-opaque capsule the canonical
+                                // selected tint would not read as selected.
+                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.96f),
                             )
                     } else {
                         Modifier

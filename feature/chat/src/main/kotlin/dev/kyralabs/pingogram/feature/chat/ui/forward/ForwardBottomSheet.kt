@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
@@ -21,11 +22,9 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.material3.rememberSearchBarState
@@ -40,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -57,7 +57,9 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.errorText
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ForwardEvent
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerText
 import dev.kyralabs.pingogram.feature.chat.ui.composer.LinkDialog
@@ -116,14 +118,30 @@ internal fun ForwardBottomSheet(
     }
     var linking by remember { mutableStateOf<TextRange?>(null) }
     PingogramBottomSheet(onDismissRequest = { currentOnEvent(ForwardEvent.Dismiss) }, sheetState = sheetState) {
-        ForwardContent(
-            sheet = sheet,
-            query = query,
-            comment = comment,
-            onEvent = onEvent,
-            onSend = send,
-            onLink = { linking = it },
-        )
+        // Liquid glass (stage 2): the sheet's content sits on an inset fallback-glass panel (a
+        // separate window cannot sample the backdrop; the sheet surface itself is core's).
+        Box(
+            Modifier
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 8.dp)
+                .chatGlass(
+                    shape = RoundedCornerShape(28.dp),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
+                    sampleBackdrop = false,
+                    refractionScale = 0.7f,
+                ).padding(top = 8.dp),
+        ) {
+            Column {
+                ForwardContent(
+                    sheet = sheet,
+                    query = query,
+                    comment = comment,
+                    onEvent = onEvent,
+                    onSend = send,
+                    onLink = { linking = it },
+                )
+            }
+        }
     }
     linking?.let { selection ->
         LinkDialog(
@@ -227,10 +245,20 @@ internal fun ChatSearchField(
     val spacing = MaterialTheme.spacing
     val hasText = query.text.isNotEmpty()
     val keyboard = LocalSoftwareKeyboardController.current
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = spacing.large).padding(bottom = spacing.small),
-        shape = SearchBarDefaults.inputFieldShape,
-        color = SearchBarDefaults.colors().containerColor,
+    // Liquid glass (stage 2): the search pill is fallback glass in the sheet (a separate window
+    // cannot sample the backdrop): translucent tint + highlight.
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = spacing.large)
+                .padding(bottom = spacing.small)
+                .chatGlass(
+                    shape = SearchBarDefaults.inputFieldShape,
+                    tint = SearchBarDefaults.colors().containerColor.copy(alpha = 0.62f),
+                    sampleBackdrop = false,
+                    refractionScale = 0.7f,
+                ),
     ) {
         SearchBarDefaults.InputField(
             textFieldState = query,
@@ -242,7 +270,7 @@ internal fun ChatSearchField(
             trailingIcon =
                 if (hasText) {
                     {
-                        IconButton(onClick = { query.clearText() }) {
+                        ChatGlassIconButton(onClick = { query.clearText() }, sampleBackdrop = false) {
                             Icon(
                                 painter = painterResource(UiR.drawable.ic_close),
                                 contentDescription = stringResource(R.string.forward_search_clear),

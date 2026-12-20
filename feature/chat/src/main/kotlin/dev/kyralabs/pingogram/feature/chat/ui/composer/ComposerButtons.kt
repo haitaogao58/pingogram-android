@@ -5,12 +5,12 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
@@ -23,6 +23,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -34,6 +36,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import dev.kyralabs.pingogram.feature.chat.R
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.attach.AttachOption
 import dev.kyralabs.pingogram.feature.chat.ui.bot.BotMenuButton
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -74,7 +77,12 @@ internal fun SendButton(
             modifier =
                 Modifier
                     .size(IconButtonDefaults.mediumContainerSize())
-                    .testTag(SEND_BUTTON_TEST_TAG)
+                    // Liquid glass (stage 2): a primaryContainer glass rounded square; Material's
+                    // container is transparent (composerActionColors) so nothing covers it.
+                    .chatGlass(
+                        shape = RoundedCornerShape(18.dp),
+                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    ).testTag(SEND_BUTTON_TEST_TAG)
                     .longPress(enabled, openMenu)
                     .semantics { customActions = actions },
             enabled = enabled,
@@ -178,7 +186,13 @@ private fun Modifier.longPress(
 internal fun SaveEditButton(onSave: () -> Unit) {
     FilledIconButton(
         onClick = onSave,
-        modifier = Modifier.size(IconButtonDefaults.mediumContainerSize()),
+        modifier =
+            Modifier
+                .size(IconButtonDefaults.mediumContainerSize())
+                .chatGlass(
+                    shape = CircleShape,
+                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                ),
         shapes = composerActionShapes(),
         colors = composerActionColors(),
     ) {
@@ -205,7 +219,18 @@ internal fun SendOptionsMenu(
     onSuggestPost: (() -> Unit)? = null,
 ) {
     val sound = soundChoice()
-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+    // A popup window cannot sample the backdrop: translucent tint + highlight fallback glass.
+    DropdownMenu(
+        expanded = expanded,
+        onDismissRequest = onDismiss,
+        modifier =
+            Modifier.chatGlass(
+                shape = RoundedCornerShape(16.dp),
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                sampleBackdrop = false,
+            ),
+        containerColor = Color.Transparent,
+    ) {
         DropdownMenuItem(
             text = { Text(stringResource(sound.label)) },
             onClick = {
@@ -247,6 +272,8 @@ internal const val SEND_BUTTON_TEST_TAG = "composer_send"
 @Composable
 internal fun composerActionColors(): IconButtonColors =
     IconButtonDefaults.filledIconButtonColors(
-        containerColor = MaterialTheme.colorScheme.primaryContainer,
+        // Transparent: the glass surface behind the button is its container (stage 2).
+        containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        disabledContainerColor = Color.Transparent,
     )

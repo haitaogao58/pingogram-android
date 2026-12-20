@@ -13,11 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.wrapContentWidth
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -32,6 +30,8 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.feature.chat.R
 import java.text.NumberFormat
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -72,20 +72,16 @@ internal fun MessageChannelButton(
             } else {
                 stringResource(R.string.composer_message_channel)
             }
-        Button(
+        GlassButton(
             onClick = onOpen,
             modifier =
                 Modifier
                     .fillMaxWidth()
                     .heightIn(min = height)
                     .semantics { contentDescription = description },
-            shapes = ButtonDefaults.shapesFor(height),
-            colors =
-                if (paid) {
-                    ButtonDefaults.buttonColors(colors.tertiaryContainer, colors.onTertiaryContainer)
-                } else {
-                    ButtonDefaults.buttonColors(colors.primaryContainer, colors.onPrimaryContainer)
-                },
+            tint =
+                (if (paid) colors.tertiaryContainer else colors.primaryContainer).copy(alpha = 0.6f),
+            contentColor = if (paid) colors.onTertiaryContainer else colors.onPrimaryContainer,
             contentPadding = ButtonDefaults.contentPaddingFor(height),
         ) {
             Icon(
@@ -111,7 +107,10 @@ internal fun MessageChannelButton(
 /** Why a message costs Stars here, on `surfaceContainerHigh` with `large` corners, the info symbol before it. */
 @Composable
 private fun PaidNote(text: String) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = MaterialTheme.shapes.large) {
+    GlassPanel(
+        shape = MaterialTheme.shapes.large,
+        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+    ) {
         Row(
             modifier =
                 Modifier.padding(

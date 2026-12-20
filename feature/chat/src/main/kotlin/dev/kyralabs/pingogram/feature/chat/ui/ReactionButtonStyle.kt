@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ToggleButton
@@ -14,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -41,9 +43,10 @@ internal fun rememberReactionButtonStyle(): ReactionButtonStyle {
     val shapes = ToggleButtonDefaults.shapesFor(height)
     val colors =
         ToggleButtonDefaults.colors(
-            containerColor = scheme.surfaceContainerHighest,
+            // Transparent: each reaction's glass surface is its container (stage 2).
+            containerColor = Color.Transparent,
             contentColor = scheme.onSurface,
-            checkedContainerColor = scheme.secondaryContainer,
+            checkedContainerColor = Color.Transparent,
             checkedContentColor = scheme.onSecondaryContainer,
         )
     return remember(height, shapes, colors) { ReactionButtonStyle(height, shapes, colors) }
@@ -61,6 +64,8 @@ internal fun ReactionToggleButton(
     style: ReactionButtonStyle,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    // False in the bottom sheet / picker (a separate window): fallback glass there.
+    sampleBackdrop: Boolean = true,
 ) {
     val haptics = LocalHapticFeedback.current
     val resources = LocalResources.current
@@ -73,9 +78,20 @@ internal fun ReactionToggleButton(
             onToggle()
         },
         modifier =
-            modifier.heightIn(min = style.height).semantics {
-                contentDescription = reactionToggleLabel(resources, reaction.label, reaction.isChosen)
-            },
+            modifier
+                .heightIn(min = style.height)
+                .chatGlass(
+                    shape = CircleShape,
+                    tint =
+                        if (checked) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+                        },
+                    sampleBackdrop = sampleBackdrop,
+                ).semantics {
+                    contentDescription = reactionToggleLabel(resources, reaction.label, reaction.isChosen)
+                },
         shapes = style.shapes,
         colors = style.colors,
         contentPadding = ButtonDefaults.SmallContentPadding,

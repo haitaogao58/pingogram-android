@@ -4,13 +4,15 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -24,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.Layout
@@ -138,17 +141,29 @@ private fun FloatingDatePillSearch(
     interactionSource: MutableInteractionSource,
     modifier: Modifier = Modifier,
 ) {
-    FilledTonalIconButton(
-        onClick = onSearch,
-        modifier = modifier.size(IconButtonDefaults.extraSmallContainerSize()),
-        shapes = IconButtonDefaults.shapes(),
-        interactionSource = interactionSource,
-    ) {
-        Icon(
-            painter = painterResource(UiR.drawable.ic_search),
-            contentDescription = stringResource(R.string.search_open),
-            modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize),
+    // Liquid glass (stage 2): a small glass circle beside the date pill, the plain icon button
+    // over it keeping the pill's interaction source (the pill stays while the button is held).
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
+        Box(
+            Modifier
+                .size(IconButtonDefaults.extraSmallContainerSize())
+                .chatGlass(
+                    shape = CircleShape,
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                ),
         )
+        IconButton(
+            onClick = onSearch,
+            modifier = Modifier.size(IconButtonDefaults.extraSmallContainerSize()),
+            shapes = IconButtonDefaults.shapes(),
+            interactionSource = interactionSource,
+        ) {
+            Icon(
+                painter = painterResource(UiR.drawable.ic_search),
+                contentDescription = stringResource(R.string.search_open),
+                modifier = Modifier.size(IconButtonDefaults.extraSmallIconSize),
+            )
+        }
     }
 }
 
