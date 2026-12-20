@@ -122,3 +122,17 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
   `resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")`；
   或 Kotlin 退回 2.4.21（需验证 miuix-blur/Compose 1.13 的 metadata 兼容）。
   前者改动小，推荐先试。
+
+- CI 第五轮（run 50650309898，commit `113cb2e0`）：根 build.gradle.kts 对 root +
+  所有 subprojects 的 configuration `resolutionStrategy.force(
+  "org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")`，**debug apk job 成功，
+  首个 APK 已出**（artifact `pingogram-foss-debug`，含 arm64-v8a/armeabi-v7a/
+  x86_64/universal 四包）。arm64 包已下载到
+  `~/workspace/your_files/LiquidGlassTG-stage0-debug.apk`（约 85MB，
+  包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，
+  targetSdk 36；占位 api_id 不可登录，仅看底栏玻璃）。
+  CI 整体仍红：check 分片的 ktlint/detekt 对玻璃组件层代码报风格问题
+  （MagicNumber/LongMethod/TooManyFunctions/格式等，core/ui 约 28 weighted），
+  且 calls 等截图测试金图不匹配（底栏玻璃化/Kotlin 2.5 渲染差异待确认）。
+  这些不影响出 APK，留待阶段 1 前清理（ktlintFormat + detekt 豁免或拆分 +
+  金图更新）。
