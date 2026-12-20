@@ -97,3 +97,17 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
 2. api_id/api_hash（my.telegram.org 申请，安全方式提供；CI 放 Secrets）。
 3. GitHub 登录/仓库（推送 + CI 出首个 APK 真机截图验收底栏折射）。
 4. 阶段 1：顶栏/聊天列表/FAB 玻璃化 + 设置页 8 参数滑杆 + 每目的地 backdrop。
+
+## 上 GitHub + CI（2026-12-20 晚）
+
+- Fork：https://github.com/haitaogao58/pingogram-android（默认分支 only，仓库名暂用
+  上游名，改名等应用名定）。上游 main 与 tarball 基线核对：仅
+  `PingogramNavigationBar.kt` 上游有新改动（首帧 tabKnown/key 逻辑），阶段 0 玻璃
+  改动已重新应用到上游最新文件，未覆盖上游新逻辑；其余改动文件 diff 均为阶段 0 内容。
+  另修正三处 glass import 顺序（ktlint）。
+- 提交：`211f17bf`（Git Data API blobs→tree→commit，15 个文件，含 ASSESSMENT.md），
+  Actions 已启用，push 触发 CI。
+- CI 第一轮（run 50644822503）失败：miuix-blur 0.9.5-rc06 要求 compileSdk 37.2，
+  项目为 37.0，`checkFossDebugAarMetadata` 拦截。已把 build-logic 的 compileSdk
+  升为 37.2（minorApiLevel=2，与播放器一致），本地 :core:ui:compileDebugKotlin 通过。
+- CI 结果：待填（第二轮）。

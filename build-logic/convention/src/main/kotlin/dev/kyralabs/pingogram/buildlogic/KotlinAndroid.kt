@@ -18,6 +18,9 @@ import org.jetbrains.kotlin.gradle.tasks.KotlinJvmCompile
 /** SDK levels from `REQUIREMENTS.md` §3. Ask the owner before changing any of them. */
 object PingogramAndroid {
     const val COMPILE_SDK = 37
+
+    // miuix-blur 0.9.5-rc06 (liquid glass) requires compiling against 37.2+ (AAR metadata check).
+    const val COMPILE_SDK_MINOR = 2
     const val TARGET_SDK = 36
     const val MIN_SDK = 26
     const val NAMESPACE_ROOT = "dev.kyralabs.pingogram"
@@ -48,7 +51,11 @@ internal fun Project.configureKotlinAndroid(extension: CommonExtension) {
 /** SDK levels and JVM target without the unit test setup, for `com.android.test` modules (they have no unit tests). */
 internal fun Project.configureAndroidCompilation(extension: CommonExtension) {
     extension.apply {
-        compileSdk = PingogramAndroid.COMPILE_SDK
+        compileSdk {
+            version = release(PingogramAndroid.COMPILE_SDK) {
+                minorApiLevel = PingogramAndroid.COMPILE_SDK_MINOR
+            }
+        }
         defaultConfig.minSdk = PingogramAndroid.MIN_SDK
         compileOptions.sourceCompatibility = PingogramAndroid.JAVA_VERSION
         compileOptions.targetCompatibility = PingogramAndroid.JAVA_VERSION
