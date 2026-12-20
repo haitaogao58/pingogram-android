@@ -13,6 +13,11 @@ class KotlinWarningsConventionPlugin : Plugin<Project> {
     override fun apply(target: Project) {
         target.tasks.withType<KotlinJvmCompile>().configureEach {
             compilerOptions.allWarningsAsErrors.set(true)
+            // Liquid-glass fork: Kotlin 2.5 turns the unused-return-value checker on by
+            // default; upstream code (written for 2.4) has not been migrated, so its
+            // warnings would fail every -Werror module. Disable until the fork fixes
+            // them module by module, then remove this.
+            compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=disable")
         }
     }
 }

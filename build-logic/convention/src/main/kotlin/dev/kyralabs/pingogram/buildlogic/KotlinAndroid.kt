@@ -52,9 +52,10 @@ internal fun Project.configureKotlinAndroid(extension: CommonExtension) {
 internal fun Project.configureAndroidCompilation(extension: CommonExtension) {
     extension.apply {
         compileSdk {
-            version = release(PingogramAndroid.COMPILE_SDK) {
-                minorApiLevel = PingogramAndroid.COMPILE_SDK_MINOR
-            }
+            version =
+                release(PingogramAndroid.COMPILE_SDK) {
+                    minorApiLevel = PingogramAndroid.COMPILE_SDK_MINOR
+                }
         }
         defaultConfig.minSdk = PingogramAndroid.MIN_SDK
         compileOptions.sourceCompatibility = PingogramAndroid.JAVA_VERSION

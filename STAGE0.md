@@ -110,4 +110,8 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
 - CI 第一轮（run 50644822503）失败：miuix-blur 0.9.5-rc06 要求 compileSdk 37.2，
   项目为 37.0，`checkFossDebugAarMetadata` 拦截。已把 build-logic 的 compileSdk
   升为 37.2（minorApiLevel=2，与播放器一致），本地 :core:ui:compileDebugKotlin 通过。
-- CI 结果：待填（第二轮）。
+- CI 第二轮（run 50645901489）失败：Kotlin 2.5 unused-return-value checker 默认开启，
+  上游代码（2.4 时代）在 -Werror 模块被警告拦截（如 core/demo runCatching）；另
+  build-logic ktlint 多行表达式格式一处。已在 KotlinWarningsConventionPlugin 加
+  `-Xreturn-value-checker=disable`（待逐模块修复后移除）并修 ktlint 格式。
+- CI 结果：待填（第三轮）。
