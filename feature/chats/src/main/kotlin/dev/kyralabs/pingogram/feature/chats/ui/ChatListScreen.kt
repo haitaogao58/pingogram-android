@@ -209,13 +209,17 @@ internal fun ChatListScreen(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             topBar = {
-                Column {
+                // Stage 1.2: the pull shortcuts overlay the expanded header's
+                // subtitle row (same line, end-aligned) instead of stacking a
+                // separate row under it, so the pull stays short.
+                Box {
                     ChatListScreenTopBar(topBar, scrollBehavior, onEvent, onBack, summary, headerActions)
                     if (state.kind == ChatListKind.Chats) {
                         PullRevealRow(
                             state = pullReveal,
                             onOpenDownloads = { headerActions?.openDownloads?.invoke() },
                             onOpenBookmarks = LocalBookmarksLauncher.current,
+                            modifier = Modifier.align(Alignment.BottomCenter),
                         )
                     }
                 }

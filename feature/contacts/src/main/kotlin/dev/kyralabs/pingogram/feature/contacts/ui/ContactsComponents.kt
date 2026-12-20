@@ -63,7 +63,7 @@ internal fun ContactsSearchField(
                 .clip(SearchBarDefaults.inputFieldShape)
                 .liquidGlass(
                     shape = SearchBarDefaults.inputFieldShape,
-                    tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.22f),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                 ),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,

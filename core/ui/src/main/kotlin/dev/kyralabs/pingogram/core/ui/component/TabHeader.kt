@@ -21,10 +21,14 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -67,7 +71,16 @@ fun TabHeader(
     navigationIcon: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
     subtitleExtraHeight: Dp = 0.dp,
+    // Stage 1.2 (owner direction): one title that morphs continuously between the
+    // small and large sizes (scale + position interpolated from the collapse
+    // fraction) instead of Material's two titles cross-fading, and a shorter
+    // expanded height. The Chats tab's pull-down header uses it.
+    morphTitle: Boolean = false,
 ) {
+    if (morphTitle) {
+        MorphTabHeader(scrollBehavior, title, modifier, subtitle, subtitleMinHeight, navigationIcon, actions, subtitleExtraHeight)
+        return
+    }
     val expandedStyle = pageTitleStyle(expanded = true)
     val collapsedStyle = pageTitleStyle(expanded = false)
     // The bar insets its title by the compact margin itself; on wider windows it moves in with the content's.
@@ -116,6 +129,123 @@ fun TabHeader(
         )
     }
 }
+
+/**
+ * [TabHeader] with a morphing title (stage 1.2): a single title composed once in the
+ * expanded style, scaled down to the collapsed size and centred in the dense row at
+ * rest, growing and sliding down as the bar expands — the same "Chats" continuously
+ * becoming large, never a small title vanishing while a large one is born below it.
+ * Scale, position and height are read in the layout/draw phases from the collapse
+ * fraction, so the pull recomposes nothing. The expanded height is the usual one
+ * minus [MORPH_HEIGHT_SAVING]: the pull that opens it stays short.
+ */
+@Composable
+private fun MorphTabHeader(
+    scrollBehavior: TopAppBarScrollBehavior,
+    title: @Composable (style: TextStyle) -> Unit,
+    modifier: Modifier,
+    subtitle: (@Composable (expanded: Boolean) -> Unit)?,
+    subtitleMinHeight: Dp,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    subtitleExtraHeight: Dp,
+) {
+    val expandedStyle = pageTitleStyle(expanded = true)
+    val collapsedStyle = pageTitleStyle(expanded = false)
+    val spacing = MaterialTheme.spacing
+    val collapsedHeight = MaterialTheme.sizes.denseTopAppBar
+    val expandedHeight =
+        (tabHeaderExpandedHeight(withSubtitle = subtitle != null, subtitleMinHeight) +
+            subtitleExtraHeight - MORPH_HEIGHT_SAVING)
+            .coerceAtLeast(collapsedHeight + 48.dp)
+    val state = scrollBehavior.state
+    val density = LocalDensity.current
+    SideEffect {
+        state.heightOffsetLimit = with(density) { -(expandedHeight - collapsedHeight).toPx() }
+    }
+    val extraMargin = windowMargin() - spacing.windowMarginCompact
+    val titleMargin = extraMargin + spacing.windowMarginCompact
+    val collapsedScale =
+        (collapsedStyle.fontSize.value / expandedStyle.fontSize.value).coerceIn(0.4f, 1f)
+    val expandShows by remember(state) { derivedStateOf { state.collapsedFraction < 1f } }
+    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(
+            Modifier
+                .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
+                .fillMaxWidth()
+                .layout { measurable, constraints ->
+                    val placeable = measurable.measure(constraints.copy(minHeight = 0))
+                    val expand = 1f - state.collapsedFraction
+                    val height = collapsedHeight + (expandedHeight - collapsedHeight) * expand
+                    layout(placeable.width, height.roundToPx()) { placeable.place(0, 0) }
+                },
+        ) {
+            // The dense row: navigation icon and actions stay put while the title morphs.
+            Box(
+                Modifier
+                    .align(Alignment.TopStart)
+                    .height(collapsedHeight)
+                    .padding(start = extraMargin),
+                contentAlignment = Alignment.CenterStart,
+            ) { navigationIcon() }
+            Row(
+                modifier =
+                    Modifier
+                        .align(Alignment.TopEnd)
+                        .height(collapsedHeight)
+                        .padding(end = titleMargin - spacing.extraSmall),
+                horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+                content = actions,
+            )
+            if (subtitle != null && expandShows) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = titleMargin, bottom = spacing.small)
+                        .graphicsLayer {
+                            val expand = 1f - state.collapsedFraction
+                            alpha = expand
+                            translationY = (1f - expand) * 10.dp.toPx()
+                        },
+                ) { subtitle(true) }
+            }
+            if (subtitle != null && !expandShows) {
+                Box(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(start = titleMargin),
+                ) { subtitle(false) }
+            }
+            // The one morphing title.
+            Box(
+                Modifier
+                    .layout { measurable, constraints ->
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0, minWidth = 0))
+                        val expand = 1f - state.collapsedFraction
+                        val scale = collapsedScale + (1f - collapsedScale) * expand
+                        val scaledHeight = placeable.height * scale
+                        val yCollapsed = (collapsedHeight.toPx() - scaledHeight) / 2f
+                        val yExpanded = collapsedHeight.toPx() - spacing.small.toPx()
+                        val y = yCollapsed + (yExpanded - yCollapsed) * expand
+                        layout(placeable.width, placeable.height) {
+                            placeable.place(titleMargin.roundToPx(), y.toInt())
+                        }
+                    }
+                    .graphicsLayer {
+                        val expand = 1f - state.collapsedFraction
+                        val scale = collapsedScale + (1f - collapsedScale) * expand
+                        scaleX = scale
+                        scaleY = scale
+                        transformOrigin = TransformOrigin(0f, 0f)
+                    },
+            ) { title(expandedStyle) }
+        }
+    }
+}
+
+/** How much shorter the morphing header's expanded height is than the two-row one. */
+private val MORPH_HEIGHT_SAVING = 32.dp
 
 /**
  * Which titles of a two-row top app bar ([TwoRowsTopAppBar]) can show, as [scrollBehavior] collapses it

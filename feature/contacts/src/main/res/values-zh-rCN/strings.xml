@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护的部分翻译，未译条目回退英文） -->
+    <string name="contacts_title">通讯录</string>
+    <string name="contacts_search">搜索联系人</string>
+    <string name="contacts_search_clear">清除搜索</string>
+    <string name="contacts_add">添加联系人</string>
+    <string name="contacts_loading">正在加载联系人</string>
+    <string name="contacts_no_results">没有与搜索匹配的联系人</string>
+    <string name="contacts_empty_title">暂无联系人</string>
+    <string name="contacts_empty_body">通过电话号码或用户名添加他人，即可在此找到他们并开始对话。</string>
+    <string name="contacts_error_title">无法加载你的联系人</string>
+    <string name="contacts_retry">重试</string>
+    <string name="contacts_index">字母索引</string>
+    <string name="contacts_row_menu">编辑或删除</string>
+    <string name="contacts_edit">编辑</string>
+    <string name="contacts_delete">删除</string>
+    <string name="contacts_delete_title">删除联系人？</string>
+    <string name="contacts_delete_text">%1$s 将从你所有设备上的 Telegram 联系人中移除。你与他们的对话会保留。</string>
+    <string name="contacts_delete_confirm">删除</string>
+    <string name="contacts_dialog_cancel">取消</string>
+    <string name="contacts_deleted">%1$s 已从你的联系人中移除</string>
+    <string name="contacts_status_online">在线</string>
+    <string name="contacts_status_just_now">刚刚在线</string>
+    <plurals name="contacts_status_minutes">
+        <item quantity="other">%d 分钟前在线</item>
+    </plurals>
+    <string name="contacts_status_today">今天 %1$s 在线</string>
+    <string name="contacts_status_yesterday">昨天 %1$s 在线</string>
+    <string name="contacts_status_date">%1$s 在线</string>
+    <string name="contacts_status_recently">最近在线</string>
+    <string name="contacts_status_week">一周内在线</string>
+    <string name="contacts_status_month">一个月内在线</string>
+    <string name="contacts_status_long_ago">很久以前在线</string>
+    <string name="contacts_status_bot">机器人</string>
+
+    <string name="contacts_invite_title">邀请加入 Telegram</string>
+    <string name="contacts_invite_text">我在用 Telegram，一款免费的消息应用。来和我一起聊天吧：%1$s</string>
+
+    <string name="contacts_back">返回</string>
+    <string name="contacts_method_phone">电话号码</string>
+    <string name="contacts_method_username">用户名</string>
+    <string name="contacts_first_name">名字</string>
+    <string name="contacts_first_name_optional">名字（可选）</string>
+    <string name="contacts_last_name_optional">姓氏（可选）</string>
+    <string name="contacts_note">备注</string>
+    <string name="contacts_note_private">只有你能看到此备注。它会随你的联系人在所有设备上同步。</string>
+    <string name="contacts_note_counter">%1$d / %2$d</string>
+    <plurals name="contacts_note_counter_description">
+        <item quantity="other">%1$d / %2$d 个字符</item>
+    </plurals>
+    <string name="contacts_phone_number">电话号码</string>
+    <string name="contacts_phone_number_note">带区号，例如 +44 7911 123456</string>
+    <string name="contacts_username">用户名</string>
+    <string name="contacts_username_note">不填名字时，联系人将保留他们自己选择的名字</string>
+    <string name="contacts_add_action">添加</string>
+    <string name="contacts_save">保存</string>
+    <string name="contacts_error_first_name">请输入名字</string>
+    <string name="contacts_error_phone_number">请输入带区号的完整号码</string>
+    <string name="contacts_error_username">Telegram 上没有人使用此用户名</string>
+    <string name="contacts_flood_wait">尝试次数过多。请在 %1$s 后重试。</string>
+    <string name="contacts_not_on_telegram_title">%1$s 尚未加入 Telegram</string>
+    <string name="contacts_not_on_telegram_body">邀请他们加入 Telegram。加入后，你就可以添加他们并开始对话。</string>
+    <string name="contacts_change_number">更换号码</string>
+    <string name="contacts_invite_action">邀请</string>
+    <string name="contacts_edit_title">编辑联系人</string>
+    <string name="contacts_add_to_contacts">添加到联系人</string>
+    <string name="contacts_edit_loading">正在加载联系人</string>
+    <string name="contacts_edit_error_title">无法加载此人</string>
+    <string name="contacts_share_phone_number">分享我的电话号码</string>
+    <string name="contacts_share_phone_number_summary">%1$s 可以看到你的号码</string>
+    <string name="contacts_share_phone_number_summary_unnamed">他们可以看到你的号码</string>
+    <string name="contacts_delete_contact">删除联系人</string>
+
+    <string name="contacts_sync_offer_title">在 Telegram 上查找你手机中的联系人</string>
+    <string name="contacts_sync_offer_body">开启联系人同步，查看你手机中的哪些人在使用 Telegram。</string>
+    <string name="contacts_sync_not_now">暂不</string>
+    <string name="contacts_sync_turn_on">开启</string>
+    <string name="contacts_sync_paused_title">联系人同步已暂停</string>
+    <string name="contacts_sync_paused_body">Pingogram 无法再读取你手机中的联系人。再次允许以继续同步，或关闭同步。</string>
+    <string name="contacts_sync_turn_off">关闭</string>
+    <string name="contacts_sync_allow">允许</string>
+    <string name="contacts_sync_open_settings">打开设置</string>
+    <string name="contacts_sync_on_title">已与你手机中的联系人同步</string>
+    <string name="contacts_sync_syncing">正在同步…</string>
+    <string name="contacts_sync_failed">无法同步。%1$s</string>
+    <string name="contacts_sync_never">尚未同步</string>
+    <string name="contacts_sync_now">立即同步</string>
+    <string name="contacts_sync_last_just_now">刚刚同步</string>
+    <plurals name="contacts_sync_last_minutes">
+        <item quantity="other">%d 分钟前同步</item>
+    </plurals>
+    <string name="contacts_sync_last_today">今天 %1$s 同步</string>
+    <string name="contacts_sync_last_date">%1$s 同步</string>
+    <string name="contacts_from_phone">在你手机的联系人中</string>
+    <string name="contacts_invite_section">邀请加入 Telegram</string>
+    <string name="contacts_invite_person">邀请 %1$s 加入 Telegram</string>
+    <string name="contacts_recent_calls">最近通话</string>
+    <plurals name="contacts_count">
+        <item quantity="other">%1$d 人在 Telegram 上</item>
+    </plurals>
+    <string name="contacts_status_separator">" · "</string>
+    <plurals name="contacts_online_count">
+        <item quantity="other">%1$d 人在线</item>
+    </plurals>
+    <string name="contacts_actions">联系人操作</string>
+    <string name="contacts_action_invite">邀请</string>
+    <string name="contacts_action_my_qr">我的二维码</string>
+    <string name="contacts_action_scan">扫一扫</string>
+    <string name="contacts_online_now">当前在线</string>
+    <string name="contacts_online_person">%1$s，在线</string>
+    <string name="birthdays_title">生日</string>
+    <string name="birthdays_back">返回</string>
+    <string name="birthdays_loading">正在加载生日</string>
+    <string name="birthdays_today">今天</string>
+    <string name="birthdays_upcoming">即将到来</string>
+    <string name="birthdays_past">最近</string>
+    <plurals name="birthdays_date_turns">
+        <item quantity="other">%1$s · 满 %2$d 岁</item>
+    </plurals>
+    <string name="birthdays_remind_me">提醒我 %1$s 的生日</string>
+    <string name="birthdays_add_to_calendar">将 %1$s 的生日添加到日历</string>
+    <string name="birthdays_calendar_event">%1$s 的生日</string>
+    <string name="birthdays_no_calendar">没有可添加到的日历应用</string>
+    <string name="birthdays_reminder_failed">无法保存提醒：%1$s</string>
+    <string name="birthdays_empty_title">近期没有生日</string>
+    <string name="birthdays_empty_body">当联系人的生日临近时，会显示在这里。</string>
+    <string name="birthdays_row_two">%1$s 和 %2$s</string>
+    <plurals name="birthdays_row_more">
+        <item quantity="other">%1$s、%2$s 和另外 %3$d 人</item>
+    </plurals>
+</resources>

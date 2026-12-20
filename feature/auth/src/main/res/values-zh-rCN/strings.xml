@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护的部分翻译，未译条目回退英文） -->
+    <string name="auth_back">返回</string>
+    <string name="auth_next">下一步</string>
+    <string name="auth_loading">正在加载</string>
+    <string name="auth_loading_taking_long">正在连接 Telegram…如果一直转圈，可以先进入演示模式看界面。</string>
+    <string name="auth_loading_open_demo">进入演示模式</string>
+    <string name="auth_logging_out">正在退出登录…</string>
+    <string name="auth_connection_waiting_for_network">等待网络…</string>
+    <string name="auth_connection_connecting_to_proxy">正在连接代理…</string>
+    <string name="auth_connection_connecting">正在连接…</string>
+    <string name="auth_connection_updating">正在更新…</string>
+    <string name="auth_offline_banner">你已离线。恢复联网后 Pingogram 将继续。</string>
+    <string name="auth_flood_wait">尝试次数过多。你可以在 %1$s 后重试。</string>
+    <string name="auth_terms_of_service">服务条款</string>
+    <string name="auth_privacy_policy">隐私政策</string>
+    <string name="auth_pingogram_privacy_policy">Pingogram 的隐私政策</string>
+
+    <string name="auth_welcome_tagline">你的 Telegram 账号，以 Material 3 Expressive 呈现。</string>
+    <string name="auth_welcome_disclaimer">非官方客户端，并非由 Telegram 制作。</string>
+    <string name="auth_app_language">应用语言：%1$s</string>
+    <string name="auth_start_messaging">开始聊天</string>
+    <string name="auth_welcome_agreement">继续即表示你同意 Telegram 的服务条款和隐私政策。</string>
+
+    <string name="auth_phone_title">你的电话号码</string>
+    <plurals name="auth_phone_too_short">
+        <item quantity="other">对于 %1$s 的号码来说太短，其号码有 %2$d 位。请检查，或点按下一步由 Telegram 判断。</item>
+    </plurals>
+    <string name="auth_phone_change_title">更换电话号码</string>
+    <string name="auth_phone_description">我们会将登录代码发送到你其他设备上的 Telegram，或通过短信发送。</string>
+    <string name="auth_qr_login">通过二维码登录</string>
+    <string name="auth_or">或</string>
+    <string name="auth_passkey_sign_in">通过通行密钥登录</string>
+    <string name="auth_passkey_note">使用你在「隐私与安全」中添加的通行密钥。无需代码。</string>
+    <string name="auth_passkey_not_found">未找到此账号的通行密钥。登录后可在「隐私与安全」中添加。</string>
+    <string name="auth_passkey_unavailable">通行密钥尚未向 Pingogram 开放</string>
+    <string name="auth_passkey_failed">无法通过通行密钥登录。请重试。</string>
+
+    <string name="auth_code_title">输入代码</string>
+    <string name="auth_code_open_fragment">打开 Fragment</string>
+    <string name="auth_change_number">号码错误？</string>
+    <string name="auth_code_help">没有收到代码？</string>
+    <string name="auth_ok">确定</string>
+    <string name="auth_code_help_text">请确认 %1$s 是你的号码。代码可能需要一分钟才能送达，倒计时结束后你可以通过其他方式请求新代码。</string>
+
+    <string name="auth_password_title">两步验证</string>
+    <string name="auth_password_description">你的账号设有额外密码。输入密码以完成登录。</string>
+    <string name="auth_password_label">密码</string>
+    <string name="auth_checking">正在检查…</string>
+    <string name="auth_password_show">显示密码</string>
+    <string name="auth_password_hint">提示：%1$s</string>
+    <string name="auth_forgot_password">忘记密码？</string>
+    <string name="auth_password_no_recovery_email">此账号没有恢复邮箱，因此无法在此重置密码。请尽量回忆；提示或许有帮助。Pingogram 不提供重置账号的功能。</string>
+    <string name="auth_recovery_title">密码恢复</string>
+    <string name="auth_recovery_description">我们已将恢复代码发送到 %1$s。</string>
+    <string name="auth_recovery_description_unknown">我们已将恢复代码发送到你的恢复邮箱。</string>
+    <string name="auth_recovery_code_label">恢复代码</string>
+    <string name="auth_new_password_title">新密码</string>
+    <string name="auth_new_password_description">代码正确。为你的账号选择一个新密码。</string>
+    <string name="auth_new_password_label">新密码</string>
+    <string name="auth_new_password_confirmation_label">重复新密码</string>
+    <string name="auth_new_password_mismatch">两次密码不一致</string>
+    <string name="auth_new_password_hint_label">提示（可选）</string>
+    <string name="auth_new_password_submit">保存并登录</string>
+
+    <string name="auth_registration_title">创建你的个人资料</string>
+    <string name="auth_registration_description">此号码尚未加入 Telegram。添加你的名字以创建账号。</string>
+    <string name="auth_first_name">名字</string>
+    <string name="auth_last_name">姓氏（可选）</string>
+    <string name="auth_signup_terms_notice">注册即表示你同意%1$s。</string>
+    <string name="auth_terms_read_full">阅读完整条款</string>
+    <string name="auth_create_account">创建账号</string>
+    <plurals name="auth_terms_min_age">
+        <item quantity="other">你必须年满 %d 岁才能使用 Telegram。</item>
+    </plurals>
+    <string name="auth_terms_accept">接受</string>
+    <string name="auth_terms_decline">拒绝</string>
+
+    <string name="auth_qr_title">通过二维码登录</string>
+    <string name="auth_qr_step_open">在手机上打开 Telegram</string>
+    <string name="auth_qr_step_settings">前往 设置 › 设备 › 关联桌面设备</string>
+    <string name="auth_qr_step_confirm">将该手机对准此屏幕</string>
+    <string name="auth_qr_code_description">用于登录的二维码。用你手机上的 Telegram 扫描它。</string>
+    <string name="auth_qr_use_phone">改用电话号码</string>
+    <string name="auth_qr_description">用已登录 Telegram 的手机扫描此码。</string>
+
+    <string name="auth_email_title">添加登录邮箱</string>
+    <string name="auth_email_change_title">更换邮箱地址</string>
+    <string name="auth_email_description">Telegram 需要一个邮箱，以便在短信不可用时向你发送登录代码。</string>
+    <string name="auth_email_label">邮箱</string>
+    <string name="auth_email_supporting">仅用于登录代码。不会显示在你的个人资料上。</string>
+    <string name="auth_email_code_title">查看你的邮箱</string>
+    <plurals name="auth_email_code_description_digits">
+        <item quantity="other">我们已将 %1$d 位代码发送到 %2$s。</item>
+    </plurals>
+    <string name="auth_email_code_description">我们已将代码发送到 %1$s。</string>
+    <string name="auth_email_resend">重新发送代码</string>
+    <string name="auth_email_change">更换邮箱</string>
+    <string name="auth_email_open_app">打开邮箱应用</string>
+    <string name="auth_email_reset">重置邮箱地址</string>
+    <string name="auth_email_reset_available">无法打开此邮箱？重置它以改用短信接收代码。</string>
+    <string name="auth_email_reset_wait">无法打开此邮箱？你可以重置它；这需要 %1$s。</string>
+    <string name="auth_email_reset_pending">你的邮箱地址将在 %1$s 后重置。</string>
+    <string name="auth_email_reset_check">再次检查</string>
+
+    <string name="auth_premium_title">需要 Telegram Premium</string>
+    <string name="auth_premium_description">Telegram 仅允许此账号在购买 Telegram Premium 后登录。</string>
+    <string name="auth_premium_not_offered">Pingogram 不销售订阅。你可以在 Telegram 的官方应用中购买 Telegram Premium，然后在此登录。</string>
+    <string name="auth_premium_support">对购买有疑问？请写信给 Telegram 支持：%1$s。</string>
+    <string name="auth_premium_contact_support">联系支持</string>
+    <string name="auth_premium_change_number">使用其他号码</string>
+    <string name="auth_demo_title">打开演示？</string>
+    <string name="auth_demo_text">它会显示存储在此手机上的示例对话，无需 Telegram 账号。</string>
+    <string name="auth_demo_cancel">取消</string>
+    <string name="auth_demo_open">打开</string>
+</resources>

@@ -58,7 +58,7 @@ class TranslationsTest {
     }
 
     @Test
-    fun `English ships first, then every language at 80 percent or more`() {
+    fun `English ships first, then zh-CN always and every language at 80 percent or more`() {
         val coverage =
             mapOf(
                 "de" to Coverage(80, 100),
@@ -67,7 +67,7 @@ class TranslationsTest {
                 "pt-BR" to Coverage(95, 100),
             )
 
-        assertEquals(listOf("en", "ar", "de", "pt-BR"), Translations.shipped(coverage))
+        assertEquals(listOf("en", "ar", "de", "pt-BR", "zh-CN"), Translations.shipped(coverage))
     }
 
     @Test

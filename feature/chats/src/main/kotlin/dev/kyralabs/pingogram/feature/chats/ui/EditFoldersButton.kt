@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -44,6 +45,7 @@ internal fun EditFoldersButton(
             onClick = onClick,
             enabled = enabled,
             size = 40.dp,
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null)

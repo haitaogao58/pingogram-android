@@ -24,6 +24,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -128,7 +130,7 @@ internal class PullRevealState(
                 animate(
                     initialValue = revealPx,
                     targetValue = target,
-                    animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
+                    animationSpec = spring(dampingRatio = 0.55f, stiffness = 300f),
                 ) { value, _ ->
                     revealPx = value.coerceIn(0f, maxPx)
                     onFraction(fraction)
@@ -148,8 +150,13 @@ internal class PullRevealState(
     }
 }
 
-/** The reveal row's full height: the buttons plus their bottom room. */
-internal val PullRevealHeight = 52.dp
+/**
+ * Extra pull distance beyond the title's own expansion: none (stage 1.2). The
+ * shortcuts overlay the expanded header's subtitle row, end-aligned on the same
+ * line, so the whole pull is just the title morphing large — much shorter than
+ * the stage 1.1 title range plus a separate 52 dp row.
+ */
+internal val PullRevealHeight = 0.dp
 
 /**
  * [PullRevealState] for this composition: [titleRangePx] is the header's collapse range
@@ -189,19 +196,26 @@ internal fun PullRevealRow(
     state: PullRevealState,
     onOpenDownloads: () -> Unit,
     onOpenBookmarks: (() -> Unit)?,
+    modifier: Modifier = Modifier,
 ) {
     val fraction = state.fraction
     if (fraction <= 0f) return
     val spacing = MaterialTheme.spacing
-    val tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f)
+    val tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
     Box(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .height(PullRevealHeight * fraction)
-            .clipToBounds()
+            .height(44.dp)
             .alpha(fraction)
+            // Q-elastic pop-in as the title morphs large (stage 1.2).
+            .graphicsLayer {
+                val scale = 0.6f + 0.4f * fraction
+                scaleX = scale
+                scaleY = scale
+                transformOrigin = TransformOrigin(1f, 1f)
+            }
             .then(if (fraction < 0.9f) Modifier.clearAndSetSemantics {} else Modifier),
-        contentAlignment = Alignment.TopCenter,
+        contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
             modifier =
@@ -210,7 +224,8 @@ internal fun PullRevealRow(
                     .fillMaxWidth()
                     .padding(horizontal = windowMargin())
                     .padding(bottom = spacing.small),
-            horizontalArrangement = Arrangement.spacedBy(spacing.small),
+            // Same line as the expanded header's subtitle, at its end.
+            horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.End),
         ) {
             val downloadsLabel = stringResource(R.string.chat_list_pull_downloads)
             GlassIconButton(

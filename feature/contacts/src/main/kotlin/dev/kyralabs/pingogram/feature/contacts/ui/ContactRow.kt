@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -29,6 +30,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -41,6 +44,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.resolve
@@ -81,6 +85,17 @@ internal fun ContactRow(
             modifier =
                 Modifier
                     .padding(insets)
+                    // Stage 1.2 (owner direction): every contact row is a liquid-glass
+                    // card refracting what scrolls behind it. Gentler refraction than
+                    // buttons (many rows on screen); the outline edge and tint keep
+                    // the card readable on the flat sheet.
+                    .clip(RoundedCornerShape(24.dp))
+                    .liquidGlass(
+                        shape = RoundedCornerShape(24.dp),
+                        tint = MaterialTheme.colorScheme.secondaryContainer
+                            .copy(alpha = if (menuOpen) 0.5f else 0.2f),
+                        refractionScale = 0.55f,
+                    )
                     .rowSemantics(item, resources, onEdit, onDelete),
             onLongClick = { menuOpen = true },
             onLongClickLabel = stringResource(R.string.contacts_row_menu),
@@ -215,7 +230,8 @@ internal fun listItemColors(selected: Boolean): ListItemColors {
         return colors.copy(containerColor = colors.containerColor.copy(alpha = 0f), contentColor = colors.contentColor)
     }
     return colors.copy(
-        containerColor = colors.selectedContainerColor,
+        // Transparent: the row's liquid-glass card is the container (stage 1.2).
+        containerColor = colors.selectedContainerColor.copy(alpha = 0f),
         contentColor = colors.selectedContentColor,
         leadingContentColor = colors.selectedLeadingContentColor,
         trailingContentColor = colors.selectedTrailingContentColor,

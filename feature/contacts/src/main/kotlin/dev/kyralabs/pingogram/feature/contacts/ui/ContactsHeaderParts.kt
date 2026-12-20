@@ -66,7 +66,6 @@ import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.userContent
-import dev.kyralabs.pingogram.core.ui.theme.experimentalTypography
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -169,7 +168,7 @@ private fun GroupButton(
         onClick = onClick,
         modifier = modifier,
         shape = shapes.shape,
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
         contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 10.dp),
     ) {
         if (showsIcon) {
@@ -317,17 +316,17 @@ internal fun LetterHeader(
             modifier
                 .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = spacing.large)
-                .padding(top = spacing.medium, bottom = spacing.extraSmall)
+                .padding(top = spacing.small, bottom = 2.dp)
                 .semantics(mergeDescendants = true) { heading() },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
             text = letter,
             color = MaterialTheme.colorScheme.primary,
-            style = MaterialTheme.experimentalTypography.headlineLargeCondensed,
+            style = MaterialTheme.typography.titleMedium,
         )
         HorizontalDivider(
-            modifier = Modifier.weight(1f).padding(start = spacing.medium),
+            modifier = Modifier.weight(1f).padding(start = spacing.small),
             thickness = DividerDefaults.Thickness,
             color = MaterialTheme.colorScheme.outlineVariant,
         )

@@ -101,6 +101,18 @@ class GlassBackdrop(val layerBackdrop: LayerBackdrop)
 
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 
+/**
+ * The app's Q-elastic spring specs (stage 1.2, owner direction): low damping so
+ * presses, indicators and expansions overshoot and settle with a bounce instead
+ * of a linear tween. [press] for button squash, [pop] for indicators/shortcuts
+ * appearing, [slide] for indicators travelling between tabs/folders.
+ */
+object GlassSprings {
+    val press = spring<Float>(dampingRatio = 0.42f, stiffness = 520f)
+    val pop = spring<Float>(dampingRatio = 0.5f, stiffness = 320f)
+    val slide = spring<Float>(dampingRatio = 0.55f, stiffness = 340f)
+}
+
 /** User-tunable liquid-glass parameters (Settings page), applied app-wide. */
 data class GlassParams(
     val refractionHeight: Float = 24f,
@@ -164,8 +176,13 @@ fun rememberGlassBackdrop(): GlassBackdrop {
 fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
     layerBackdrop(backdrop.layerBackdrop)
 
-private fun DrawScope.drawGlassSurface(tint: Color, press: Float) {
+private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = Color.Transparent) {
     val p = GlassSettings.params
+    // Stage 1.2: a whisper of the outline role in the body, so glass on a flat
+    // near-white background has a silhouette at all (owner screenshots: buttons
+    // read as bare icons/text). Callers with edgeAlpha 0 (the navigation bar,
+    // owner-approved as-is) pass no body and are unchanged.
+    if (body != Color.Transparent) drawRect(body)
     drawRect(tint.copy(alpha = (tint.alpha * p.tintScale).coerceIn(0f, 1f)))
     drawRect(
         brush = Brush.verticalGradient(
@@ -182,21 +199,40 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
         ?.topStart?.toPx(size, this)
         ?.coerceAtMost(size.minDimension / 2f)
         ?: size.minDimension / 2f
-    // Stage 1.1: a white highlight alone is invisible on the light theme's near-white
-    // surfaces (owner screenshot: folder capsule / header circles looked like bare
-    // icons). A thin outlineVariant edge under the highlight keeps the glass
-    // silhouette readable on light backgrounds without deepening the surface.
-    val edgeInset = 0.5.dp.toPx()
-    drawRoundRect(
-        color = edge.copy(alpha = edgeAlpha),
-        topLeft = Offset(edgeInset, edgeInset),
-        size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
-        cornerRadius = CornerRadius(
-            (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
-            (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
-        ),
-        style = Stroke(width = 1.dp.toPx()),
-    )
+    // Stage 1.1/1.2: a white highlight alone is invisible on the light theme's
+    // near-white surfaces, and outlineVariant there is near-white too (owner
+    // screenshots: folder capsule / header circles looked like bare icons/text).
+    // The silhouette is the darker outline role at a readable alpha, plus a
+    // soft bottom shade inside the rim (a drop shadow would be clipped by the
+    // clip(shape) every caller applies before liquidGlass).
+    if (edgeAlpha > 0f) {
+        val edgeInset = 0.75.dp.toPx()
+        drawRoundRect(
+            color = edge.copy(alpha = 0.55f * edgeAlpha),
+            topLeft = Offset(edgeInset, edgeInset),
+            size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
+            cornerRadius = CornerRadius(
+                (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
+                (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
+            ),
+            style = Stroke(width = 1.5.dp.toPx()),
+        )
+        val shadeInset = 2.25.dp.toPx()
+        drawRoundRect(
+            brush = Brush.verticalGradient(
+                0f to Color.Transparent,
+                0.55f to Color.Transparent,
+                1f to Color.Black.copy(alpha = 0.16f * edgeAlpha),
+            ),
+            topLeft = Offset(shadeInset, shadeInset),
+            size = androidx.compose.ui.geometry.Size(size.width - 2 * shadeInset, size.height - 2 * shadeInset),
+            cornerRadius = CornerRadius(
+                (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
+                (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
+            ),
+            style = Stroke(width = 3.dp.toPx()),
+        )
+    }
     val inset = 1.5.dp.toPx()
     drawRoundRect(
         brush = Brush.linearGradient(
@@ -239,7 +275,7 @@ fun Modifier.liquidGlass(
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     val gp = GlassSettings.params
-    val edge = MaterialTheme.colorScheme.outlineVariant
+    val edge = MaterialTheme.colorScheme.outline
     val resolvedTint =
         if (tint == Color.Unspecified) MaterialTheme.colorScheme.surface.copy(alpha = 0.05f) else tint
     if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
@@ -269,7 +305,11 @@ fun Modifier.liquidGlass(
                 scaleY = 1f + (pressScaleY - 1f) * press
             },
             onDrawSurface = {
-                drawGlassSurface(resolvedTint, pressProgress().coerceIn(0f, 1f))
+                drawGlassSurface(
+                    resolvedTint,
+                    pressProgress().coerceIn(0f, 1f),
+                    body = if (edgeAlpha > 0f) edge.copy(alpha = 0.07f * edgeAlpha) else Color.Transparent,
+                )
             },
             onDrawFront = {
                 drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge, edgeAlpha)
@@ -303,7 +343,11 @@ fun Modifier.liquidGlass(
                         )
                     )
                 )
-                drawGlassSurface(resolvedTint, press)
+                drawGlassSurface(
+                    resolvedTint,
+                    press,
+                    body = if (edgeAlpha > 0f) edge.copy(alpha = 0.07f * edgeAlpha) else Color.Transparent,
+                )
                 }
                 drawGlassHighlight(shape, press, edge, edgeAlpha)
             }
@@ -325,14 +369,14 @@ fun GlassButton(
     shape: Shape = RoundedCornerShape(50),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     sampleBackdrop: Boolean = true,
-    refractionScale: Float = 0.8f,
+    refractionScale: Float = 1f,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+        animationSpec = GlassSprings.press,
         label = "glassPress",
     )
     val resolvedContentColor =
@@ -385,14 +429,14 @@ fun GlassIconButton(
     contentColor: Color = Color.Unspecified,
     shape: Shape = CircleShape,
     sampleBackdrop: Boolean = true,
-    refractionScale: Float = 0.7f,
+    refractionScale: Float = 1f,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val press by animateFloatAsState(
         targetValue = if (pressed) 1f else 0f,
-        animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
+        animationSpec = GlassSprings.press,
         label = "glassIconPress",
     )
     val resolvedContentColor =

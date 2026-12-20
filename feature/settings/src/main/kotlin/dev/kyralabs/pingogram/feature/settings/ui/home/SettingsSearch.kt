@@ -105,6 +105,7 @@ internal fun SearchAction(onClick: () -> Unit) {
         GlassIconButton(
             onClick = onClick,
             size = tabHeaderActionSize() - 8.dp,
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_search), contentDescription = null, modifier = Modifier.size(20.dp))
@@ -138,7 +139,7 @@ internal fun SettingsSearchBar(
                 .clip(SearchBarDefaults.inputFieldShape)
                 .liquidGlass(
                     shape = SearchBarDefaults.inputFieldShape,
-                    tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.22f),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
                 ),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,

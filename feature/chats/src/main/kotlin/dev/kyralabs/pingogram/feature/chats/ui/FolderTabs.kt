@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,12 +28,14 @@ import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -50,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.repository.FolderTabStyle
 import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -114,15 +118,17 @@ internal fun FolderTabs(
     // Stage 1: a liquid-glass capsule (was a solid surfaceContainerHigh pill, too flat in the
     // owner's screenshot) — thin tint, full-resolution sampling, highlight edge; the chips'
     // containers are taller (48 dp) so the bar reads as a capsule, not a strip.
-    val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    // Stage 1.2: surfaceContainerHigh is near-white in the light theme, so the
+    // capsule vanished on the white sheet; secondaryContainer reads as glass.
+    val barColor = MaterialTheme.colorScheme.secondaryContainer
     Box(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 1.1: alpha 0.06 was invisible on the white sheet and rows
-                // scrolling under the floating bar overlapped its labels; 0.5 keeps
-                // the glass (refraction + edge) while muting what passes beneath.
-                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.5f), refractionScale = 0.55f),
+                // Stage 1.2: alpha 0.5 still let rows scrolling under the floating
+                // bar show through and overlap its labels; 0.82 mutes them while
+                // the rim keeps refracting.
+                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.82f), refractionScale = 0.85f),
     ) {
         Row(
             modifier =
@@ -240,17 +246,24 @@ private fun FolderButton(
 ) {
     // Tabs rather than check boxes, one always selected (Material's single-select button group sample): screen readers
     // hear a selected tab, without the toggle button's checked state, which TalkBack would read as "Tab, checked".
+    // Stage 1.2 Q-elastic: the selected chip pops with a low-damping spring.
+    val pop by animateFloatAsState(
+        targetValue = if (selected) 1f else 0.92f,
+        animationSpec = GlassSprings.pop,
+        label = "folderPop",
+    )
     Box(
         modifier =
             modifier
+                .graphicsLayer { scaleX = pop; scaleY = pop }
                 .then(
                     if (selected) {
                         Modifier
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                                refractionScale = 0.6f,
+                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                                refractionScale = 0.85f,
                             )
                     } else {
                         Modifier

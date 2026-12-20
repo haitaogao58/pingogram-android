@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护的部分翻译，未译条目回退英文） -->
+    <string name="nav_chats">对话</string>
+    <string name="nav_contacts">通讯录</string>
+    <string name="nav_proxy">代理</string>
+    <string name="nav_settings">设置</string>
+    <string name="proxy_title">代理 · Proxy</string>
+    <string name="proxy_placeholder_title">sing-box 代理即将到来</string>
+    <string name="proxy_placeholder_body">这里以后放内置 sing-box：导入机场订阅、选节点、测速，只让本应用的流量走代理，不抢系统 VPN。现在只是入口占位，还没有任何功能。</string>
+    <string name="proxy_placeholder_note">目前只是占位，代理功能尚未实现。</string>
+    <string name="account_menu_switch">切换到 %1$s</string>
+    <string name="account_menu_add">添加账号</string>
+    <string name="account_menu_current">当前账号</string>
+    <plurals name="account_menu_unread_chats">
+        <item quantity="other">%1$d 个未读对话</item>
+    </plurals>
+
+    <string name="shortcut_new_chat">新建对话</string>
+    <string name="shortcut_new_chat_long">开始新的对话</string>
+    <string name="shortcut_search">搜索</string>
+    <string name="shortcut_search_long">搜索对话和消息</string>
+    <string name="shortcut_saved_messages">收藏夹</string>
+    <string name="shortcut_saved_messages_long">收藏夹</string>
+
+    <string name="widget_unread_label">未读计数</string>
+    <string name="widget_unread_description">有多少消息在等你，以及你的提及</string>
+    <string name="widget_unread_unread">未读</string>
+    <plurals name="widget_unread_mentions">
+        <item quantity="other">%d 条提及</item>
+    </plurals>
+    <string name="widget_unread_all_read">全部已读</string>
+    <string name="widget_unread_signed_out">登录 Pingogram</string>
+    <string name="widget_unread_locked">Pingogram 已锁定</string>
+    <string name="widget_compose_label">快速撰写</string>
+    <string name="widget_compose_description">开始一条消息或语音消息</string>
+    <string name="widget_compose_new">新建</string>
+    <string name="widget_compose_message">消息</string>
+    <string name="widget_compose_voice">语音</string>
+    <string name="widget_compose_new_description">新消息</string>
+    <string name="widget_compose_voice_description">新语音消息</string>
+    <string name="widget_conversation_label">对话</string>
+    <string name="widget_conversation_description">一个对话并回复</string>
+    <string name="widget_conversation_choose">选择对话</string>
+    <string name="widget_conversation_sign_in">请先登录 Pingogram</string>
+    <string name="widget_conversation_failed">暂时无法更新</string>
+    <string name="widget_conversation_retry">点按重试</string>
+    <string name="widget_conversation_empty">暂无消息</string>
+    <string name="widget_privacy_screen">消息已被隐私屏幕隐藏</string>
+    <string name="widget_conversation_reply">回复…</string>
+    <string name="widget_conversation_reply_to">回复 %1$s</string>
+    <string name="widget_conversation_picker_title">为小部件选择对话</string>
+    <string name="widget_conversation_picker_search">搜索对话</string>
+    <string name="widget_conversation_picker_clear">清除搜索</string>
+    <string name="widget_conversation_picker_none">未找到对话</string>
+    <string name="widget_reply_to">回复</string>
+    <string name="widget_reply_placeholder">消息</string>
+    <string name="widget_reply_send">发送</string>
+    <string name="widget_recent_chats_label">最近对话</string>
+    <string name="widget_recent_chats_description">你最近的对话及其未读消息</string>
+    <string name="widget_title">对话</string>
+    <string name="widget_new_chat">新建对话</string>
+    <string name="widget_signed_out">登录 Pingogram 后在此查看你的对话</string>
+    <string name="widget_locked">Pingogram 已锁定。打开它以查看你的对话。</string>
+    <string name="widget_no_chats">暂无对话</string>
+    <string name="widget_secret_chat">私密对话</string>
+    <string name="widget_preview_sender">%1$s：%2$s</string>
+    <string name="widget_muted">已静音</string>
+    <string name="widget_unread_mention">未读提及</string>
+    <plurals name="widget_unread_messages">
+        <item quantity="other">%d 条未读消息</item>
+    </plurals>
+
+    <string name="chats_no_chat_selected_title">选择一个对话开始阅读</string>
+    <string name="chats_no_chat_selected_body">其消息会显示在这里，位于你的对话列表旁。</string>
+
+    <string name="link_opening">正在打开链接…</string>
+    <string name="link_opening_cancel">取消</string>
+    <string name="link_not_supported">Pingogram 暂时无法打开这类链接</string>
+    <string name="link_not_yet">Pingogram 暂时无法打开此链接</string>
+    <string name="link_open_in_browser">在浏览器中打开</string>
+    <string name="link_no_browser">此设备上没有应用能打开此链接</string>
+    <string name="proxy_switched">已切换到 %1$s</string>
+    <string name="link_login_code">Pingogram 从不使用链接中的登录代码。不要与任何人分享此代码。</string>
+    <string name="link_not_found_username">没有人使用此用户名</string>
+    <string name="link_not_found_phone_number">无法通过此电话号码在 Telegram 上找到任何人</string>
+    <string name="link_not_found_user_token">此联系人链接已过期</string>
+    <string name="link_not_found_message">此消息不可用</string>
+    <string name="link_not_found_chat">此频道或群组不可用</string>
+    <string name="link_not_found_mini_app">此机器人没有这个小程序</string>
+    <string name="link_mini_apps_off">小程序已关闭</string>
+    <string name="link_mini_apps_settings">设置</string>
+    <string name="link_mini_apps_webview_outdated">更新 Android System WebView 以打开小程序</string>
+    <string name="link_mini_apps_update_webview">更新</string>
+    <string name="demo_banner_label">演示</string>
+    <string name="demo_banner_text">此设备上的示例对话。未连接 Telegram。</string>
+
+    <string name="tile_focus">专注</string>
+    <string name="tile_privacy_screen">隐私屏幕</string>
+    <string name="tile_privacy_screen_on">开</string>
+    <string name="tile_privacy_screen_off">关</string>
+    <string name="tile_focus_off">关</string>
+    <string name="tile_focus_until">%1$s · 至 %2$s</string>
+    <string name="tile_new_message">新消息</string>
+</resources>

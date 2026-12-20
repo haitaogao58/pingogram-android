@@ -141,13 +141,13 @@ internal fun HeaderAccountButton(
                                 shape = CircleShape,
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
                                 refractionScale = 0.6f,
-                            ).padding(2.dp),
+                            ).padding(3.dp),
                     ) {
                         Avatar(
                             photo = shown.photo,
                             name = shown.name.resolve(),
                             id = shown.id,
-                            size = avatarSize - 4.dp,
+                            size = avatarSize - 6.dp,
                             shape = AvatarShape.Circle,
                             onSelection = true,
                         )

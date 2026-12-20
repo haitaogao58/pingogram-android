@@ -10,10 +10,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
@@ -45,19 +49,19 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.ui.component.animateColorProducer
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -173,11 +177,8 @@ internal fun PingogramNavigationBar(
     newChat: (@Composable () -> Unit)? = null,
 ) {
     val gap = MaterialTheme.spacing.small
-    val buttonWidth = MaterialTheme.sizes.floatingNavigationBar
     BoxWithConstraints(modifier.padding(horizontal = FloatingToolbarDefaults.ScreenOffset)) {
-        // The button's room is kept on every tab, so changing tabs never switches labels and icons.
-        val showLabels = labelsFit(maxWidth - buttonWidth - gap)
-        PillAndButton(gap, buttonWidth) {
+        PillAndButton(gap) {
             // Stage 0 liquid glass: the pill refracts the navigation content behind it
             // (LocalGlassBackdrop, provided by PingogramApp). Thin tint only — a deepened
             // surface would eat the refraction (AiYuPlayer first law).
@@ -187,6 +188,10 @@ internal fun PingogramNavigationBar(
             ) {
                 Box(
                     Modifier
+                        // Stage 1.2: fixed-width pill, centred; four equal slots inside,
+                        // selection never widens a tab (owner screenshot feedback).
+                        .widthIn(max = 360.dp)
+                        .fillMaxWidth()
                         .clip(pillShape)
                         .liquidGlass(
                             shape = pillShape,
@@ -194,7 +199,7 @@ internal fun PingogramNavigationBar(
                             edgeAlpha = 0f,
                         ),
                 ) {
-                    NavigationTabs(selected, onSelect, showLabels, accountMenu)
+                    NavigationTabs(selected, onSelect, accountMenu)
                 }
             }
             newChat?.invoke()
@@ -211,7 +216,6 @@ internal fun PingogramNavigationBar(
 @Composable
 private fun PillAndButton(
     gap: Dp,
-    buttonWidth: Dp,
     content: @Composable () -> Unit,
 ) {
     Layout(content = content) { measurables, constraints ->
@@ -220,14 +224,17 @@ private fun PillAndButton(
         val button = measurables.getOrNull(1)?.measure(loose)
         val gapPx = gap.roundToPx()
         val width = constraints.maxWidth
-        val height = maxOf(pill.height, button?.height ?: 0)
-        val centred = (width - pill.width) / 2
-        val room = maxOf(button?.width ?: 0, buttonWidth.roundToPx())
-        val missing = centred + pill.width + gapPx + room - width
-        val pillX = (centred - missing.coerceAtLeast(0)).coerceAtLeast(0)
-        layout(width, height) {
-            pill.placeRelative(pillX, (height - pill.height) / 2)
-            button?.placeRelative(pillX + pill.width + gapPx, (height - button.height) / 2)
+        // Stage 1.2: the pill is always horizontally centred (it sat left of centre
+        // because room was reserved beside it for the button). The add-contact
+        // button floats above the pill's end instead of beside it, so it neither
+        // shifts the pill nor collides with it.
+        val pillX = (width - pill.width) / 2
+        layout(width, pill.height) {
+            pill.placeRelative(pillX, 0)
+            button?.placeRelative(
+                pillX + pill.width - button.width,
+                -(button.height + gapPx),
+            )
         }
     }
 }
@@ -237,7 +244,6 @@ private fun PillAndButton(
 private fun NavigationTabs(
     selected: TopLevelDestination?,
     onSelect: (TopLevelDestination) -> Unit,
-    showLabels: Boolean,
     accountMenu: AccountMenuActions?,
 ) {
     Row(
@@ -259,15 +265,15 @@ private fun NavigationTabs(
                     menu = accountMenu?.state?.takeIf { destination == TopLevelDestination.Settings },
                     onSwitch = { accountMenu?.onSwitch?.invoke(it) },
                     onAdd = { accountMenu?.onAdd?.invoke() },
-                    modifier = Modifier.fillMaxHeight(),
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
                 ) { trigger ->
                     NavigationTab(
                         destination = destination,
                         selected = isSelected,
-                        showLabel = showLabels || isSelected,
+                        showLabel = isSelected,
                         selectedColors = selectedColors,
                         onClick = { onSelect(destination) },
-                        modifier = Modifier.fillMaxHeight().then(trigger),
+                        modifier = Modifier.fillMaxSize().then(trigger),
                     )
                 }
             }
@@ -295,8 +301,8 @@ private fun NavigationTab(
     val spacing = MaterialTheme.spacing
     val label = stringResource(destination.label)
     val (indicatorColor, selectedContent) = selectedColors
-    val indicatorAlpha = animateFloatAsState(if (selected) 1f else 0f, motionScheme.defaultEffectsSpec())
-    val indicatorWidth = animateFloatAsState(if (selected) 1f else 0f, motionScheme.fastSpatialSpec())
+    val indicatorAlpha = animateFloatAsState(if (selected) 1f else 0f, GlassSprings.slide)
+    val indicatorWidth = animateFloatAsState(if (selected) 1f else 0f, GlassSprings.slide)
     val contentColor =
         animateColorProducer(
             targetValue = if (selected) selectedContent else LocalContentColor.current,
@@ -328,7 +334,7 @@ private fun NavigationTab(
         Box(
             Modifier
                 .matchParentSize()
-                .padding(vertical = spacing.small)
+                .padding(vertical = spacing.small, horizontal = spacing.extraSmall)
                 .graphicsLayer {
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
@@ -338,29 +344,27 @@ private fun NavigationTab(
         Row(
             modifier =
                 Modifier
-                    .fillMaxHeight()
-                    .padding(vertical = spacing.small)
-                    .padding(horizontal = spacing.medium),
+                    .fillMaxSize()
+                    .padding(horizontal = spacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
         ) {
-        // The selected tab's extra room at each side, growing with its indicator in the layout phase. Kept within
-        // 0..1, as the tab being left cannot go below 0: the spring's overshoot would otherwise widen the pill.
-        val extraRoom =
-            Modifier
-                .revealHorizontally { indicatorWidth.value.coerceIn(0f, 1f) }
-                .width(spacing.large - spacing.medium)
-        Spacer(extraRoom)
-        TabIcon(destination, selected, showLabel, label, contentColor)
-        if (showLabel) {
-            val typography = MaterialTheme.typography
-            Text(
-                text = label,
-                color = contentColor,
-                style = if (selected) typography.labelLargeEmphasized else typography.labelLarge,
-                maxLines = 1,
-            )
-        }
-            Spacer(extraRoom)
+            TabIcon(destination, selected, showLabel, label, contentColor)
+            if (showLabel) {
+                val typography = MaterialTheme.typography
+                Text(
+                    text = label,
+                    color = contentColor,
+                    style = typography.labelLargeEmphasized,
+                    maxLines = 1,
+                    // Fixed slot: the label shrinks to fit large font scales
+                    // instead of widening the tab.
+                    autoSize = TextAutoSize.StepBased(
+                        minFontSize = 10.sp,
+                        maxFontSize = typography.labelLargeEmphasized.fontSize,
+                    ),
+                )
+            }
         }
     }
 }
@@ -413,31 +417,6 @@ private class TintedPainter(
         with(painter) { draw(size, colorFilter = ColorFilter.tint(tint())) }
     }
 }
-
-/**
- * Whether every tab can show its label in [maxWidth], the bar's room beside the New chat button. Measured for the
- * widest selection (the tab that grows most when emphasized and given its icon and wider padding), so selecting another
- * tab never switches between labels and icons. The labels' width comes from [NavigationLabelWidths], which measured it
- * off the first frame, or once per process.
- */
-@Composable
-private fun labelsFit(maxWidth: Dp): Boolean {
-    val spacing = MaterialTheme.spacing
-    val density = LocalDensity.current
-    val key = rememberNavigationLabelsKey()
-    // Measured off the first frame by NavigationLabelWidths.warmUp; measured here only where it did not.
-    val textMeasurer = rememberTextMeasurer(cacheSize = 0)
-    val labelsWidth = remember(key) { NavigationLabelWidths.widthPx(key) { textMeasurer } }
-    return with(density) {
-        val tabPadding = spacing.medium * 2 * (key.labels.size - 1) + spacing.large * 2
-        val icon = ICON_SIZE + spacing.small
-        val toolbarPadding = spacing.small * 2
-        labelsWidth.toDp() + tabPadding + icon + toolbarPadding <= maxWidth
-    }
-}
-
-/** Material Symbols are 24 dp (`docs/DESIGN_SYSTEM.md` §8). */
-private val ICON_SIZE = 24.dp
 
 @PingogramPreviews
 @Composable

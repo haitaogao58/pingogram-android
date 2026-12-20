@@ -10,7 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
-import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -33,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.feature.chats.navigation.newChatButtonTransform
@@ -134,15 +134,18 @@ internal fun BarAddContactButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val size = MaterialTheme.sizes.floatingNavigationBar
+    // Stage 1.2: smaller than the bar and floating above its end (see
+    // PillAndButton), so it no longer collides with the pill.
+    val size = 44.dp
     val shape = CircleShape
     FadingButton(shown, modifier.size(size)) {
-        FloatingToolbarDefaults.StandardFloatingActionButton(
+        // Stage 1.2: liquid glass like the bar it sits beside (was a solid grey
+        // FAB); same size as the pill, refracting the list behind it.
+        GlassIconButton(
             onClick = onClick,
-            modifier = Modifier.size(size),
+            size = size,
             shape = shape,
-            // The bar's own color (`docs/DESIGN_SYSTEM.md` §6.1).
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             Icon(

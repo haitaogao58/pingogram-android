@@ -8,6 +8,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.PathEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -68,13 +69,15 @@ fun AnimatedContentTransitionScope<*>.sharedAxisXExit(
  */
 fun fadeThroughEnter(motionScheme: MotionScheme): EnterTransition =
     fadeIn(motionScheme.defaultEffectsSpec()) +
-        scaleIn(motionScheme.defaultSpatialSpec(), initialScale = FADE_THROUGH_INITIAL_SCALE)
+        // Stage 1.2 Q-elastic (owner direction): tab/folder switches pop in on a
+        // low-damping spring with overshoot, not a stiff spatial tween.
+        scaleIn(spring(dampingRatio = 0.55f, stiffness = 320f), initialScale = FADE_THROUGH_INITIAL_SCALE)
 
 /** The outgoing half of a fade-through ([fadeThroughEnter]): a fade out on the [motionScheme]'s fast effects spring. */
 fun fadeThroughExit(motionScheme: MotionScheme): ExitTransition = fadeOut(motionScheme.fastEffectsSpec())
 
 /** The scale incoming content grows from in a fade-through ([fadeThroughEnter]): 92%. */
-const val FADE_THROUGH_INITIAL_SCALE = 0.92f
+const val FADE_THROUGH_INITIAL_SCALE = 0.9f
 
 /**
  * The screen a predictive back gesture leaves (§5): it shrinks to 90% on the [motionScheme]'s default spatial spring,
@@ -116,12 +119,6 @@ fun Modifier.predictiveBackScale(progress: () -> Float): Modifier =
     }
 
 internal const val PREDICTIVE_BACK_MIN_SCALE = 0.9f
-
-/**
- * Travel under this many pixels cannot be seen (`docs/adr/0053-media-viewer-flight.md`, decision 11): where a spatial
- * spring that moves pixels is at rest, and the smallest corner radius worth clipping.
- */
-const val MOTION_REST_THRESHOLD_PX = 0.5f
 
 // androidx.compose.material3.internal.PredictiveBack: the curve of Material's predictive back motion. Not a spec
 // but how far a surface scales for how far the gesture has come, which the gesture drives and no spring can express.

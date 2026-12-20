@@ -1,0 +1,437 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护的部分翻译，未译条目回退英文） -->
+    <string name="chat_list_title">对话</string>
+    <string name="chat_list_status">%1$s · %2$s</string>
+    <plurals name="chat_list_status_unread">
+        <item quantity="other">%d 个未读</item>
+    </plurals>
+    <plurals name="chat_list_status_mentions">
+        <item quantity="other">%d 条提及</item>
+    </plurals>
+    <string name="chat_list_pinned">置顶</string>
+    <string name="chat_list_search">搜索</string>
+    <string name="chat_list_your_profile">你的个人资料</string>
+    <string name="chat_list_waiting_for_network">等待网络…</string>
+    <string name="chat_list_connecting_to_proxy">正在连接代理…</string>
+    <string name="chat_list_connecting">正在连接…</string>
+    <string name="chat_list_updating">正在更新…</string>
+    <string name="chat_list_connected">已连接</string>
+    <string name="chat_list_loading">正在加载对话</string>
+    <string name="chat_list_all_chats">全部对话</string>
+    <string name="chat_list_keyword_alerts">关键词提醒</string>
+    <string name="chat_list_a11y_keyword">关键词：%1$s</string>
+    <string name="chat_list_empty_title">暂无对话</string>
+    <string name="chat_list_empty_body">当你开始对话或加入群组时，它会显示在这里。</string>
+    <string name="chat_list_folder_empty_title">此文件夹中没有对话</string>
+    <string name="chat_list_folder_empty_body">属于此文件夹的对话会显示在这里。</string>
+    <string name="chat_list_error_title">无法加载你的对话</string>
+    <string name="chat_list_retry">重试</string>
+
+    <string name="chat_list_sender">%1$s：</string>
+    <string name="chat_list_a11y_sender_text">%1$s %2$s</string>
+    <string name="chat_list_draft">草稿：</string>
+    <string name="chat_list_badge_scam">诈骗</string>
+    <string name="chat_list_badge_fake">仿冒</string>
+    <string name="chat_list_unread_count">%1$d</string>
+    <string name="chat_list_unread_overflow">%1$d+</string>
+
+    <string name="chat_list_a11y_verified">已认证</string>
+    <string name="chat_list_a11y_secret">私密对话</string>
+    <string name="chat_list_a11y_online">在线</string>
+    <string name="chat_list_a11y_muted">已静音</string>
+    <string name="chat_list_a11y_pinned">已置顶</string>
+    <string name="chat_list_a11y_pending">正在发送</string>
+    <string name="chat_list_a11y_failed">未发送</string>
+    <string name="chat_list_a11y_sent">已发送</string>
+    <string name="chat_list_a11y_read">已读</string>
+    <string name="chat_list_a11y_marked_unread">已标记为未读</string>
+    <string name="chat_list_a11y_mention">未读提及</string>
+    <string name="chat_list_a11y_reaction">未读回应</string>
+    <plurals name="chat_list_a11y_unread">
+        <item quantity="other">%d 条未读消息</item>
+    </plurals>
+    <string name="chat_list_a11y_topics">话题：%1$s</string>
+    <string name="chat_list_open_topic">打开 %1$s</string>
+    <plurals name="chat_list_a11y_unread_topics">
+        <item quantity="other">%d 个话题有未读消息</item>
+    </plurals>
+    <plurals name="chat_list_a11y_unread_community_chats">
+        <item quantity="other">%d 个对话有未读消息</item>
+    </plurals>
+    <string name="chat_list_a11y_tab">%1$s，%2$s</string>
+    <plurals name="chat_list_a11y_unread_chats">
+        <item quantity="other">%d 个未读对话</item>
+    </plurals>
+
+    <plurals name="chat_list_community_chats">
+        <item quantity="other">社区 · 你加入的 %s 个对话</item>
+    </plurals>
+    <plurals name="chat_list_community_chats_muted">
+        <item quantity="other">社区 · %s 个对话 · 已静音</item>
+    </plurals>
+    <string name="chat_list_community_expanded">已展开</string>
+    <string name="chat_list_community_collapsed">已折叠</string>
+    <string name="chat_list_community_menu">打开社区菜单</string>
+    <string name="chat_list_community_separately">分别显示对话</string>
+
+    <string name="chat_list_action_mark_read">标记为已读</string>
+    <string name="chat_list_action_mark_unread">标记为未读</string>
+    <string name="chat_list_action_archive">归档</string>
+    <string name="chat_list_action_unarchive">取消归档</string>
+    <string name="chat_list_action_pin">置顶</string>
+    <string name="chat_list_action_unpin">取消置顶</string>
+    <string name="chat_list_action_mute">静音</string>
+    <string name="chat_list_action_unmute">取消静音</string>
+    <string name="chat_list_action_delete">删除</string>
+    <string name="chat_list_swipe_read">已读</string>
+    <string name="chat_list_swipe_unread">未读</string>
+    <string name="chat_list_archived_one">对话已归档</string>
+    <plurals name="chat_list_archived_many">
+        <item quantity="other">%d 个对话已归档</item>
+    </plurals>
+    <string name="chat_list_undo">撤销</string>
+
+    <plurals name="chat_list_selected">
+        <item quantity="other">已选 %d 个</item>
+    </plurals>
+    <string name="chat_list_clear_selection">清除选择</string>
+    <string name="chat_list_select">选择</string>
+
+    <string name="chat_list_archived_chats">归档对话</string>
+    <string name="chat_list_locked_chats">锁定的对话</string>
+    <string name="chat_list_locked_chats_summary">用你的密码打开</string>
+    <plurals name="chat_list_archive_chat_count">
+        <item quantity="other">%d 个对话</item>
+    </plurals>
+    <string name="chat_list_archive_back">返回</string>
+    <string name="chat_list_archive_empty_title">没有归档对话</string>
+    <string name="chat_list_archive_empty_body">你归档的对话会显示在这里，不再碍事。</string>
+    <string name="chat_list_archive_row_menu">显示选项</string>
+    <string name="chat_list_archive_row_hide">从对话列表隐藏</string>
+    <string name="chat_list_archive_row_swipe_hide">隐藏</string>
+    <string name="chat_list_archive_row_hidden">归档对话已隐藏。从顶栏打开它们。</string>
+    <string name="chat_list_edit_folder">编辑文件夹</string>
+    <string name="chat_list_edit_folders">编辑文件夹</string>
+    <string name="chat_list_mark_all_as_read">全部标记为已读</string>
+
+    <string name="archive_settings_title">归档设置</string>
+    <string name="archive_settings_loading">正在加载归档设置</string>
+    <string name="archive_settings_error">无法加载归档设置</string>
+    <string name="archive_settings_new_chats_header">新对话</string>
+    <string name="archive_settings_new_chats">归档并静音新对话</string>
+    <string name="archive_settings_new_chats_summary">来自不在你联系人中的人</string>
+    <string name="archive_settings_new_chats_footer">它们会直接进入归档，不发送通知。与你联系人的对话保持原位。</string>
+    <string name="archive_settings_new_chats_unavailable">Telegram 目前不为你的账号提供此功能。</string>
+    <string name="archive_settings_kept_header">新消息到达时</string>
+    <string name="archive_settings_keep_unmuted">保持未静音对话归档</string>
+    <string name="archive_settings_keep_unmuted_summary">它们留在归档中</string>
+    <string name="archive_settings_keep_folders">保持文件夹中的对话归档</string>
+    <string name="archive_settings_keep_folders_summary">文件夹包含或置顶的未静音对话留在归档中</string>
+    <string name="archive_settings_keep_folders_implied">已保持，因为所有未静音对话都如此</string>
+    <string name="archive_settings_kept_footer">否则新消息会将归档对话移回你的对话列表，除非它已静音。这些设置属于你的 Telegram 账号。</string>
+    <string name="archive_settings_row_header">在对话列表中</string>
+    <string name="archive_settings_row_full">完整</string>
+    <string name="archive_settings_row_full_summary">带归档对话的名称</string>
+    <string name="archive_settings_row_compact">紧凑</string>
+    <string name="archive_settings_row_compact_summary">一行，带未读数</string>
+    <string name="archive_settings_row_hidden">隐藏</string>
+    <string name="archive_settings_row_hidden_summary">用顶栏的按钮打开归档</string>
+    <string name="archive_settings_row_footer">保存在此设备上。长按该行也可更改，滑动可隐藏它。</string>
+
+    <string name="search_placeholder">搜索对话、联系人和消息</string>
+    <string name="search_back">返回</string>
+    <string name="search_clear">清除搜索</string>
+    <string name="search_filter_chats">对话</string>
+    <string name="search_filter_channels">频道</string>
+    <string name="search_filter_apps">应用</string>
+    <string name="search_filter_contacts">通讯录</string>
+    <string name="search_filter_media">媒体</string>
+    <string name="search_filter_links">链接</string>
+    <string name="search_filter_posts">帖子</string>
+    <string name="search_section_suggested">推荐</string>
+    <string name="search_section_recent">最近</string>
+    <string name="search_section_chats">对话</string>
+    <string name="search_section_your_channels">你的频道</string>
+    <string name="search_section_your_apps">你的应用</string>
+    <string name="search_section_popular_apps">热门应用</string>
+    <string name="search_section_contacts">通讯录</string>
+    <string name="search_section_global">全局搜索</string>
+    <string name="search_section_messages">消息</string>
+    <string name="search_posts_title">搜索公开频道中的帖子</string>
+    <plurals name="search_posts_offer">
+        <item quantity="other">每次搜索都会用掉你今天的一次免费搜索。还剩 %1$d / %2$d 次。</item>
+    </plurals>
+    <string name="search_posts_search">搜索帖子</string>
+    <plurals name="search_posts_exhausted_title">
+        <item quantity="other">你已用完今天的 %1$d 次免费搜索</item>
+    </plurals>
+    <string name="search_posts_exhausted_body">你的下一次免费搜索在 %1$s。Telegram 提供用 Telegram Stars 购买的更多搜索，Pingogram 无法支付。</string>
+    <plurals name="search_posts_left">
+        <item quantity="other">今天还剩 %1$d / %2$d 次免费搜索</item>
+    </plurals>
+    <string name="search_clear_recents">清除全部</string>
+    <string name="search_remove_recent">将 %1$s 从最近搜索中移除</string>
+    <string name="search_open_app">打开</string>
+    <string name="search_open_app_description">打开 %1$s</string>
+    <plurals name="search_members">
+        <item quantity="other">%1$s 名成员</item>
+    </plurals>
+    <plurals name="search_subscribers">
+        <item quantity="other">%1$s 名订阅者</item>
+    </plurals>
+    <string name="search_hint_title">查找任何内容</string>
+    <string name="search_hint_body">搜索你的对话和联系人、通过用户名查找公开频道和群组，以及所有对话中的消息。</string>
+    <string name="search_no_results_title">没有“%1$s”的结果</string>
+    <string name="search_no_results_body">检查拼写，或尝试其他词语。</string>
+    <string name="search_no_media_title">没有照片或视频</string>
+    <string name="search_no_media_body">你对话中发送的照片和视频会显示在这里。</string>
+    <string name="search_no_links_title">没有链接</string>
+    <string name="search_no_links_body">你对话中带链接的消息会显示在这里。</string>
+    <string name="search_no_channels_title">没有频道</string>
+    <string name="search_no_channels_body">你加入的频道会显示在这里。</string>
+    <string name="search_no_apps_title">没有应用</string>
+    <string name="search_no_apps_body">你使用的机器人和小程序会显示在这里。</string>
+    <string name="search_no_contacts_title">暂无联系人</string>
+    <string name="search_no_contacts_body">你添加到联系人的人会显示在这里。</string>
+    <string name="search_retry">重试</string>
+    <string name="search_searching">正在搜索…</string>
+    <plurals name="search_a11y_results">
+        <item quantity="other">%d 个结果</item>
+    </plurals>
+    <string name="search_a11y_no_results">没有结果</string>
+
+    <string name="notification_prompt_title">开启通知</string>
+    <string name="notification_prompt_body">接收新消息和来电的通知。你可以随时静音对话。</string>
+    <string name="notification_prompt_blocked_title">通知已关闭</string>
+    <string name="notification_prompt_blocked_body">要接收新消息和来电的通知，请在设备设置中允许 Pingogram 发送通知。</string>
+    <string name="notification_prompt_not_now">暂不</string>
+    <string name="notification_prompt_allow">允许</string>
+    <string name="notification_prompt_open_settings">打开设置</string>
+    <string name="mentions_title">提及与回复</string>
+    <string name="mentions_back">返回</string>
+    <string name="mentions_mark_all_as_read">将所有提及标记为已读</string>
+    <plurals name="mentions_a11y_unread_chats">
+        <item quantity="other">%d 个对话有未读提及</item>
+    </plurals>
+    <string name="mentions_unread">未读</string>
+    <string name="mentions_earlier">更早</string>
+    <string name="mentions_loading">正在加载提及与回复</string>
+    <string name="mentions_empty_title">没有提及或回复</string>
+    <string name="mentions_empty_body">当群组中有人提及你或回复你时，会显示在这里。</string>
+    <string name="mentions_error_title">无法加载提及</string>
+    <string name="mentions_retry">重试</string>
+    <string name="drafts_title">草稿</string>
+    <string name="drafts_back">返回</string>
+    <string name="drafts_loading">正在加载草稿</string>
+    <string name="drafts_empty_title">没有草稿</string>
+    <string name="drafts_empty_body">你开始写但未发送的消息会留在这里，直到你发送或清除它。</string>
+    <string name="unanswered_title">未回复</string>
+    <string name="unanswered_back">返回</string>
+    <string name="unanswered_loading">正在加载未回复对话</string>
+    <string name="unanswered_empty_title">全部处理完了</string>
+    <string name="unanswered_empty_body">最后给你发消息、仍在等待你回复的人会显示在这里。</string>
+    <string name="unanswered_reply">回复</string>
+    <string name="unanswered_dismiss">忽略 %1$s</string>
+
+    <string name="downloads_title">下载列表</string>
+    <string name="chat_list_pull_downloads">下载列表</string>
+    <string name="chat_list_pull_bookmarks">收藏夹</string>
+    <string name="downloads_header_progress">%1$s，%2$s，%3$d%%</string>
+    <string name="downloads_header_files_only">%1$s，%2$s</string>
+    <string name="downloads_header_done">%1$s，已完成</string>
+    <plurals name="downloads_header_files">
+        <item quantity="other">%d 个文件</item>
+    </plurals>
+    <string name="downloads_back">返回</string>
+    <string name="downloads_loading">正在加载下载</string>
+    <string name="downloads_pause_all">全部暂停</string>
+    <string name="downloads_resume_all">全部继续</string>
+    <string name="downloads_automatic">自动下载</string>
+    <string name="downloads_automatic_body">在移动数据、Wi-Fi 和漫游时自动下载的内容</string>
+    <string name="downloads_filter_downloading">正在下载 %1$d</string>
+    <string name="downloads_filter_downloaded">已下载 %1$d</string>
+    <string name="downloads_empty_downloading_title">没有正在下载的内容</string>
+    <string name="downloads_empty_downloading_body">你从对话中下载的文件在下载时会显示在这里。</string>
+    <string name="downloads_empty_downloaded_title">暂无下载</string>
+    <string name="downloads_empty_downloaded_body">你从对话中下载的文件会显示在这里。自动下载的文件不会。</string>
+    <string name="downloads_error_title">无法加载下载</string>
+    <string name="downloads_retry">重试</string>
+    <string name="downloads_kind_photo">照片</string>
+    <string name="downloads_kind_video">视频</string>
+    <string name="downloads_kind_gif">GIF</string>
+    <string name="downloads_kind_audio">音频</string>
+    <string name="downloads_kind_voice">语音消息</string>
+    <string name="downloads_kind_video_note">视频消息</string>
+    <string name="downloads_kind_file">文件</string>
+    <string name="downloads_progress">%1$s / %2$s</string>
+    <string name="downloads_paused_progress">已暂停 · %1$s</string>
+    <string name="downloads_detail">%1$s · %2$s</string>
+    <string name="downloads_detail_finished">%1$s · %2$s · %3$s</string>
+    <string name="downloads_a11y_downloading">%1$s，%2$s，%3$s，正在下载</string>
+    <string name="downloads_a11y_paused">%1$s，%2$s，%3$s，已暂停</string>
+    <string name="downloads_a11y_downloaded">%1$s，%2$s，%3$s，%4$s 已下载</string>
+    <string name="downloads_show_in_chat">在对话中显示</string>
+    <string name="downloads_pause">暂停</string>
+    <string name="downloads_resume">继续</string>
+    <plurals name="downloads_removed">
+        <item quantity="other">已移除 %d 个文件</item>
+    </plurals>
+    <string name="downloads_freed">已释放 %1$s</string>
+    <string name="downloads_more">更多选项</string>
+    <string name="downloads_clear_downloaded">清除已下载</string>
+    <string name="downloads_remove_from_downloads">从下载列表移除</string>
+    <string name="downloads_delete_from_phone">从手机删除</string>
+    <plurals name="downloads_remove_title">
+        <item quantity="other">将 %d 个文件从下载列表移除？</item>
+    </plurals>
+    <plurals name="downloads_remove_body">
+        <item quantity="other">它们会保留在此手机上（%1$s）及其对话中。</item>
+    </plurals>
+    <plurals name="downloads_delete_title">
+        <item quantity="other">从此手机删除 %d 个文件？</item>
+    </plurals>
+    <plurals name="downloads_delete_body">
+        <item quantity="other">释放 %1$s。它们会保留在其对话中，可以再次下载。</item>
+    </plurals>
+    <plurals name="downloads_clear_title">
+        <item quantity="other">清除 %d 个已下载文件？</item>
+    </plurals>
+    <string name="downloads_clear_keep">将文件保留在此手机上</string>
+    <string name="downloads_clear_frees">释放 %1$s</string>
+    <string name="downloads_remove">移除</string>
+    <string name="downloads_delete">删除</string>
+    <string name="downloads_cancel">取消</string>
+    <plurals name="downloads_selected">
+        <item quantity="other">已选 %d 个</item>
+    </plurals>
+    <string name="downloads_select">选择</string>
+    <string name="downloads_select_all">全选</string>
+    <string name="downloads_close_selection">关闭选择</string>
+
+    <string name="new_chat">新建对话</string>
+    <string name="new_chat_back">返回</string>
+    <string name="new_chat_group">新建群组</string>
+    <string name="new_chat_channel">新建频道</string>
+    <string name="new_chat_contact">新建联系人</string>
+    <string name="new_chat_contacts">通讯录</string>
+    <string name="new_chat_loading">正在加载联系人</string>
+    <string name="new_chat_no_contacts">暂无联系人。你添加到联系人的人会显示在这里。</string>
+
+    <string name="create_next">下一步</string>
+    <string name="create_skip">跳过</string>
+    <string name="create_add">添加</string>
+    <string name="create_search">搜索联系人</string>
+    <string name="create_search_clear">清除搜索</string>
+    <string name="create_member_remove">移除 %1$s</string>
+    <string name="create_no_contacts">暂无联系人。你可以稍后通过邀请链接添加他人。</string>
+    <string name="create_no_results">没有与搜索匹配的联系人。</string>
+    <plurals name="create_too_many_members">
+        <item quantity="other">你现在最多可以添加 %d 人。稍后通过链接邀请更多人。</item>
+    </plurals>
+    <string name="create_photo_remove">移除照片</string>
+    <string name="create_flood_wait">尝试次数过多。请在 %1$s 后重试。</string>
+    <string name="create_group_photo">设置群组头像</string>
+    <string name="create_group_name">群组名称</string>
+    <string name="create_group_name_error">请输入群组名称。</string>
+    <string name="create_group_no_members">目前只有你。你可以稍后添加他人。</string>
+    <plurals name="create_group_members">
+        <item quantity="other">将添加 %d 人。</item>
+    </plurals>
+    <string name="create_auto_delete">自动删除消息</string>
+    <string name="create_auto_delete_off">关</string>
+    <string name="create_auto_delete_day">1 天</string>
+    <string name="create_auto_delete_week">1 周</string>
+    <string name="create_auto_delete_month">1 个月</string>
+    <string name="create_auto_delete_off_note">消息会保留，直到有人删除它们。</string>
+    <string name="create_auto_delete_note">新消息会在此时间后为所有人删除。</string>
+    <string name="create_group">创建</string>
+    <string name="create_channel_photo">设置频道头像</string>
+    <string name="create_channel_name">频道名称</string>
+    <string name="create_channel_name_error">请输入频道名称。</string>
+    <string name="create_channel_description">简介（可选）</string>
+    <string name="create_channel_description_note">告诉大家你的频道是关于什么的。</string>
+    <string name="create_channel_type">频道类型</string>
+    <string name="create_private">私密</string>
+    <string name="create_public">公开</string>
+    <string name="create_private_note">只有拥有邀请链接的人才能加入。</string>
+    <string name="create_public_note">任何人都可以在搜索中找到该频道并加入。</string>
+    <string name="create_link">链接</string>
+    <string name="create_link_note">人们可以分享此链接，并通过它找到你的频道。</string>
+    <string name="create_link_checking">正在检查…</string>
+    <string name="create_link_check_failed">无法检查此链接。你仍可以尝试使用它。</string>
+    <plurals name="create_link_too_short">
+        <item quantity="other">链接至少需要 %d 个字符。</item>
+    </plurals>
+    <plurals name="create_link_too_long">
+        <item quantity="other">链接最多可有 %d 个字符。</item>
+    </plurals>
+    <string name="create_link_characters">仅使用 a–z、0–9 和下划线。</string>
+    <string name="create_link_first_letter">链接必须以字母开头。</string>
+    <string name="create_link_ends_with_underscore">链接不能以下划线结尾。</string>
+    <string name="create_link_consecutive_underscores">链接不能有两个连续的下划线。</string>
+    <string name="create_link_available">t.me/%1$s 可用。</string>
+    <string name="create_link_invalid">Telegram 不接受此链接。</string>
+    <string name="create_link_taken">此链接已被占用。</string>
+    <string name="create_link_for_sale">此链接在 Fragment 上出售。</string>
+    <string name="create_link_unavailable">此链接无法使用。你可能已有太多公开链接。</string>
+    <string name="create_link_loading">正在加载邀请链接</string>
+    <string name="create_link_copy">复制</string>
+    <string name="create_link_share">分享</string>
+    <string name="create_link_copied">链接已复制</string>
+    <string name="create_channel_members">添加订阅者</string>
+    <string name="add_members_title">添加成员</string>
+    <plurals name="create_not_added_title">
+        <item quantity="other">%d 人未被添加</item>
+    </plurals>
+    <string name="create_not_added_text">他们的隐私设置不允许你将他们添加到群组。你可以改为发送邀请链接给他们。</string>
+    <string name="create_not_added_text_channel">他们的隐私设置不允许你将他们添加到频道。你可以改为发送邀请链接给他们。</string>
+    <string name="create_not_added_share">分享邀请链接</string>
+    <string name="create_not_added_ok">确定</string>
+
+    <string name="stories_your_story">你的动态</string>
+    <string name="stories_add_story">添加动态</string>
+    <string name="stories_posting_percent">正在发布 %1$d%%</string>
+    <string name="stories_posting">正在发布…</string>
+    <string name="stories_not_posted">未发布</string>
+    <plurals name="stories_upload_title">
+        <item quantity="other">正在发布 %1$d 条动态</item>
+    </plurals>
+    <plurals name="stories_upload_failed_title">
+        <item quantity="other">%1$d 条动态未发布</item>
+    </plurals>
+    <string name="stories_upload_sent">已发送 %1$d%%</string>
+    <string name="stories_upload_waiting">等待发送</string>
+    <string name="stories_upload_note">发布期间请继续使用 Pingogram。停止将删除尚未发布的内容。</string>
+    <string name="stories_upload_stop">停止发布</string>
+    <string name="stories_upload_remove">移除</string>
+    <string name="stories_upload_view">查看你的动态</string>
+    <plurals name="stories_count">
+        <item quantity="other">%d 条动态</item>
+    </plurals>
+    <string name="stories_a11y_unseen">未查看</string>
+    <string name="stories_a11y_seen">已查看</string>
+    <string name="chat_list_focus_pill">专注：%1$s</string>
+    <string name="chat_list_focus_pill_until">专注：%1$s · 至 %2$s</string>
+    <string name="chat_list_focus_pill_spoken">%1$s。点按切换。</string>
+    <string name="chat_list_focus_switch">切换专注</string>
+    <string name="chat_list_focus_title">专注</string>
+    <string name="chat_list_focus_manage">管理</string>
+    <string name="chat_list_focus_off">关</string>
+    <string name="chat_list_focus_off_summary">所有通知照常</string>
+    <string name="chat_list_focus_until_schedule">至 %1$s（计划）</string>
+    <string name="chat_list_focus_until">至 %1$s</string>
+    <string name="chat_list_focus_until_off">直到你将其关闭</string>
+    <string name="chat_list_focus_starts">于 %1$s 开始</string>
+    <string name="chat_list_focus_by_hand">手动</string>
+    <string name="chat_list_focus_keep">保持开启</string>
+    <string name="chat_list_focus_keep_until">至 %1$s</string>
+    <string name="chat_list_focus_keep_hour">1 小时</string>
+    <string name="chat_list_focus_keep_off">直到我将其关闭</string>
+    <string name="restore_prompt_title_folder">从你 %1$s 的备份恢复？</string>
+    <string name="restore_prompt_title_file">从备份恢复设置？</string>
+    <string name="restore_prompt_body">你的设置、收藏、提醒、关键词提醒和片段，仅保存在此手机上。</string>
+    <string name="restore_prompt_not_now">暂不</string>
+    <string name="restore_prompt_restore">恢复</string>
+    <string name="restore_prompt_choose">选择文件</string>
+</resources>

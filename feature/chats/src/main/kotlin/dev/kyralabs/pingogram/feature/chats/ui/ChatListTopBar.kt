@@ -218,6 +218,7 @@ internal fun ChatListTopBar(
                     }
                 },
                 subtitleExtraHeight = pillRoom,
+                morphTitle = true,
             )
         }
     }
@@ -380,7 +381,7 @@ internal fun TopBarAction(
                 size = size,
                 // Stage 1.1: the default 0.05 tint read as a bare icon on the light
                 // header; a slightly deeper thin tint keeps the circle visible.
-                tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f),
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
                 modifier =
                     Modifier.semantics {
                         contentDescription = description?.invoke() ?: label

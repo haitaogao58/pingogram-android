@@ -41,10 +41,21 @@ object Translations {
         return translated.mapValues { (_, count) -> Coverage(count, total) }
     }
 
-    /** The languages that ship: [SOURCE_LANGUAGE] first, then those [coverage] puts at or above [SHIP_THRESHOLD]. */
+    /**
+     * Simplified Chinese, which this fork always ships regardless of coverage (fork decision): upstream has no
+     * Chinese translation, and the fork maintains a partial one (`values-zh-rCN`) for its users; strings it lacks
+     * show in English. Its resource qualifier is `zh-rCN` (see [qualifierOf]).
+     */
+    const val ALWAYS_SHIPPED_LANGUAGE = "zh-CN"
+
+    /**
+     * The languages that ship: [SOURCE_LANGUAGE] first, then [ALWAYS_SHIPPED_LANGUAGE] and those [coverage] puts
+     * at or above [SHIP_THRESHOLD], sorted.
+     */
     fun shipped(coverage: Map<String, Coverage>): List<String> =
         listOf(SOURCE_LANGUAGE) +
-            coverage.filter { (tag, it) -> tag != SOURCE_LANGUAGE && it.share >= SHIP_THRESHOLD }.keys.sorted()
+            (coverage.filter { (tag, it) -> tag != SOURCE_LANGUAGE && it.share >= SHIP_THRESHOLD }.keys +
+                ALWAYS_SHIPPED_LANGUAGE).sorted()
 
     /**
      * The BCP 47 tag of a resource qualifier, or null if [qualifier] names no language: `de` → `de`, `pt-rBR` →

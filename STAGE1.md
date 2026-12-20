@@ -71,3 +71,32 @@ miuix 捕获会排除玻璃表面本身。玻璃参数仍守第一定律：薄�
   check 分片仍为已知风格/金图红。APK `~/workspace/your_files/LiquidGlassTG-stage1.1-debug.apk`
   （arm64，88,844,375 字节，包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，
   minSdk 26，targetSdk 36，SHA256 763ed21c…a4ea，aapt 校验通过）。
+
+## stage1.2 真机截图修复（2026-12-21）
+
+念海 stage1.1 截图反馈（「现在好多了」+ 追加）：
+
+1. **页内玻璃看不见**（会话/通讯录/设置「都没有液态玻璃效果」）→ 根因：页内按钮
+   身后是平的近白/浅紫背景，折射平色等于没折射，且 tint 用近白的
+   surfaceContainer 色阶、描边 outlineVariant 在浅色主题也近白。修：玻璃轮廓
+   改 outline 描边（alpha 0.55）+ 内侧底部柔影 + 本体微灰（edgeAlpha=0 的底栏
+   完全不动）；各处 tint 换 secondaryContainer（顶右三钮、文件夹胶囊 0.82 防
+   滚动叠字、选中 0.85、通讯录三钮/搜索框、设置搜索）；页内折射强度提到 1.0。
+2. **下拉占用空间太大 + 标题无缝变形** → TabHeader 新增 morphTitle（会话页）：
+   单个标题缩放+位移连续插值（小标题直接变大，不再小标题消失/大标题再生），
+   展开高度减 32dp；下载/收藏夹快捷钮 overlay 在展开标题副标题行同排右端，
+   不再单独占一行，下拉总距离只剩标题展开量。快捷钮随展开淡入+弹入。
+3. **整体 Q 弹** → GlassSprings 统一规格（press 阻尼 0.42 / pop 0.5 / slide
+   0.55）：按钮按压、底栏指示器、文件夹选中 pop、下拉吸附、页签 fade-through
+   全部低阻尼弹簧 overshoot。
+4. **底栏不居中、选中变长** → 胶囊固定宽（≤360dp）水平居中，四页签固定等宽
+   槽位，选中只是固定尺寸玻璃指示器滑到槽位，标签在槽内自适应字号不撑宽。
+5. **通讯录加号 FAB 冲突** → 缩小到 44dp、液态玻璃、上移浮在底栏右端上方。
+6. **通讯录字母头太大** → headlineLargeCondensed 改 titleMedium，间距收紧。
+7. **联系人行玻璃** → 每行液态玻璃卡片（圆角 24、secondaryContainer 0.2、
+   折射 0.55 保性能），滚动折射身后内容。
+8. **简体中文失效** → 上游无中文翻译且 80% 覆盖率门槛把 zh 过滤掉。新增
+   values-zh-rCN 门面翻译 1137 条（app/chats/contacts/settings/auth/core-ui），
+   Translations.shipped() 始终放行 zh-CN，未译条目回退英文。
+9. 设置页账号卡 + 8 个玻璃滑杆确认在设置首页顶部（AccountCard 下方
+   GlassSettingsSection），截图未拍到顶部而已。
