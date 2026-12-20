@@ -67,3 +67,7 @@ miuix 捕获会排除玻璃表面本身。玻璃参数仍守第一定律：薄�
    触摸目标撑大，取消后与另两钮同为 40dp 圆形玻璃环。
 
 本地 `:feature:chats:compileDebugKotlin` 离线通过；app 层由 CI 验证。
+- 提交 `e2a63836` 推 fork；CI run 50673793380：debug apk / quick checks 成功，
+  check 分片仍为已知风格/金图红。APK `~/workspace/your_files/LiquidGlassTG-stage1.1-debug.apk`
+  （arm64，88,844,375 字节，包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，
+  minSdk 26，targetSdk 36，SHA256 b5fc84c7…1585a，aapt 校验通过）。
