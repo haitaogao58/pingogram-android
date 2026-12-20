@@ -176,7 +176,7 @@ private fun DrawScope.drawGlassSurface(tint: Color, press: Float) {
     )
 }
 
-private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color) {
+private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color, edgeAlpha: Float = 0.85f) {
     val h = GlassSettings.params.highlight
     val cornerRadiusPx = (shape as? CornerBasedShape)
         ?.topStart?.toPx(size, this)
@@ -188,7 +188,7 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
     // silhouette readable on light backgrounds without deepening the surface.
     val edgeInset = 0.5.dp.toPx()
     drawRoundRect(
-        color = edge.copy(alpha = 0.85f),
+        color = edge.copy(alpha = edgeAlpha),
         topLeft = Offset(edgeInset, edgeInset),
         size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
         cornerRadius = CornerRadius(
@@ -234,6 +234,8 @@ fun Modifier.liquidGlass(
     // Stage 1.1: large thin surfaces (navigation pill, folder bar) refract gentler
     // than buttons; at full strength their edges smeared into rainbow stripes.
     refractionScale: Float = 1f,
+    // 0 keeps the original white-only highlight (navigation bar, owner-approved as-is).
+    edgeAlpha: Float = 0.85f,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     val gp = GlassSettings.params
@@ -270,7 +272,7 @@ fun Modifier.liquidGlass(
                 drawGlassSurface(resolvedTint, pressProgress().coerceIn(0f, 1f))
             },
             onDrawFront = {
-                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge)
+                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge, edgeAlpha)
             },
         )
     } else {
@@ -303,7 +305,7 @@ fun Modifier.liquidGlass(
                 )
                 drawGlassSurface(resolvedTint, press)
                 }
-                drawGlassHighlight(shape, press, edge)
+                drawGlassHighlight(shape, press, edge, edgeAlpha)
             }
     }
 }

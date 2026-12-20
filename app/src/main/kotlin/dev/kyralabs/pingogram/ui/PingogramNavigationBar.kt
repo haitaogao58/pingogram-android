@@ -191,6 +191,7 @@ internal fun PingogramNavigationBar(
                         .liquidGlass(
                             shape = pillShape,
                             tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.05f),
+                            edgeAlpha = 0f,
                         ),
                 ) {
                     NavigationTabs(selected, onSelect, showLabels, accountMenu)
@@ -332,7 +333,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor),
+                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f),
         )
         Row(
             modifier =
