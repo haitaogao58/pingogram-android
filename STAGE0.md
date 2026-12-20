@@ -168,3 +168,9 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
 - 验证：本地 :feature:auth:compileDebugKotlin 离线通过；:app:compileFossDebugKotlin
   仍卡已知 javac Worker Daemon TCP 拦截（core:tdlib compileDebugJavaWithJavac），
   app 层语义编译靠 CI。
+- 提交 `f29a5f1b`，CI run 50658181520 debug apk job 成功（quick checks 成功，
+  check 分片仍为已知风格/金图红）。APK：
+  `~/workspace/your_files/LiquidGlassTG-stage0.2-debug.apk`（arm64，88,809,995
+  字节，包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，
+  targetSdk 36）。覆盖安装打开即见「进入演示模式 · Open the demo」玻璃按钮，
+  不用等、不用长按。
