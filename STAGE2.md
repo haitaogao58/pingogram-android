@@ -32,4 +32,9 @@
    IconButton 162、对话框/面板/菜单等），已玻璃/未玻璃、接入方式、优先级；
    本版接门面+聊天+搜索+新建+通讯录+设置，其余标注后续阶段。
 
-构建记录见下方（CI 后补）。
+构建记录：提交 `3548c8ad`（76 文件）推 fork；CI run 50696098210 debug apk /
+quick checks 成功，check 分片仍为已知风格/金图红。APK
+`~/workspace/your_files/LiquidGlassTG-stage2-debug.apk`（arm64，89,010,679 字节，
+包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，
+targetSdk 36，SHA256 d8ba84ff…b7d4f，aapt 校验通过，含 zh-CN 资源）。
+本地子任务分别 compileDebugKotlin 验证；app 层由 CI 验证。
