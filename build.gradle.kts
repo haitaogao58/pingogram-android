@@ -28,6 +28,25 @@ ktlint {
     version = libs.versions.ktlint
 }
 
+// Hilt 2.61 bundles kotlin-metadata-jvm capped at metadata 2.4 and fails to read
+// Kotlin 2.5 classes in hiltJavaCompile; force the 2.5.0 metadata reader everywhere
+// (app aggregation included) until Hilt ships a 2.5-aware release.
+val kotlinMetadataJvm = "org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0"
+
+configurations.configureEach {
+    resolutionStrategy {
+        force(kotlinMetadataJvm)
+    }
+}
+
+subprojects {
+    configurations.configureEach {
+        resolutionStrategy {
+            force(kotlinMetadataJvm)
+        }
+    }
+}
+
 tasks.withType<DependencyUpdatesTask>().configureEach {
     // Only stable releases are candidates (CLAUDE.md rule 7).
     rejectVersionIf { !candidate.version.isStableVersion() }
