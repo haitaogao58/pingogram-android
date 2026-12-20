@@ -120,6 +120,12 @@ fun Modifier.predictiveBackScale(progress: () -> Float): Modifier =
 
 internal const val PREDICTIVE_BACK_MIN_SCALE = 0.9f
 
+/**
+ * Travel under this many pixels cannot be seen (`docs/adr/0053-media-viewer-flight.md`, decision 11): where a spatial
+ * spring that moves pixels is at rest, and the smallest corner radius worth clipping.
+ */
+const val MOTION_REST_THRESHOLD_PX = 0.5f
+
 // androidx.compose.material3.internal.PredictiveBack: the curve of Material's predictive back motion. Not a spec
 // but how far a surface scales for how far the gesture has come, which the gesture drives and no spring can express.
 private val PredictiveBackEasing = CubicBezierEasing(0.1f, 0.1f, 0f, 1f)
