@@ -502,6 +502,7 @@ private fun App(
             shareToOpen = shareToOpen?.takeIf { loginKnown },
             onShareOpened = viewModel::onShareOpened,
             accounts = accountMenu,
+            onOpenDemo = viewModel::openDemo,
         )
     }
 }

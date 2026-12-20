@@ -4,8 +4,8 @@
     <string name="auth_back">Back</string>
     <string name="auth_next">Next</string>
     <string name="auth_loading">Loading</string>
-    <string name="auth_loading_taking_long">This is taking longer than usual. The app may not be able to reach Telegram.</string>
-    <string name="auth_loading_open_demo">Open the demo</string>
+    <string name="auth_loading_taking_long">正在连接 Telegram…如果一直转圈，可以先进入演示模式看界面。\nConnecting to Telegram… If this keeps spinning, open the demo to look around.</string>
+    <string name="auth_loading_open_demo">进入演示模式 · Open the demo</string>
     <string name="auth_logging_out">Logging out…</string>
     <string name="auth_connection_waiting_for_network">Waiting for network…</string>
     <string name="auth_connection_connecting_to_proxy">Connecting to proxy…</string>

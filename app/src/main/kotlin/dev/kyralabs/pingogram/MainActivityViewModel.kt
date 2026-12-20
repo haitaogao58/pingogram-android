@@ -7,6 +7,7 @@ import dev.kyralabs.pingogram.core.domain.model.AppearanceSettings
 import dev.kyralabs.pingogram.core.domain.repository.AppLockRepository
 import dev.kyralabs.pingogram.core.domain.repository.AuthRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatLockRepository
+import dev.kyralabs.pingogram.core.domain.repository.DemoRepository
 import dev.kyralabs.pingogram.core.domain.repository.LockState
 import dev.kyralabs.pingogram.core.domain.repository.PasscodeRepository
 import dev.kyralabs.pingogram.navigation.ChatToOpen
@@ -52,6 +53,7 @@ class MainActivityViewModel internal constructor(
     private val chatLock: Lazy<ChatLockRepository>,
     private val splashTrace: SplashStateTrace = SplashStateTrace.None,
     loginHint: StateFlow<Boolean?> = MutableStateFlow(false),
+    private val demo: DemoRepository? = null,
 ) : ViewModel() {
     // The locked chats are the shown account's, which the account registry names; asked for when the app first leaves
     // the screen, not while the activity is made, so its creation never waits for the registry's file
@@ -64,6 +66,7 @@ class MainActivityViewModel internal constructor(
         passcodeRepository: PasscodeRepository,
         chatLock: dagger.Lazy<ChatLockRepository>,
         loginHint: LoginHint,
+        demo: DemoRepository,
     ) : this(
         authRepository,
         firstFrameSettings.appearance,
@@ -73,6 +76,7 @@ class MainActivityViewModel internal constructor(
         lazy { chatLock.get() },
         SplashStateTrace.Platform(),
         loginHint.signedIn,
+        demo,
     )
 
     private val createdAt = timeSource.markNow()
@@ -84,6 +88,12 @@ class MainActivityViewModel internal constructor(
      * TDLib answers, signed in where the shown account's sign-in hint says so ([loginKnown]).
      */
     val uiState: StateFlow<MainActivityUiState> = login.uiState
+
+    /** Opens the demo from the app-level loading gate (stage 0.2); the app restarts on sample chats. */
+    fun openDemo() {
+        val demo = demo ?: return
+        viewModelScope.launch { demo.enter() }
+    }
 
     /**
      * Whether [uiState] is TDLib's answer: what another app or a notification asked to open waits for it, as the

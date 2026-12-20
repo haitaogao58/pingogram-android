@@ -176,6 +176,7 @@ fun PingogramApp(
     onShareOpened: () -> Unit = {},
     accounts: AccountMenuSource? = null,
     nowPlayingPill: TabsPill = NowPlayingPill,
+    onOpenDemo: () -> Unit = {},
 ) {
     val currentEntry = navController.screenEntryAsState()
     val accountMenu = rememberAccountMenu(accounts)
@@ -277,7 +278,7 @@ fun PingogramApp(
                                 LocalChatLauncher provides openChat,
                                 LocalMessageLauncher provides openMessage,
                             ) {
-                                AppContent(uiState, search) {
+                                AppContent(uiState, search, onOpenDemo) {
                                     PingogramNavHost(
                                         navController = navController,
                                         uiState = uiState,
@@ -346,12 +347,15 @@ fun PingogramApp(
 private fun AppContent(
     uiState: MainActivityUiState,
     search: GlobalSearchState,
+    onOpenDemo: () -> Unit,
     navHost: @Composable () -> Unit,
 ) {
     ResetSearchWhenSignedOut(uiState, search)
     if (uiState == MainActivityUiState.Loading) {
-        // The same progress as the login flow's first step: TDLib is still starting.
-        AuthProgressScreen(isLoggingOut = false)
+        // The same progress as the login flow's first step: TDLib is still starting. The demo entry is
+        // always visible here (stage 0.2): with placeholder credentials or no route to Telegram this gate
+        // never opens, and the login flow's own escape hatch is never reached.
+        AuthProgressScreen(isLoggingOut = false, onOpenDemo = onOpenDemo)
     } else {
         navHost()
     }

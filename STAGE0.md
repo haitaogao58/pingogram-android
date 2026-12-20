@@ -152,3 +152,19 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
 - APK：`~/workspace/your_files/LiquidGlassTG-stage0.1-debug.apk`（arm64，约 85MB，
   包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev）。覆盖安装后打开，
   等约 8 秒点 Open the demo 进演示聊天列表看玻璃底栏。
+
+## stage0.2：演示入口常驻（2026-12-21）
+
+- 现象：念海装 stage0.1 仍一直转圈，8 秒按钮没出现。
+- 根因：卡住的不是 AuthRoute 里的 Loading，而是 app 层启动门
+  `PingogramApp.AppContent`（MainActivityUiState.Loading 时显示
+  AuthProgressScreen 且未传 onOpenDemo），TDLib 不回话就永远进不了登录流，
+  stage0.1 的按钮接在够不着的那一屏。
+- 修法：入口常驻可见、第一帧就显示。AuthProgressScreen 去掉 8 秒延迟，
+  有 onOpenDemo 即显示中英双语液态玻璃按钮「进入演示模式 · Open the demo」+
+  中文提示；app 层启动门接通 onOpenDemo（MainActivityViewModel 注入
+  DemoRepository.openDemo -> PingogramApp -> AppContent），登录流 Loading
+  同样常驻。Done/LoggingOut 不显示，正式登录流程不变。
+- 验证：本地 :feature:auth:compileDebugKotlin 离线通过；:app:compileFossDebugKotlin
+  仍卡已知 javac Worker Daemon TCP 拦截（core:tdlib compileDebugJavaWithJavac），
+  app 层语义编译靠 CI。
