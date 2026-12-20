@@ -23,8 +23,6 @@ import androidx.compose.ui.Modifier
  *   `REQUIREMENTS.md` FR-X22).
  * - **Downloads**: its button, while a download the user started runs and briefly after, opens the Downloads page
  *   ([openDownloads], `REQUIREMENTS.md` "Downloads").
- * - **Proxy**: its button, while a proxy the user turned on carries the connection, opens the Proxy page
- *   ([openProxies], `REQUIREMENTS.md` FR-X27).
  * - **Focus**: the Focus switcher's "Manage" opens Settings → Focus ([openFocus], board 31).
  * - **Restore**: the restore card above the list opens Backup & restore restoring a backup ([openBackup], by its
  *   document URI; `docs/adr/0039-local-backup-and-restore.md`).
@@ -35,13 +33,14 @@ class ChatListHeaderActions(
     private val searchOpen: State<Boolean>,
     val openSearch: () -> Unit,
     val openAccount: () -> Unit,
+    /** "New chat" from the header's pencil button (stage 1: merged into the header row). */
+    val openNewChat: () -> Unit = {},
     val accountMenu: @Composable (content: @Composable (Modifier) -> Unit) -> Unit = { content -> content(Modifier) },
     val openCatchUp: () -> Unit = {},
     val openMentions: () -> Unit = {},
     val openDrafts: () -> Unit = {},
     val openUnanswered: () -> Unit = {},
     val openDownloads: () -> Unit = {},
-    val openProxies: () -> Unit = {},
     val openFocus: () -> Unit = {},
     val openBackup: (document: String) -> Unit = {},
 ) {

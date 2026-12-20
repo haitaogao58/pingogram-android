@@ -5,6 +5,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
@@ -17,10 +18,8 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
@@ -32,6 +31,7 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInParent
 import androidx.compose.ui.layout.onPlaced
@@ -47,8 +47,10 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.repository.FolderTabStyle
 import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -109,21 +111,19 @@ internal fun FolderTabs(
         remember(menu, canEditFolders, enabled, haptics, resources, onAction) {
             TabMenu(menu, canEditFolders, enabled, haptics, resources, onAction)
         }
-    // The floating navigation bar's color, a tonal step above the sheet (docs/DESIGN_SYSTEM.md §13.3).
+    // Stage 1: a liquid-glass capsule (was a solid surfaceContainerHigh pill, too flat in the
+    // owner's screenshot) — thin tint, full-resolution sampling, highlight edge; the chips'
+    // containers are taller (48 dp) so the bar reads as a capsule, not a strip.
     val barColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = barColor,
-        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        // The floating navigation bar's elevation, so the two floating bars match.
-        shadowElevation = FloatingToolbarDefaults.ContainerExpandedElevationWithFab,
+    Box(
+        modifier =
+            modifier
+                .clip(CircleShape)
+                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.06f)),
     ) {
-        // The chips' 40 dp containers 8 dp inside the bar, which sits spacing.small in, so the first starts on the
-        // window margin (docs/DESIGN_SYSTEM.md §7); spacing.extraSmall above and below their 48 dp touch targets.
         Row(
             modifier =
-                Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.extraSmall),
+                Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // As wide as its chips, or the room left beside "Edit folders", then scrolling.
@@ -177,7 +177,6 @@ private fun FolderButtonGroup(
         overflowIndicator = {},
         modifier =
             Modifier
-                .fadeIntoBar(scroll.state, barColor, MaterialTheme.spacing.extraLarge)
                 .horizontalScroll(scroll.state)
                 .selectableGroup(),
         // The chips have no container but the selected one's: the gap the design keeps between their labels.
@@ -240,7 +239,19 @@ private fun FolderButton(
     // hear a selected tab, without the toggle button's checked state, which TalkBack would read as "Tab, checked".
     Box(
         modifier =
-            modifier.clearAndSetSemantics {
+            modifier
+                .then(
+                    if (selected) {
+                        Modifier
+                            .clip(CircleShape)
+                            .liquidGlass(
+                                shape = CircleShape,
+                                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                            )
+                    } else {
+                        Modifier
+                    },
+                ).clearAndSetSemantics {
                 role = Role.Tab
                 contentDescription = description
                 this.selected = selected
@@ -284,6 +295,7 @@ private fun FolderToggleButton(
     ToggleButton(
         checked = selected,
         onCheckedChange = { onSelect(tab.folderId) },
+        modifier = Modifier.height(48.dp),
         enabled = enabled,
         shapes = shapes,
         colors = colors,

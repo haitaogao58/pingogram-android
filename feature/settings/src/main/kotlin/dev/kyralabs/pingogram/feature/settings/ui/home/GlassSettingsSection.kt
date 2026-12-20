@@ -1,0 +1,172 @@
+package dev.kyralabs.pingogram.feature.settings.ui.home
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
+import dev.kyralabs.pingogram.core.ui.glass.GlassParams
+import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
+import dev.kyralabs.pingogram.core.ui.glass.GlassSlider
+import dev.kyralabs.pingogram.core.ui.theme.spacing
+import java.util.Locale
+
+/**
+ * The liquid-glass parameters on Settings home (stage 1): the same 8 sliders as AiYuPlayer —
+ * refraction height/amount, chromatic aberration, highlight, tint, sheen, blur, saturation —
+ * writing [GlassSettings.params] live (every glass surface in the app follows at once) and
+ * persisting through [GlassSettings.save] when a drag ends. Defaults are the player's tuned
+ * thin-surface values; "恢复默认" puts them back.
+ */
+@Composable
+internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val spacing = MaterialTheme.spacing
+    val params = GlassSettings.params
+    fun update(newParams: GlassParams) {
+        GlassSettings.params = newParams
+    }
+    fun save() = GlassSettings.save(context)
+
+    GlassPanel(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.14f),
+    ) {
+        Column(
+            Modifier.padding(spacing.large),
+            verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "液态玻璃 · Liquid Glass",
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                GlassButton(
+                    onClick = {
+                        update(GlassParams())
+                        save()
+                    },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) {
+                    Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            GlassParamSlider(
+                label = "折射高度",
+                value = params.refractionHeight,
+                range = 0f..48f,
+                format = { "%.0f".format(Locale.US, it) },
+                onChange = { update(params.copy(refractionHeight = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "折射量",
+                value = params.refractionAmount,
+                range = 0f..56f,
+                format = { "%.0f".format(Locale.US, it) },
+                onChange = { update(params.copy(refractionAmount = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "色散",
+                value = params.chromaticAberration,
+                range = 0f..1.5f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { update(params.copy(chromaticAberration = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "高光强度",
+                value = params.highlight,
+                range = 0f..2f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { update(params.copy(highlight = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "表面底色",
+                value = params.tintScale,
+                range = 0f..3f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { update(params.copy(tintScale = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "顶部光泽",
+                value = params.sheen,
+                range = 0f..0.4f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { update(params.copy(sheen = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "背景模糊",
+                value = params.blur,
+                range = 0f..12f,
+                format = { "%.1f".format(Locale.US, it) },
+                onChange = { update(params.copy(blur = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
+                label = "饱和度",
+                value = params.saturation,
+                range = 0.5f..2.5f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { update(params.copy(saturation = it)) },
+                onFinished = ::save,
+            )
+        }
+    }
+}
+
+/** One parameter: its label and value on a line, the glass slider under them. */
+@Composable
+private fun GlassParamSlider(
+    label: String,
+    value: Float,
+    range: ClosedFloatingPointRange<Float>,
+    format: (Float) -> String,
+    onChange: (Float) -> Unit,
+    onFinished: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
+        Text(
+            text = format(value),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            maxLines = 1,
+        )
+    }
+    GlassSlider(
+        value = value,
+        valueRange = range,
+        onValueChange = onChange,
+        onValueChangeFinished = onFinished,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}

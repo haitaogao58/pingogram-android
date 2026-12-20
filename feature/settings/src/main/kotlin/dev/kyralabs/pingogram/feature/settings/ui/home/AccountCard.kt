@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.settings.ui.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,13 +12,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -31,6 +28,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -39,6 +37,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.component.LocalIsDemo
 import dev.kyralabs.pingogram.core.ui.text.LocalPhoneNumbersHidden
@@ -78,8 +79,12 @@ internal fun AccountCard(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.extraLargeIncreased)
-                .background(colors.primaryContainer)
-                .padding(spacing.large),
+                // Stage 1: the account card as liquid glass (was solid primaryContainer) —
+                // translucent tint so the page behind refracts through it.
+                .liquidGlass(
+                    shape = MaterialTheme.shapes.extraLargeIncreased,
+                    tint = colors.primaryContainer.copy(alpha = 0.38f),
+                ).padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -221,15 +226,13 @@ private fun EditProfileButton(
     modifier: Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    Button(
+    // Stage 1: liquid-glass primary button.
+    GlassButton(
         onClick = onClick,
         modifier = modifier,
-        shapes = ButtonDefaults.shapes(),
-        colors =
-            ButtonDefaults.buttonColors(
-                containerColor = colors.onPrimaryContainer,
-                contentColor = colors.primaryContainer,
-            ),
+        tint = colors.primary.copy(alpha = 0.50f),
+        contentColor = colors.onPrimary,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {
         Text(
             text = stringResource(R.string.settings_edit_profile_button),
@@ -246,7 +249,13 @@ private fun QrCodeButton(
     onClick: () -> Unit,
     modifier: Modifier,
 ) {
-    FilledTonalButton(onClick = onClick, modifier = modifier, shapes = ButtonDefaults.shapes()) {
+    // Stage 1: liquid-glass tonal button.
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier,
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.30f),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    ) {
         Text(
             text = stringResource(R.string.settings_home_qr_code),
             maxLines = 1,
@@ -264,7 +273,10 @@ private fun QrCodeButton(
 private fun SwitchAccountButton(switcher: AccountSwitcher) {
     var expanded by rememberSaveable { mutableStateOf(false) }
     Box {
-        FilledTonalIconButton(onClick = { expanded = true }, shapes = IconButtonDefaults.shapes()) {
+        GlassIconButton(
+            onClick = { expanded = true },
+            size = 40.dp,
+        ) {
             Icon(
                 painter = painterResource(R.drawable.ic_switch_account),
                 contentDescription = stringResource(R.string.settings_home_switch_account),

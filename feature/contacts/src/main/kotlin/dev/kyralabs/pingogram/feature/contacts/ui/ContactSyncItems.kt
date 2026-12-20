@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.contacts.ui
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,19 +11,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -35,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncControls
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -124,10 +123,13 @@ internal fun ContactSyncCard(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
-    Card(
+    // Stage 1: a liquid-glass card (was solid surfaceContainerHigh).
+    GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        shape = MaterialTheme.shapes.extraLarge,
+        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.22f),
     ) {
+        Column {
         // Its content on the window margin, the card sitting spacing.small in (docs/DESIGN_SYSTEM.md §7).
         Column(Modifier.padding(start = spacing.small, top = spacing.large, end = spacing.small)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,12 +156,21 @@ internal fun ContactSyncCard(
             modifier = Modifier.fillMaxWidth().padding(spacing.small),
             horizontalArrangement = Arrangement.spacedBy(spacing.small, Alignment.End),
         ) {
-            TextButton(onClick = onSecondary, shapes = ButtonDefaults.shapes()) {
+            GlassButton(
+                onClick = onSecondary,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+            ) {
                 Text(stringResource(secondary), style = MaterialTheme.typography.labelLarge)
             }
-            Button(onClick = onPrimary, shapes = ButtonDefaults.shapes()) {
+            GlassButton(
+                onClick = onPrimary,
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+            ) {
                 Text(stringResource(primary), style = MaterialTheme.typography.labelLargeEmphasized)
             }
+        }
         }
     }
 }
@@ -195,8 +206,12 @@ internal fun ContactSyncStatusRow(
             )
         },
         trailingContent = {
-            TextButton(onClick = onSyncNow, enabled = enabled && !sync.isSyncing, shapes = ButtonDefaults.shapes()) {
-                Text(stringResource(R.string.contacts_sync_now))
+            GlassButton(
+                onClick = onSyncNow,
+                enabled = enabled && !sync.isSyncing,
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            ) {
+                Text(stringResource(R.string.contacts_sync_now), maxLines = 1)
             }
         },
         colors = listItemColors(selected = false),
@@ -240,10 +255,10 @@ internal fun InviteRow(
             )
         },
         trailingContent = {
-            TextButton(
+            GlassButton(
                 onClick = onInvite,
                 modifier = Modifier.semantics { contentDescription = inviteLabel },
-                shapes = ButtonDefaults.shapes(),
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             ) {
                 // The button's description names the contact; its text would only repeat "Invite".
                 Text(stringResource(R.string.contacts_invite_action), Modifier.clearAndSetSemantics {})

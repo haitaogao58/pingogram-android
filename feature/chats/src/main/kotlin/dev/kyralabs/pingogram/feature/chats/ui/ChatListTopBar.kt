@@ -21,7 +21,6 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -60,7 +59,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -71,6 +69,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.model.ConnectionStatus
 import dev.kyralabs.pingogram.core.ui.component.PausableLoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
 import dev.kyralabs.pingogram.core.ui.component.TabHeader
 import dev.kyralabs.pingogram.core.ui.component.tabHeaderActionSize
@@ -136,8 +135,8 @@ internal fun ChatListScreenTopBar(
  * - **Collapsed**: "Chats" in `titleLargeEmphasized` on the dense bar's height (`sizes.denseTopAppBar`, §7); the
  *   status line goes, and while not connected one line says the connection's state.
  * - **Actions**: the archive while its row is hidden ([ChatListTopBarState.hiddenArchive]), Mentions & replies
- *   ([HeaderMentionsButton]), the proxy while one is on ([HeaderProxyButton]), search ([HeaderSearchButton]) and the
- *   signed-in user's avatar ([HeaderAccountButton]), from [actions].
+ *   ([HeaderMentionsButton]), search ([HeaderSearchButton]) and the signed-in user's avatar
+ *   ([HeaderAccountButton]), from [actions].
  *
  * The bar keeps the window margin ([windowMargin]): on medium and wider windows its title lines up with the rows'
  * content. In selection mode it shows how many chats are selected, with a button that clears the selection, no
@@ -204,15 +203,17 @@ internal fun ChatListTopBar(
                 actions = {
                     if (selectedCount == null) {
                         state.hiddenArchive?.let { HiddenArchiveButton(it, onOpenArchive) }
-                        HeaderMentionsButton(summary, { actions?.openMentions?.invoke() }, onMarkAllMentionsRead)
+                        // Stage 1 (owner feedback): no "@" mentions button in the header; the row is
+                        // search, the new-chat pencil (merged from the floating button), avatar.
+                        // Conditional buttons (drafts/unanswered/downloads) still appear only while
+                        // they have something to show.
                         if (LocalChatSwipes.current.draftsButton) {
                             HeaderDraftsButton(summary, onClick = { actions?.openDrafts?.invoke() })
                         }
                         HeaderUnansweredButton(summary, onClick = { actions?.openUnanswered?.invoke() })
                         HeaderDownloadsButton(onClick = { actions?.openDownloads?.invoke() })
-                        // Just before search, so the buttons that come and go before it never move it.
-                        if (state.throughProxy) HeaderProxyButton(onClick = { actions?.openProxies?.invoke() })
                         HeaderSearchButton(actions)
+                        HeaderNewChatButton(actions)
                         HeaderAccountButton(summary, actions)
                     }
                 },
@@ -349,8 +350,7 @@ private fun HiddenArchiveButton(
  * press or hover) and for screen readers, or by [description] for them, built only when they read it. A [badge] sits
  * over the button's top end, inside its 48 dp but not inside the button, which clips its content to its shape; its
  * text grows with the font up to [BADGE_MAX_FONT_SCALE] only, so at large fonts it neither hides the icon nor leaves
- * the window. Screen readers hear what it counts in the [description], and what a tap does in [clickLabel], where
- * the label alone does not say it.
+ * the window. Screen readers hear what it counts in the [description].
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -359,7 +359,6 @@ internal fun TopBarAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     description: (() -> String)? = null,
-    clickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     customActions: (() -> List<CustomAccessibilityAction>)? = null,
     badge: (@Composable () -> Unit)? = null,
@@ -372,27 +371,22 @@ internal fun TopBarAction(
         state = rememberTooltipState(),
         enableUserInput = onLongClick == null,
     ) {
-        // 48 dp tonal circles (docs/DESIGN_SYSTEM.md §13.2).
-        val size = tabHeaderActionSize()
+        // Stage 1: smaller liquid-glass circles (40 dp, was 48 dp tonal) so the header row
+        // stays compact at large font scales; the icon shrinks with the button.
+        val size = tabHeaderActionSize() - 8.dp
         Box(modifier.longPressAction(onLongClick, haptics)) {
-            FilledTonalIconButton(
+            GlassIconButton(
                 onClick = onClick,
+                size = size,
                 modifier =
-                    Modifier
-                        .size(size)
-                        .semantics {
-                            contentDescription = description?.invoke() ?: label
-                            if (clickLabel != null) {
-                                this.onClick(label = clickLabel) {
-                                    onClick()
-                                    true
-                                }
-                            }
-                            val extra = customActions?.invoke().orEmpty()
-                            if (extra.isNotEmpty()) this.customActions = extra
-                        },
-                shapes = IconButtonDefaults.shapes(),
-                content = icon,
+                    Modifier.semantics {
+                        contentDescription = description?.invoke() ?: label
+                        val extra = customActions?.invoke().orEmpty()
+                        if (extra.isNotEmpty()) this.customActions = extra
+                    },
+                content = {
+                    Box(Modifier.size(20.dp)) { icon() }
+                },
             )
             if (badge != null) {
                 Box(Modifier.align(Alignment.TopEnd).clearAndSetSemantics {}) {

@@ -75,6 +75,7 @@ import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.DeleteChatDialog
 import dev.kyralabs.pingogram.core.ui.component.EmptyState
 import dev.kyralabs.pingogram.core.ui.component.HideNavigationBar
+import dev.kyralabs.pingogram.core.ui.component.LocalBookmarksLauncher
 import dev.kyralabs.pingogram.core.ui.component.LoadingIndicatorDelay
 import dev.kyralabs.pingogram.core.ui.component.LocalNavigationBarInsets
 import dev.kyralabs.pingogram.core.ui.component.ScrollToTopOnReselect
@@ -165,25 +166,64 @@ internal fun ChatListScreen(
     val selection = state.selection
     HideNavigationBar(hidden = selection != null)
     val backProgress = rememberSelectionBack(enabled = selection != null) { onEvent(ChatListEvent.ClearSelection) }
-    // The Chats tab's header collapses as the list scrolls and comes back at its top; the archive's bar stays.
+    // The Chats tab's header collapses as the list scrolls up and expands again following the
+    // finger on the way down (stage 1): exitUntilCollapsed left the large title half-collapsed
+    // at the top, only reachable by a hard overscroll pull with a damped feel, because it
+    // expands only from the pull left over after the list reaches its top. enterAlways expands
+    // first, 1:1 with the finger, so at rest at the top the large title is fully shown and
+    // scrolling up still collapses it to the small title. The archive's bar stays pinned.
     val scrollBehavior =
         when (state.kind) {
-            ChatListKind.Chats -> TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+            ChatListKind.Chats -> TopAppBarDefaults.enterAlwaysScrollBehavior()
             ChatListKind.Archive -> TopAppBarDefaults.pinnedScrollBehavior()
         }
+    // The pull-down reveal (Downloads / Bookmarks) under the header: it may open only while
+    // the shown folder's list is at its top and the large title is fully expanded, so a pull
+    // first expands the title, then opens the reveal, both following the finger.
+    val pullReveal =
+        rememberPullRevealState {
+            val list = listStates.ofFolder(state.selectedFolderId)
+            state.kind == ChatListKind.Chats &&
+                scrollBehavior.state.collapsedFraction == 0f &&
+                (list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0))
+        }
+    // At rest at the top the large title is fully expanded, whatever state the header was left
+    // in (returning to the tab, switching folders): no pull needed to see it.
+    LaunchedEffect(state.selectedFolderId, state.kind) {
+        pullReveal.close()
+        if (state.kind != ChatListKind.Chats) return@LaunchedEffect
+        snapshotFlow {
+            val list = listStates.ofFolder(state.selectedFolderId)
+            list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0)
+        }.collect { atTop ->
+            if (atTop && pullReveal.revealPx == 0f) scrollBehavior.state.heightOffset = 0f
+        }
+    }
     val folderSwitch = remember { FolderSwitch() }
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
     Box(modifier) {
         Scaffold(
-            modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier =
+                Modifier
+                    .nestedScroll(pullReveal.connection)
+                    .nestedScroll(scrollBehavior.nestedScrollConnection),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the
             // content keeps the color it had on that container.
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             topBar = {
-                ChatListScreenTopBar(topBar, scrollBehavior, onEvent, onBack, summary, headerActions)
+                Column {
+                    ChatListScreenTopBar(topBar, scrollBehavior, onEvent, onBack, summary, headerActions)
+                    if (state.kind == ChatListKind.Chats) {
+                        PullRevealRow(
+                            state = pullReveal,
+                            onOpenDownloads = { headerActions?.openDownloads?.invoke() },
+                            onOpenBookmarks = LocalBookmarksLauncher.current,
+                        )
+                    }
+                }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = insets,

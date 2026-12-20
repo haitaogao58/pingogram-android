@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -36,9 +37,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
@@ -248,9 +246,10 @@ private fun NavigationTabs(
             .padding(horizontal = MaterialTheme.spacing.small)
             .selectableGroup(),
     ) {
-        // The selected tab's pill and its content: a tinted pill (§6.1).
+        // The selected tab's pill and its content: a liquid-glass pill (stage 1) — translucent
+        // secondaryContainer over the refracted content, never the solid lavender of stage 0.
         val colors = MaterialTheme.colorScheme
-        val selectedColors = colors.secondaryContainer to colors.onSecondaryContainer
+        val selectedColors = colors.secondaryContainer.copy(alpha = 0.32f) to colors.onSecondaryContainer
         // Made again when the first tab is selected, at a start: its icon, indicator and color are there at once, with
         // nothing shown before to come from, and its icon draws no offscreen layer for a fade.
         key(selected != null) {
@@ -306,7 +305,7 @@ private fun NavigationTab(
     // The tab takes touches over the pill's whole height (56 dp, `REQUIREMENTS.md` §6.3), its indicator and ripple
     // drawn inset by the pill's padding.
     val interactionSource = remember { MutableInteractionSource() }
-    Row(
+    Box(
         modifier =
             modifier
                 // "nav_chats", "nav_contacts"…: the benchmark's journeys switch tabs by it (docs/PERFORMANCE.md §2).
@@ -317,13 +316,30 @@ private fun NavigationTab(
                     role = Role.Tab,
                     interactionSource = interactionSource,
                     indication = null,
-                ).padding(vertical = spacing.small)
-                .clip(CircleShape)
-                .indication(interactionSource, ripple())
-                .tabIndicator(indicatorColor, width = { indicatorWidth.value }, alpha = { indicatorAlpha.value })
-                .padding(horizontal = spacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
+                ).clip(CircleShape)
+                .indication(interactionSource, ripple()),
     ) {
+        // The selected indicator as real liquid glass (stage 1): it refracts the content behind
+        // the bar with a highlight edge, translucent so text bends through it. Its width and
+        // alpha follow the springs in the draw phase, scaling from the tab's center.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .padding(vertical = spacing.small)
+                .graphicsLayer {
+                    scaleX = indicatorWidth.value.coerceAtLeast(0f)
+                    alpha = indicatorAlpha.value.coerceIn(0f, 1f)
+                }.clip(CircleShape)
+                .liquidGlass(shape = CircleShape, tint = indicatorColor),
+        )
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = spacing.small)
+                    .padding(horizontal = spacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         // The selected tab's extra room at each side, growing with its indicator in the layout phase. Kept within
         // 0..1, as the tab being left cannot go below 0: the spring's overshoot would otherwise widen the pill.
         val extraRoom =
@@ -341,7 +357,8 @@ private fun NavigationTab(
                 maxLines = 1,
             )
         }
-        Spacer(extraRoom)
+            Spacer(extraRoom)
+        }
     }
 }
 
@@ -393,26 +410,6 @@ private class TintedPainter(
         with(painter) { draw(size, colorFilter = ColorFilter.tint(tint())) }
     }
 }
-
-/**
- * The selected tab's pill in [color], drawn behind the tab at [width] (a fraction of the tab's width, from its center)
- * and [alpha], both read in the draw phase. The spring overshoots a little; the tab's clip keeps the pill within it.
- */
-private fun Modifier.tabIndicator(
-    color: Color,
-    width: () -> Float,
-    alpha: () -> Float,
-): Modifier =
-    drawBehind {
-        val pillWidth = size.width * width().coerceAtLeast(0f)
-        drawRoundRect(
-            color,
-            topLeft = Offset((size.width - pillWidth) / 2, 0f),
-            size = Size(pillWidth, size.height),
-            cornerRadius = CornerRadius(size.height / 2),
-            alpha = alpha().coerceIn(0f, 1f),
-        )
-    }
 
 /**
  * Whether every tab can show its label in [maxWidth], the bar's room beside the New chat button. Measured for the

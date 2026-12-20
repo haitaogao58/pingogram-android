@@ -6,8 +6,10 @@ import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -26,6 +28,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
@@ -33,7 +36,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -44,23 +49,6 @@ import dev.kyralabs.pingogram.feature.chats.navigation.ChatListHeaderActions
 import dev.kyralabs.pingogram.feature.chats.navigation.GlobalSearchState
 import dev.kyralabs.pingogram.feature.chats.navigation.searchButtonTransform
 import dev.kyralabs.pingogram.core.ui.R as UiR
-
-/**
- * The proxy in use (`docs/DESIGN_SYSTEM.md` §6 "Chat list top bar", `REQUIREMENTS.md` FR-X27): a [TopBarAction] with
- * the VPN lock symbol, composed only while a proxy the user turned on carries the connection
- * ([ChatListTopBarState.throughProxy]), and a tap opens the Proxy page ([onClick]). Its tooltip says "Proxy on";
- * screen readers hear "Proxy on, button" and, for a double tap, "open proxy settings".
- */
-@Composable
-internal fun HeaderProxyButton(onClick: () -> Unit) {
-    TopBarAction(
-        label = stringResource(R.string.chat_list_proxy_on),
-        onClick = onClick,
-        clickLabel = stringResource(R.string.chat_list_proxy_open),
-    ) {
-        Icon(painterResource(UiR.drawable.ic_vpn_lock), contentDescription = null)
-    }
-}
 
 /**
  * The header's search button (`docs/DESIGN_SYSTEM.md` §6 "Chat list top bar", "Global search"; owner decision
@@ -86,6 +74,22 @@ internal fun HeaderSearchButton(actions: ChatListHeaderActions?) {
 }
 
 /**
+ * The header's new-chat pencil (stage 1): merged from the floating button beside the navigation
+ * bar into the header row, between search and the avatar, as a small liquid-glass circle
+ * ([TopBarAction]). Opens New chat ([ChatListHeaderActions.openNewChat]).
+ */
+@Composable
+internal fun HeaderNewChatButton(actions: ChatListHeaderActions?) {
+    TopBarAction(
+        label = stringResource(R.string.new_chat),
+        onClick = { actions?.openNewChat?.invoke() },
+        modifier = Modifier.testTag(CHAT_LIST_NEW_CHAT_TEST_TAG),
+    ) {
+        Icon(painterResource(UiR.drawable.ic_edit), contentDescription = null)
+    }
+}
+
+/**
  * The signed-in user's avatar at the header's end ([summary]'s account, read here alone, so the counts changing
  * recompose nothing of it; the person symbol until TDLib named them), an icon
  * button named "Your profile" with its tooltip, which opens the Settings tab ([ChatListHeaderActions.openAccount]).
@@ -107,9 +111,9 @@ internal fun HeaderAccountButton(
             tooltip = { PlainTooltip { Text(label) } },
             state = rememberTooltipState(),
         ) {
-            // The avatar (docs/DESIGN_SYSTEM.md §13.3): a 48 dp square with `large` corners on `primary`, the
-            // placeholder colors of a selected row.
-            val avatarSize = MaterialTheme.sizes.headerAction
+            // Stage 1: a smaller 40 dp avatar in a liquid-glass ring, matching the header's
+            // glass circles (was a 48 dp solid square).
+            val avatarSize = MaterialTheme.sizes.headerAction - 8.dp
             IconButton(
                 onClick = { actions?.openAccount?.invoke() },
                 modifier =
@@ -125,14 +129,24 @@ internal fun HeaderAccountButton(
             ) {
                 val shown = account
                 if (shown != null) {
-                    Avatar(
-                        photo = shown.photo,
-                        name = shown.name.resolve(),
-                        id = shown.id,
-                        size = avatarSize,
-                        shape = AvatarShape.RoundedSquare,
-                        onSelection = true,
-                    )
+                    Box(
+                        Modifier
+                            .size(avatarSize)
+                            .clip(RoundedCornerShape(14.dp))
+                            .liquidGlass(
+                                shape = RoundedCornerShape(14.dp),
+                                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                            ).padding(2.dp),
+                    ) {
+                        Avatar(
+                            photo = shown.photo,
+                            name = shown.name.resolve(),
+                            id = shown.id,
+                            size = avatarSize - 4.dp,
+                            shape = AvatarShape.RoundedSquare,
+                            onSelection = true,
+                        )
+                    }
                 } else {
                     Icon(
                         painter = painterResource(UiR.drawable.ic_person_filled),
@@ -202,6 +216,9 @@ private fun Modifier.keepingSize(kept: KeptSize): Modifier =
 
 /** The header's search button, for the Baseline Profile's journeys. */
 internal const val CHAT_LIST_SEARCH_TEST_TAG = "chat_list_search"
+
+/** The header's new-chat pencil, for tests. */
+internal const val CHAT_LIST_NEW_CHAT_TEST_TAG = "chat_list_new_chat"
 
 /** The header's account button, which opens the Settings tab, for the Baseline Profile's journeys. */
 internal const val CHAT_LIST_ACCOUNT_TEST_TAG = "chat_list_account"

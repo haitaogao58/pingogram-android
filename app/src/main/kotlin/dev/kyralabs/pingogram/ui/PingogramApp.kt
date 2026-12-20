@@ -260,6 +260,10 @@ fun PingogramApp(
                                 .glassBackdropSource(contentBackdrop),
                         ) {
                             CompositionLocalProvider(
+                                // Stage 1: in-page glass (header buttons, folder bar, cards) samples the
+                                // same recorded content as the floating bar; miuix's capture excludes
+                                // the glass surfaces themselves, so they refract what is behind them.
+                                LocalGlassBackdrop provides contentBackdrop,
                                 LocalNavigationBarInsets provides nowPlaying.insets(floatingBarSpace, inMainGraph),
                                 LocalRailPill provides nowPlaying.panePill.takeUnless { floatingBar },
                                 LocalNavigationBarVisibility provides navigationBarVisibility,

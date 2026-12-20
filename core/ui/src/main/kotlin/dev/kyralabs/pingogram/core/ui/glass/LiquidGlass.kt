@@ -296,6 +296,7 @@ fun GlassButton(
     contentColor: Color = Color.Unspecified,
     shape: Shape = RoundedCornerShape(50),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+    sampleBackdrop: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -318,6 +319,7 @@ fun GlassButton(
                     pressProgress = { press },
                     pressScaleX = 1.045f,
                     pressScaleY = 0.965f,
+                    sampleBackdrop = sampleBackdrop,
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -418,7 +420,7 @@ fun GlassChip(
         modifier = modifier,
         tint = when {
             !selected -> colors.surface.copy(alpha = 0.04f)
-            selectedTint == Color.Unspecified -> colors.primaryContainer.copy(alpha = 0.45f)
+            selectedTint == Color.Unspecified -> colors.primaryContainer.copy(alpha = 0.30f)
             else -> selectedTint
         },
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
@@ -443,12 +445,13 @@ fun GlassPanel(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
     tint: Color = Color.Unspecified,
+    sampleBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
             .clip(shape)
-            .liquidGlass(shape = shape, tint = tint)
+            .liquidGlass(shape = shape, tint = tint, sampleBackdrop = sampleBackdrop)
     ) {
         content()
     }

@@ -21,7 +21,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
@@ -63,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import dev.kyralabs.pingogram.core.navigation.ContactsRoute
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.EmptyState
 import dev.kyralabs.pingogram.core.ui.component.LocalRecentCallsLauncher
@@ -224,13 +224,13 @@ private fun TopBarAction(
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        val size = tabHeaderActionSize()
-        FilledTonalIconButton(
+        // Stage 1: smaller liquid-glass circles, as the Chats header.
+        GlassIconButton(
             onClick = onClick,
-            modifier = modifier.size(size),
-            shapes = IconButtonDefaults.shapes(),
+            size = tabHeaderActionSize() - 8.dp,
+            modifier = modifier.semantics { contentDescription = label },
         ) {
-            Icon(painterResource(icon), contentDescription = label)
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
         }
     }
 }

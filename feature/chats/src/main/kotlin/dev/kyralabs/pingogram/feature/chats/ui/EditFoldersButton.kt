@@ -2,10 +2,6 @@ package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonShapes
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -16,6 +12,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -39,10 +39,14 @@ internal fun EditFoldersButton(
         state = rememberTooltipState(),
         modifier = modifier,
     ) {
-        // A square-ish outline (docs/DESIGN_SYSTEM.md §13.3): `medium` corners.
-        val shapes = IconButtonShapes(shape = MaterialTheme.shapes.medium, pressedShape = MaterialTheme.shapes.small)
-        OutlinedIconButton(onClick = onClick, enabled = enabled, shapes = shapes) {
-            Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = label)
+        // Stage 1: a liquid-glass circle matching the folder capsule.
+        GlassIconButton(
+            onClick = onClick,
+            enabled = enabled,
+            size = 40.dp,
+            modifier = Modifier.semantics { contentDescription = label },
+        ) {
+            Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null)
         }
     }
 }

@@ -25,7 +25,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,8 +58,10 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.withStyle
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -163,11 +164,13 @@ private fun GroupButton(
 ) {
     // From 150% font the labels need the icons' room.
     val showsIcon = LocalDensity.current.fontScale < LARGE_FONT_SCALE
-    FilledTonalButton(
+    // Stage 1: liquid-glass buttons (Invite / My QR / Scan), keeping the connected shapes.
+    GlassButton(
         onClick = onClick,
         modifier = modifier,
-        shapes = shapes,
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small),
+        shape = shapes.shape,
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = 10.dp),
     ) {
         if (showsIcon) {
             Icon(

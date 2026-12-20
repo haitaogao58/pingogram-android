@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.ui
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
@@ -41,40 +40,6 @@ import dev.kyralabs.pingogram.navigation.TopLevelDestination
 import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.feature.chats.R as ChatsR
 import dev.kyralabs.pingogram.feature.contacts.R as ContactsR
-
-/**
- * The Chats tab's "New chat" beside the floating navigation bar on compact windows (`REQUIREMENTS.md` FR-L7,
- * `docs/DESIGN_SYSTEM.md` §6.1, §13.2; owner decision 2026-11-13): a round [FloatingActionButton], a full circle as
- * tall as the pill (`sizes.floatingNavigationBar`), with the filled edit symbol, in the bar's `surfaceContainerHigh`
- * with an `onSurfaceVariant` icon, named "New chat" for screen readers. It shows while [shown] (on the Chats tab,
- * until New chat opens) and grows into New chat from the circle ([NewChatButtonSlot]); [onClick] opens it. Whenever
- * [startKey] changes it takes [shown] at once, without fading ([NewChatButtonSlot]).
- */
-@Composable
-internal fun BarNewChatButton(
-    shown: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    startKey: Any? = null,
-) {
-    val shape = CircleShape
-    val size = MaterialTheme.sizes.floatingNavigationBar
-    NewChatButtonSlot(shown = shown, shape = shape, modifier = modifier.size(size), startKey = startKey) { transform ->
-        FloatingToolbarDefaults.StandardFloatingActionButton(
-            onClick = onClick,
-            modifier = transform.size(size),
-            shape = shape,
-            // The bar's own color (`docs/DESIGN_SYSTEM.md` §6.1).
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-        ) {
-            Icon(
-                painter = painterResource(UiR.drawable.ic_edit),
-                contentDescription = stringResource(ChatsR.string.new_chat),
-            )
-        }
-    }
-}
 
 /**
  * The rail's primary action on the Chats tab: "New chat", in search's old place (owner decisions 2026-11-06 and
@@ -117,10 +82,10 @@ internal fun RailNewChatButton(
 }
 
 /**
- * What sits beside the floating navigation bar for [tab]: "New chat" on the Chats tab while New chat is not open
- * ([newChatOpen]), and "Add contact" on the Contacts tab (`docs/DESIGN_SYSTEM.md` §13.8). At a start [tab] is null
- * until the first destination is known; the button that comes with it is there at once, as the bar is
- * ([FloatingNavigationBar]), with nothing shown before it to fade from.
+ * What sits beside the floating navigation bar for [tab]: "Add contact" on the Contacts tab
+ * (`docs/DESIGN_SYSTEM.md` §13.8). "New chat" moved into the Chats header's action row (stage 1,
+ * owner feedback 2026-12-21), so the Chats tab has no floating pencil button; [newChatOpen] and
+ * [onNewChat] stay for the rail, which keeps its primary action on wide windows.
  */
 @Composable
 internal fun BarPrimaryActions(
@@ -130,13 +95,7 @@ internal fun BarPrimaryActions(
     onNewContact: () -> Unit,
 ) {
     Box {
-        val tabKnown = tab != null
-        BarNewChatButton(
-            shown = tab == TopLevelDestination.Chats && !newChatOpen,
-            onClick = onNewChat,
-            startKey = tabKnown,
-        )
-        BarAddContactButton(shown = tab == TopLevelDestination.Contacts, onClick = onNewContact, startKey = tabKnown)
+        BarAddContactButton(shown = tab == TopLevelDestination.Contacts, onClick = onNewContact)
     }
 }
 
@@ -166,19 +125,18 @@ internal fun RailPrimaryActions(
 /**
  * The Contacts tab's "Add contact" (`docs/DESIGN_SYSTEM.md` §13.8; owner decision 2026-11-13), where "New chat" sits on
  * the Chats tab: beside the floating navigation bar, the same round button as tall as the pill, in the bar's color,
- * with the add-person symbol in `onSurfaceVariant`. It shows while [shown] (on the Contacts tab) and fades in and out,
- * but takes [shown] at once whenever [startKey] changes ([FadingButton]); [onClick] opens Add contact.
+ * with the add-person symbol in `onSurfaceVariant`. It shows while [shown] (on the Contacts tab) and fades in and out;
+ * [onClick] opens Add contact.
  */
 @Composable
 internal fun BarAddContactButton(
     shown: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    startKey: Any? = null,
 ) {
     val size = MaterialTheme.sizes.floatingNavigationBar
     val shape = CircleShape
-    FadingButton(shown, modifier.size(size), startKey) {
+    FadingButton(shown, modifier.size(size)) {
         FloatingToolbarDefaults.StandardFloatingActionButton(
             onClick = onClick,
             modifier = Modifier.size(size),
@@ -224,21 +182,16 @@ internal fun RailAddContactButton(
     }
 }
 
-/**
- * [button] while [shown], fading in and out on the effects springs; whenever [startKey] changes it takes [shown] at
- * once.
- */
+/** [button] while [shown], fading in and out on the effects springs. */
 @Composable
 private fun FadingButton(
     shown: Boolean,
     modifier: Modifier = Modifier,
-    startKey: Any? = null,
     button: @Composable () -> Unit,
 ) {
     val motionScheme = MaterialTheme.motionScheme
-    val visibility = remember(startKey) { MutableTransitionState(shown) }.apply { targetState = shown }
     AnimatedVisibility(
-        visibleState = visibility,
+        visible = shown,
         modifier = modifier,
         enter = fadeIn(motionScheme.fastEffectsSpec()),
         exit = fadeOut(motionScheme.fastEffectsSpec()),
@@ -258,8 +211,6 @@ private val RAIL_HEADER_START_PADDING = 20.dp
  * Without the transform (reduced motion) it fades in and out; it fades as the user switches to another tab too.
  *
  * Hidden, the slot keeps the size the button had (per [sizeKey]), so the bar or the rail around it never moves.
- * Whenever [startKey] changes, the button takes [shown] at once, without fading: at a start, nothing showed before to
- * fade from.
  *
  * Only a slot that was placed takes part in the transform and in the semantics tree: `NavigationSuiteScaffold`
  * composes its primary action a second time for navigation bars and never places that copy beside a rail, and a
@@ -271,11 +222,9 @@ private fun NewChatButtonSlot(
     shape: CornerBasedShape,
     modifier: Modifier = Modifier,
     sizeKey: Any? = null,
-    startKey: Any? = null,
     button: @Composable (transform: Modifier) -> Unit,
 ) {
     val keptSize = remember(sizeKey) { KeptSize() }
-    val visibility = remember(startKey) { MutableTransitionState(shown) }.apply { targetState = shown }
     var placed by remember { mutableStateOf(false) }
     val motionScheme = MaterialTheme.motionScheme
     Box(
@@ -285,7 +234,7 @@ private fun NewChatButtonSlot(
             .then(if (placed) Modifier else Modifier.clearAndSetSemantics {}),
     ) {
         AnimatedVisibility(
-            visibleState = visibility,
+            visible = shown,
             enter = fadeIn(motionScheme.fastEffectsSpec()),
             exit = fadeOut(motionScheme.fastEffectsSpec()),
         ) {

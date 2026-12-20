@@ -22,11 +22,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
@@ -51,16 +54,30 @@ internal fun ContactsSearchField(
     val currentOnQueryChange by rememberUpdatedState(onQueryChange)
     LaunchedEffect(text) { snapshotFlow { text.text.toString() }.drop(1).collect { currentOnQueryChange(it) } }
     val keyboard = LocalSoftwareKeyboardController.current
+    // Stage 1: the search field as a liquid-glass pill.
     Surface(
-        modifier = modifier.fillMaxWidth().padding(bottom = MaterialTheme.spacing.small),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(bottom = MaterialTheme.spacing.small)
+                .clip(SearchBarDefaults.inputFieldShape)
+                .liquidGlass(
+                    shape = SearchBarDefaults.inputFieldShape,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.22f),
+                ),
         shape = SearchBarDefaults.inputFieldShape,
-        color = SearchBarDefaults.colors().containerColor,
+        color = Color.Transparent,
     ) {
         SearchBarDefaults.InputField(
             textFieldState = text,
             searchBarState = rememberSearchBarState(),
             onSearch = { keyboard?.hide() },
             modifier = Modifier.fillMaxWidth(),
+            colors =
+                SearchBarDefaults.inputFieldColors(
+                    focusedContainerColor = Color.Transparent,
+                    unfocusedContainerColor = Color.Transparent,
+                ),
             placeholder = { Text(stringResource(R.string.contacts_search)) },
             leadingIcon = { Icon(painterResource(UiR.drawable.ic_search), contentDescription = null) },
             trailingIcon =

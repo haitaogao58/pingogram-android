@@ -7,14 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -22,7 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -30,6 +26,9 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncControls
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -112,10 +111,11 @@ internal fun SyncOffer(
 ) {
     val spacing = MaterialTheme.spacing
     val colors = MaterialTheme.colorScheme
-    Card(
+    // Stage 1: a liquid-glass card (was solid surfaceContainerHigh).
+    GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = colors.surfaceContainerHigh),
+        tint = colors.surfaceContainerHigh.copy(alpha = 0.22f),
     ) {
         // From 150% font the buttons go under the text, which needs the room. The badge starts spacing.small inside
         // the card, which sits spacing.small in: on the window margin, as the contacts' avatars (§7).
@@ -187,10 +187,19 @@ private fun SyncOfferButtons(
     onTurnOn: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Button(onClick = onTurnOn, shapes = ButtonDefaults.shapes()) {
+    GlassButton(
+        onClick = onTurnOn,
+        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+        contentColor = MaterialTheme.colorScheme.onPrimary,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
+    ) {
         Text(stringResource(R.string.contacts_sync_turn_on), style = MaterialTheme.typography.labelLargeEmphasized)
     }
-    IconButton(onClick = onDismiss, shapes = IconButtonDefaults.shapes()) {
+    GlassIconButton(
+        onClick = onDismiss,
+        size = 40.dp,
+        modifier = Modifier.padding(start = MaterialTheme.spacing.small),
+    ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_close),
             contentDescription = stringResource(R.string.contacts_sync_not_now),

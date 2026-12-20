@@ -9,6 +9,7 @@ import androidx.navigation.NavDestination.Companion.hierarchy
 import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
 import dev.kyralabs.pingogram.core.navigation.ContactsRoute
+import dev.kyralabs.pingogram.core.navigation.ProxyRoute
 import dev.kyralabs.pingogram.core.navigation.SettingsRoute
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -25,6 +26,9 @@ internal enum class TopLevelDestination(
 ) {
     Chats(ChatsRoute, R.string.nav_chats, UiR.drawable.ic_chat, UiR.drawable.ic_chat_filled),
     Contacts(ContactsRoute, R.string.nav_contacts, UiR.drawable.ic_contacts, UiR.drawable.ic_contacts_filled),
+
+    // Stage 1: the Proxy tab (sing-box placeholder for now), between Contacts and Settings.
+    Proxy(ProxyRoute, R.string.nav_proxy, UiR.drawable.ic_public, UiR.drawable.ic_public),
     Settings(SettingsRoute, R.string.nav_settings, UiR.drawable.ic_settings, UiR.drawable.ic_settings_filled),
     ;
 

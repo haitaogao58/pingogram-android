@@ -31,6 +31,7 @@ import dev.kyralabs.pingogram.core.navigation.ChatRoute
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
 import dev.kyralabs.pingogram.core.navigation.MainGraph
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
+import dev.kyralabs.pingogram.core.navigation.ProxyRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetChatPickerRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetReplyRoute
 import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
@@ -59,6 +60,7 @@ import dev.kyralabs.pingogram.feature.media.navigation.navigateToStoryViewer
 import dev.kyralabs.pingogram.feature.miniapp.navigation.miniAppScreen
 import dev.kyralabs.pingogram.feature.miniapp.navigation.navigateToMiniApp
 import dev.kyralabs.pingogram.ui.ChatsListDetail
+import dev.kyralabs.pingogram.ui.ProxyScreen
 import dev.kyralabs.pingogram.widget.widgetChatPicker
 import dev.kyralabs.pingogram.widget.widgetReply
 
@@ -229,6 +231,8 @@ private fun NavGraphBuilder.mainGraph(
         val openMedia = { chatId: Long, messageId: Long -> navController.navigateToMediaViewer(chatId, messageId) }
         chatsTab(navController, search, headerActions, openChat, openMedia, chatComing)
         contacts(navController, openChat)
+        // Stage 1: the Proxy tab placeholder (sing-box later, no function yet).
+        composable<ProxyRoute> { ProxyScreen() }
         settings(navController)
         qrScanner(navController, onOpenLinkTarget)
         // A bot's Mini App, full screen above the screen it was opened from (docs/adr/0044-mini-apps.md).

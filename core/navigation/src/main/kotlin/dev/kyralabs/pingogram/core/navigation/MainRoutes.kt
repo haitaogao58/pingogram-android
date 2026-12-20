@@ -3,7 +3,7 @@ package dev.kyralabs.pingogram.core.navigation
 import kotlinx.serialization.Serializable
 
 /**
- * The graph of the signed-in app (`docs/ARCHITECTURE.md`, Navigation): the three top-level destinations
+ * The graph of the signed-in app (`docs/ARCHITECTURE.md`, Navigation): the four top-level destinations
  * reached from the navigation bar or rail. [ChatsRoute] is its start destination.
  */
 @Serializable
@@ -39,6 +39,14 @@ data object BirthdaysRoute
 data class EditContactRoute(
     val userId: Long,
 )
+
+/**
+ * The Proxy tab (stage 1 placeholder): the future home of the built-in sing-box proxy
+ * (subscription import, node picker). It shows a glass placeholder page for now and has
+ * no function yet; the existing TDLib proxy settings stay under Settings.
+ */
+@Serializable
+data object ProxyRoute
 
 /** Settings, `:feature:settings`. */
 @Serializable
