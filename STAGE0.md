@@ -136,3 +136,19 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
   且 calls 等截图测试金图不匹配（底栏玻璃化/Kotlin 2.5 渲染差异待确认）。
   这些不影响出 APK，留待阶段 1 前清理（ktlintFormat + detekt 豁免或拆分 +
   金图更新）。
+
+## stage0.1：启动转圈修复（2026-12-21）
+
+- 现象：念海真机装 stage0 APK 一直白屏+蓝色 loading，进不了欢迎页。
+- 根因：CI 无 Secrets 时占位 api_id=0 / api_hash 全零，TDLib 授权状态永不返回，
+  `AuthStep.Initializing -> AuthStepUiState.Loading` 无超时无出口；demo 入口藏在
+  欢迎页长按 Logo，Loading 阶段够不着（国内网络直连不通时同样会卡）。
+- 修法（commit `2bff62bd`）：`AuthProgressScreen` 在 Loading 时 8 秒后显示
+  「Open the demo」液态玻璃按钮（GlassButton），点击走已有 `AuthEvent.OpenDemo`
+  进演示模式；Done/LoggingOut 不显示。真实 api_id 时欢迎页远早于 8 秒到达，
+  行为不变，不强制 demo。新增字符串 auth_loading_taking_long / auth_loading_open_demo。
+- 验证：本地 `:feature:auth:compileDebugKotlin` 离线通过（补预取 Hilt 2.61 构件后）；
+  CI run 50655697400 debug apk job 成功（check 分片仍红，已知风格/金图问题）。
+- APK：`~/workspace/your_files/LiquidGlassTG-stage0.1-debug.apk`（arm64，约 85MB，
+  包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev）。覆盖安装后打开，
+  等约 8 秒点 Open the demo 进演示聊天列表看玻璃底栏。
