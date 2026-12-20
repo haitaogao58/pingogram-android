@@ -116,4 +116,9 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
   `-Xreturn-value-checker=disable`（待逐模块修复后移除）并修 ktlint 格式。
 - CI 第三轮（run 50646750447）失败：Hilt 2.60.1 的 kotlin-metadata 只支持到 2.4，
   app hiltJavaCompile 读不了 Kotlin 2.5 元数据。已升 Hilt 2.61。
-- CI 结果：待填（第四轮）。
+- CI 第四轮（run 50648514950）仍失败：Hilt 2.61 的 kotlin-metadata-jvm 仍只支持
+  metadata 2.4，`:app:hiltJavaCompileFossDebug` 同样报错。已达本阶段 3 轮修复上限，
+  暂未出 APK。下一步明确修法（二选一）：在根 build.gradle.kts 对所有 configuration
+  `resolutionStrategy.force("org.jetbrains.kotlin:kotlin-metadata-jvm:2.5.0")`；
+  或 Kotlin 退回 2.4.21（需验证 miuix-blur/Compose 1.13 的 metadata 兼容）。
+  前者改动小，推荐先试。

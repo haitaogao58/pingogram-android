@@ -170,3 +170,10 @@ backdrop 接入（沿用播放器双 backdrop 架构）：
 2. GitHub 登录：等阶段 0 完成、要建 fork 仓库推送时再登录（安全卡片），现在不需要。
 3. 新应用名字（决定包名与图标方向）；图标可沿用「液态玻璃 + 标志物」思路另做。
 4. 真机截图反馈：每阶段装 APK 后截聊天列表/聊天页/设置页，定玻璃参数与挤压问题。
+
+
+## 阶段0上 GitHub（2026-12-20/21）
+
+Fork https://github.com/haitaogao58/pingogram-android ，阶段0提交 211f17bf 起，
+CI 四轮分别卡 compileSdk 37.2、Kotlin 2.5 return-value checker、Hilt kotlin-metadata
+2.4 上限（2.61 未解），暂未出 APK。详情与下一步修法见 STAGE0.md。
