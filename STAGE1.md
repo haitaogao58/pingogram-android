@@ -100,3 +100,10 @@ miuix 捕获会排除玻璃表面本身。玻璃参数仍守第一定律：薄�
    Translations.shipped() 始终放行 zh-CN，未译条目回退英文。
 9. 设置页账号卡 + 8 个玻璃滑杆确认在设置首页顶部（AccountCard 下方
    GlassSettingsSection），截图未拍到顶部而已。
+
+构建记录：提交 `43df768a` + 修复 `3e3db7eb`（本地 Motion.kt 比 fork 旧、覆盖丢了
+`MOTION_REST_THRESHOLD_PX`，已补回；注意本地源码与 fork main 有漂移，改文件前先核对）。
+CI run 50679420122 debug apk 成功；APK `~/workspace/your_files/LiquidGlassTG-stage1.2-debug.apk`
+（arm64，88,940,083 字节，包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，
+minSdk 26，targetSdk 36，SHA256 ff834108…db91，aapt 校验通过，APK 内含 zh-CN 资源）。
+本地 `:feature:chats/contacts:compileDebugKotlin` 离线通过；app 层由 CI 验证。
