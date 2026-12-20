@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,10 +22,10 @@ import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -60,6 +61,7 @@ import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.ui.component.animateColorProducer
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -179,13 +181,23 @@ internal fun PingogramNavigationBar(
         // The button's room is kept on every tab, so changing tabs never switches labels and icons.
         val showLabels = labelsFit(maxWidth - buttonWidth - gap)
         PillAndButton(gap, buttonWidth) {
-            Surface(
-                shape = FloatingToolbarDefaults.ContainerShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                shadowElevation = FloatingToolbarDefaults.ContainerExpandedElevationWithFab,
+            // Stage 0 liquid glass: the pill refracts the navigation content behind it
+            // (LocalGlassBackdrop, provided by PingogramApp). Thin tint only — a deepened
+            // surface would eat the refraction (AiYuPlayer first law).
+            val pillShape = FloatingToolbarDefaults.ContainerShape
+            CompositionLocalProvider(
+                LocalContentColor provides MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
-                NavigationTabs(selected, onSelect, showLabels, accountMenu)
+                Box(
+                    Modifier
+                        .clip(pillShape)
+                        .liquidGlass(
+                            shape = pillShape,
+                            tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.05f),
+                        ),
+                ) {
+                    NavigationTabs(selected, onSelect, showLabels, accountMenu)
+                }
             }
             newChat?.invoke()
         }

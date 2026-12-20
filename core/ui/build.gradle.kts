@@ -8,6 +8,9 @@ plugins {
 
 dependencies {
     api(libs.androidx.compose.material3)
+    // Liquid-glass Backdrop pipeline for the glass component layer (core/ui/glass).
+    // api: app/feature code names GlassBackdrop/LocalGlassBackdrop from this module.
+    api(libs.miuix.blur)
     // TdlibFileImage's fetcher and keyer are Coil components, which :app registers in its ImageLoader, and features
     // show other TDLib images (message photos, stickers) with AsyncImage. No coil-network-*: TDLib's files only.
     api(libs.coil.compose)

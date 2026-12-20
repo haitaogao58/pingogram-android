@@ -1,0 +1,643 @@
+// Liquid Glass material for every button in the app, ported from AiYuPlayer
+// (the owner's music player), built on the same environment as the KernelSU
+// Manager liquid-glass source package: miuix-blur's Backdrop pipeline
+// (layerBackdrop + drawBackdrop) with the vendored liquid effects in
+// glass.liquid — vibrancy (saturation 1.5) and the AGSL rounded-rect SDF
+// lens refraction with chromatic dispersion (adapted from
+// Kyant0/AndroidLiquidGlass, Apache 2.0).
+//
+// First law (learned in AiYuPlayer v1.4.x): never stack a highlight layer,
+// a deepened tint or a blur over the glass surface — it eats the refraction.
+// The surface stays thin (tint alpha ~0.05, sheen <= 0.13), sampling stays
+// full-resolution (downscaleFactor = 1f, no blur by default).
+//
+// The app background records itself as the backdrop; each glass button
+// refracts the slice behind it. Pressing squashes the button like a
+// droplet (layerBlock keeps the backdrop screen-aligned while it swells),
+// deepens refraction/dispersion and fades in an inner shadow.
+// Below API 33 (no AGSL) buttons fall back to translucent gradient glass.
+
+package dev.kyralabs.pingogram.core.ui.glass
+
+import android.content.Context
+import android.os.Build
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CornerBasedShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.kyralabs.pingogram.core.ui.glass.liquid.InnerShadow
+import dev.kyralabs.pingogram.core.ui.glass.liquid.innerShadow
+import dev.kyralabs.pingogram.core.ui.glass.liquid.lens
+import dev.kyralabs.pingogram.core.ui.glass.liquid.vibrancy
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.blur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+
+/** The recorded app background that glass buttons refract. */
+@Stable
+class GlassBackdrop(val layerBackdrop: LayerBackdrop)
+
+val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
+
+/** User-tunable liquid-glass parameters (Settings page), applied app-wide. */
+data class GlassParams(
+    val refractionHeight: Float = 24f,
+    val refractionAmount: Float = 28f,
+    val chromaticAberration: Float = 0.5f,
+    val highlight: Float = 1f,
+    val tintScale: Float = 1f,
+    val sheen: Float = 0.13f,
+    val blur: Float = 0f,
+    val saturation: Float = 1.5f,
+)
+
+object GlassSettings {
+    var params by mutableStateOf(GlassParams())
+
+    /**
+     * Loads the persisted parameters (same `gp_*` keys and defaults as
+     * AiYuPlayer). Called once from the activity before the first frame;
+     * the settings UI (stage 1) writes through [save].
+     */
+    fun load(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        val d = GlassParams()
+        params = GlassParams(
+            refractionHeight = prefs.getFloat("gp_refraction_height", d.refractionHeight),
+            refractionAmount = prefs.getFloat("gp_refraction_amount", d.refractionAmount),
+            chromaticAberration = prefs.getFloat("gp_chromatic", d.chromaticAberration),
+            highlight = prefs.getFloat("gp_highlight", d.highlight),
+            tintScale = prefs.getFloat("gp_tint_scale", d.tintScale),
+            sheen = prefs.getFloat("gp_sheen", d.sheen),
+            blur = prefs.getFloat("gp_blur", d.blur),
+            saturation = prefs.getFloat("gp_saturation", d.saturation),
+        )
+    }
+
+    /** Persists [params]; call after the settings sliders change it. */
+    fun save(context: Context) {
+        val gp = params
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putFloat("gp_refraction_height", gp.refractionHeight)
+            .putFloat("gp_refraction_amount", gp.refractionAmount)
+            .putFloat("gp_chromatic", gp.chromaticAberration)
+            .putFloat("gp_highlight", gp.highlight)
+            .putFloat("gp_tint_scale", gp.tintScale)
+            .putFloat("gp_sheen", gp.sheen)
+            .putFloat("gp_blur", gp.blur)
+            .putFloat("gp_saturation", gp.saturation)
+            .apply()
+    }
+
+    private const val PREFS_NAME = "liquid_glass"
+}
+
+@Composable
+fun rememberGlassBackdrop(): GlassBackdrop {
+    val layerBackdrop = rememberLayerBackdrop()
+    return remember(layerBackdrop) { GlassBackdrop(layerBackdrop) }
+}
+
+/** Marks the app background as the backdrop source for glass buttons. */
+fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
+    layerBackdrop(backdrop.layerBackdrop)
+
+private fun DrawScope.drawGlassSurface(tint: Color, press: Float) {
+    val p = GlassSettings.params
+    drawRect(tint.copy(alpha = (tint.alpha * p.tintScale).coerceIn(0f, 1f)))
+    drawRect(
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = (p.sheen + 0.07f * press).coerceIn(0f, 1f)),
+            0.45f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.03f),
+        )
+    )
+}
+
+private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
+    val h = GlassSettings.params.highlight
+    val cornerRadiusPx = (shape as? CornerBasedShape)
+        ?.topStart?.toPx(size, this)
+        ?.coerceAtMost(size.minDimension / 2f)
+        ?: size.minDimension / 2f
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            colors = listOf(
+                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+            ),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height),
+        ),
+        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
+        style = Stroke(width = 1.5.dp.toPx()),
+    )
+}
+
+/**
+ * The liquid-glass surface. [pressProgress] (0 resting, 1 pressed) is read
+ * in the draw phase; [pressScaleX]/[pressScaleY] are the droplet squash at
+ * full press.
+ */
+fun Modifier.liquidGlass(
+    shape: Shape = RoundedCornerShape(50),
+    // Unspecified resolves to the theme surface at alpha 0.05 (thin: first law).
+    tint: Color = Color.Unspecified,
+    pressProgress: () -> Float = { 0f },
+    pressScaleX: Float = 1f,
+    pressScaleY: Float = 1f,
+    sampleBackdrop: Boolean = true,
+): Modifier = composed {
+    val backdrop = LocalGlassBackdrop.current
+    val gp = GlassSettings.params
+    val resolvedTint =
+        if (tint == Color.Unspecified) MaterialTheme.colorScheme.surface.copy(alpha = 0.05f) else tint
+    if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
+        Modifier.drawBackdrop(
+            backdrop = backdrop.layerBackdrop,
+            shape = { shape },
+            effects = {
+                val press = pressProgress().coerceIn(0f, 1f)
+                padding = maxOf(padding, 40.dp.toPx())
+                vibrancy(gp.saturation)
+                if (gp.blur > 0.05f) {
+                    blur(gp.blur.dp.toPx(), gp.blur.dp.toPx())
+                } else {
+                    downscaleFactor = 1f
+                }
+                lens(
+                    refractionHeight = gp.refractionHeight.dp.toPx(),
+                    refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx(),
+                    depthEffect = press > 0.01f,
+                    chromaticAberration = gp.chromaticAberration + 0.5f * press,
+                )
+            },
+            layerBlock = {
+                val press = pressProgress().coerceIn(0f, 1f)
+                scaleX = 1f + (pressScaleX - 1f) * press
+                scaleY = 1f + (pressScaleY - 1f) * press
+            },
+            onDrawSurface = {
+                drawGlassSurface(resolvedTint, pressProgress().coerceIn(0f, 1f))
+            },
+            onDrawFront = {
+                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f))
+            },
+        )
+    } else {
+        // Fallback glass for API < 33 or lightweight buttons.
+        Modifier
+            .graphicsLayer {
+                val press = pressProgress().coerceIn(0f, 1f)
+                scaleX = 1f + (pressScaleX - 1f) * press
+                scaleY = 1f + (pressScaleY - 1f) * press
+            }
+            .drawBehind {
+                val press = pressProgress().coerceIn(0f, 1f)
+                val outline = shape.createOutline(size, layoutDirection, this)
+                val clip = androidx.compose.ui.graphics.Path().apply {
+                    when (outline) {
+                        is androidx.compose.ui.graphics.Outline.Rectangle -> addRect(outline.rect)
+                        is androidx.compose.ui.graphics.Outline.Rounded -> addRoundRect(outline.roundRect)
+                        is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path)
+                    }
+                }
+                clipPath(clip) {
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(
+                            Color.White.copy(alpha = 0.22f),
+                            Color.White.copy(alpha = 0.07f),
+                            Color.Black.copy(alpha = 0.10f),
+                        )
+                    )
+                )
+                drawGlassSurface(resolvedTint, press)
+                }
+                drawGlassHighlight(shape, press)
+            }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Glass button components — used for every button in the app.
+// ---------------------------------------------------------------------------
+
+@Composable
+fun GlassButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    tint: Color = Color.Unspecified,
+    // Unspecified resolves to the theme's onSurface (light/dark aware).
+    contentColor: Color = Color.Unspecified,
+    shape: Shape = RoundedCornerShape(50),
+    contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 420f),
+        label = "glassPress",
+    )
+    val resolvedContentColor =
+        if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor
+    CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
+        Row(
+            modifier = modifier
+                .alpha(if (enabled) 1f else 0.45f)
+                .clip(shape)
+                .liquidGlass(
+                    shape = shape,
+                    tint = tint,
+                    pressProgress = { press },
+                    pressScaleX = 1.045f,
+                    pressScaleY = 0.965f,
+                )
+                .innerShadow(shape = shape) {
+                    InnerShadow(
+                        radius = 8.dp * press,
+                        color = Color.Black.copy(alpha = 0.18f),
+                        alpha = press,
+                    )
+                }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { role = Role.Button }
+                .defaultMinSize(minHeight = 44.dp)
+                .padding(contentPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun GlassIconButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    size: Dp = 42.dp,
+    tint: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    shape: Shape = CircleShape,
+    sampleBackdrop: Boolean = true,
+    content: @Composable () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(dampingRatio = 0.5f, stiffness = 420f),
+        label = "glassIconPress",
+    )
+    val resolvedContentColor =
+        if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor
+    CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
+        Box(
+            modifier = modifier
+                .size(size)
+                .alpha(if (enabled) 1f else 0.45f)
+                .clip(shape)
+                .liquidGlass(
+                    shape = shape,
+                    tint = tint,
+                    pressProgress = { press },
+                    pressScaleX = 1.12f,
+                    pressScaleY = 1.12f,
+                    sampleBackdrop = sampleBackdrop,
+                )
+                .innerShadow(shape = shape) {
+                    InnerShadow(
+                        radius = 7.dp * press,
+                        color = Color.Black.copy(alpha = 0.18f),
+                        alpha = press,
+                    )
+                }
+                .clickable(
+                    interactionSource = interactionSource,
+                    indication = null,
+                    enabled = enabled,
+                    role = Role.Button,
+                    onClick = onClick,
+                )
+                .semantics { role = Role.Button },
+            contentAlignment = Alignment.Center,
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+fun GlassChip(
+    selected: Boolean,
+    onClick: () -> Unit,
+    label: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector? = null,
+    // Unspecified resolves to primaryContainer at alpha 0.45.
+    selectedTint: Color = Color.Unspecified,
+    fontSize: androidx.compose.ui.unit.TextUnit = 15.sp,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+) {
+    val colors = MaterialTheme.colorScheme
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier,
+        tint = when {
+            !selected -> colors.surface.copy(alpha = 0.04f)
+            selectedTint == Color.Unspecified -> colors.primaryContainer.copy(alpha = 0.45f)
+            else -> selectedTint
+        },
+        contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
+        contentPadding = contentPadding,
+    ) {
+        if (icon != null) {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+            Box(Modifier.size(6.dp))
+        }
+        Text(
+            label,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            fontSize = fontSize,
+            maxLines = 1,
+        )
+    }
+}
+
+/** A non-clickable liquid-glass panel (header, mini player, banners). */
+@Composable
+fun GlassPanel(
+    modifier: Modifier = Modifier,
+    shape: Shape = RoundedCornerShape(24.dp),
+    tint: Color = Color.Unspecified,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .liquidGlass(shape = shape, tint = tint)
+    ) {
+        content()
+    }
+}
+
+/**
+ * KernelSU-style floating liquid-glass bottom navigation bar: a glass
+ * capsule with a mint glass indicator that springs between items.
+ */
+@Composable
+fun GlassBottomBar(
+    // Painter, not ImageVector: this codebase draws icons from drawable resources.
+    items: List<Pair<String, Painter>>,
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val shape = RoundedCornerShape(50)
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(56.dp)
+            .clip(shape)
+            .liquidGlass(shape = shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.03f))
+            .padding(5.dp)
+    ) {
+        val itemWidth = maxWidth / items.size
+        val indicatorOffset by animateDpAsState(
+            targetValue = itemWidth * selectedIndex.coerceIn(0, items.lastIndex),
+            animationSpec = spring(dampingRatio = 0.72f, stiffness = 380f),
+            label = "glassBottomBarIndicator",
+        )
+        // Sliding selected indicator (mint glass pill).
+        Box(
+            modifier = Modifier
+                .offset(x = indicatorOffset)
+                .width(itemWidth)
+                .fillMaxHeight()
+                .clip(shape)
+                .liquidGlass(
+                    shape = shape,
+                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.40f),
+                )
+        )
+        Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
+            items.forEachIndexed { index, (label, icon) ->
+                val selected = index == selectedIndex
+                val colors = MaterialTheme.colorScheme
+                val contentColor = if (selected) colors.onPrimaryContainer else colors.onSurfaceVariant
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(shape)
+                        .clickable(
+                            interactionSource = remember(index) { MutableInteractionSource() },
+                            indication = null,
+                            role = Role.Tab,
+                        ) { onSelect(index) }
+                        .semantics { role = Role.Tab },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Icon(icon, contentDescription = label, tint = contentColor, modifier = Modifier.size(19.dp))
+                    Text(
+                        label,
+                        color = contentColor,
+                        fontSize = 10.sp,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Liquid-glass progress slider (iOS 26 style): a glass capsule track with a
+ * glowing mint fill and a droplet thumb that swells while dragging.
+ */
+@Composable
+fun GlassSlider(
+    value: Float,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var dragging by remember { mutableStateOf(false) }
+    val fraction = ((value - valueRange.start) /
+        (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f))
+        .coerceIn(0f, 1f)
+    val trackHeight by animateDpAsState(
+        targetValue = if (dragging) 18.dp else 12.dp,
+        animationSpec = spring(dampingRatio = 0.7f, stiffness = 500f),
+        label = "glassSliderTrack",
+    )
+    val thumbScale by animateFloatAsState(
+        targetValue = if (dragging) 1.3f else 1f,
+        animationSpec = spring(dampingRatio = 0.55f, stiffness = 500f),
+        label = "glassSliderThumb",
+    )
+
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(40.dp)
+            .pointerInput(valueRange) {
+                fun update(x: Float) {
+                    val f = (x / size.width).coerceIn(0f, 1f)
+                    onValueChange(
+                        valueRange.start + f * (valueRange.endInclusive - valueRange.start)
+                    )
+                }
+                detectTapGestures { offset ->
+                    update(offset.x)
+                    onValueChangeFinished()
+                }
+            }
+            .pointerInput(valueRange) {
+                detectHorizontalDragGestures(
+                    onDragStart = { offset ->
+                        dragging = true
+                        val f = (offset.x / size.width).coerceIn(0f, 1f)
+                        onValueChange(
+                            valueRange.start +
+                                f * (valueRange.endInclusive - valueRange.start)
+                        )
+                    },
+                    onDragEnd = {
+                        dragging = false
+                        onValueChangeFinished()
+                    },
+                    onDragCancel = {
+                        dragging = false
+                        onValueChangeFinished()
+                    },
+                ) { change, _ ->
+                    change.consume()
+                    val f = (change.position.x / size.width).coerceIn(0f, 1f)
+                    onValueChange(
+                        valueRange.start + f * (valueRange.endInclusive - valueRange.start)
+                    )
+                }
+            },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val trackWidth = maxWidth
+        // Glass track.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(trackHeight)
+                .clip(RoundedCornerShape(50))
+                .liquidGlass(
+                    shape = RoundedCornerShape(50),
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.07f),
+                )
+        ) {
+            // Glowing fill.
+            Box(
+                modifier = Modifier
+                    .width(trackWidth * fraction)
+                    .fillMaxHeight()
+                    .clip(RoundedCornerShape(50))
+                    .background(
+                        Brush.horizontalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.95f),
+                            )
+                        )
+                    )
+            )
+        }
+        // Droplet thumb.
+        Box(
+            modifier = Modifier
+                .offset(x = (trackWidth * fraction - 15.dp).coerceIn(0.dp, trackWidth - 30.dp))
+                .size(30.dp)
+                .graphicsLayer {
+                    scaleX = thumbScale
+                    scaleY = thumbScale
+                }
+                .clip(CircleShape)
+                .liquidGlass(
+                    shape = CircleShape,
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.18f),
+                )
+        )
+    }
+}

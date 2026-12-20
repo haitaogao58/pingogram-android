@@ -51,6 +51,7 @@ import dev.kyralabs.pingogram.core.ui.component.LocalLockedChatGate
 import dev.kyralabs.pingogram.core.ui.component.LocalSecureWindow
 import dev.kyralabs.pingogram.core.ui.component.LocalVoiceChats
 import dev.kyralabs.pingogram.core.ui.component.SecureWindowRequests
+import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.link.ProvideAppUriHandler
 import dev.kyralabs.pingogram.core.ui.privacy.LocalPrivacyScreen
 import dev.kyralabs.pingogram.core.ui.sticker.AnimatedStickers
@@ -251,6 +252,8 @@ class MainActivity : ComponentActivity() {
             // Before super.onCreate: switches from Theme.Pingogram.Starting to the post-splash theme.
             val splashScreen = installSplashScreen()
             super.onCreate(savedInstanceState)
+            // Liquid-glass parameters (stage 0): persisted gp_* values, defaults otherwise.
+            GlassSettings.load(this)
             // The bound reference creates the view model now, which starts listening to TDLib, reading the settings and
             // the splash time limit.
             splashScreen.setKeepOnScreenCondition(viewModel::keepSplashScreen)

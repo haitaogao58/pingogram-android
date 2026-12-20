@@ -72,6 +72,9 @@ import dev.kyralabs.pingogram.core.ui.component.TabReselection
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarInsets
 import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.navigation.OverlayHost
 import dev.kyralabs.pingogram.core.ui.navigation.rememberOverlayNavigator
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -246,61 +249,73 @@ fun PingogramApp(
                     containerColor = Color.Transparent,
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        CompositionLocalProvider(
-                            LocalNavigationBarInsets provides nowPlaying.insets(floatingBarSpace, inMainGraph),
-                            LocalRailPill provides nowPlaying.panePill.takeUnless { floatingBar },
-                            LocalNavigationBarVisibility provides navigationBarVisibility,
-                            LocalTabReselection provides tabReselection,
-                            LocalFeedbackLauncher provides openFeedback,
-                            LocalRecentCallsLauncher provides openRecentCalls,
-                            LocalBookmarksLauncher provides openBookmarks,
-                            LocalDownloadsLauncher provides openDownloads,
-                            LocalPollStatisticsLauncher provides openPollStatistics,
-                            LocalPinnedMessagesLauncher provides openPinnedMessages,
-                            LocalMiniAppSettingsLauncher provides openMiniAppSettings,
-                            LocalWebViewUpdateLauncher provides updateWebView,
-                            // Locked chats (docs/adr/0029-locked-chats.md): the chat list's row, and the chats on
-                            // the page.
-                            LocalLockedChatsLauncher provides openLockedChats,
-                            LocalChatLauncher provides openChat,
-                            LocalMessageLauncher provides openMessage,
+                        // Liquid glass (stage 0): the navigation content records itself as the
+                        // backdrop the floating bar refracts. The bar stays outside this box so
+                        // it samples the content (text bends at the pill's edges), not itself.
+                        val contentBackdrop = rememberGlassBackdrop()
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .glassBackdropSource(contentBackdrop),
                         ) {
-                            AppContent(uiState, search) {
-                                PingogramNavHost(
-                                    navController = navController,
-                                    uiState = uiState,
-                                    search = search,
-                                    headerActions = headerActions,
-                                    chatToOpen = chatToOpen,
-                                    onChatOpened = onChatOpened,
-                                    pageToOpen = pageToOpen,
-                                    onPageOpened = onPageOpened,
-                                    onOpenLinkTarget = { target -> links?.show(target) },
-                                    shares = shares,
-                                    chatComing = chatComing,
-                                )
+                            CompositionLocalProvider(
+                                LocalNavigationBarInsets provides nowPlaying.insets(floatingBarSpace, inMainGraph),
+                                LocalRailPill provides nowPlaying.panePill.takeUnless { floatingBar },
+                                LocalNavigationBarVisibility provides navigationBarVisibility,
+                                LocalTabReselection provides tabReselection,
+                                LocalFeedbackLauncher provides openFeedback,
+                                LocalRecentCallsLauncher provides openRecentCalls,
+                                LocalBookmarksLauncher provides openBookmarks,
+                                LocalDownloadsLauncher provides openDownloads,
+                                LocalPollStatisticsLauncher provides openPollStatistics,
+                                LocalPinnedMessagesLauncher provides openPinnedMessages,
+                                LocalMiniAppSettingsLauncher provides openMiniAppSettings,
+                                LocalWebViewUpdateLauncher provides updateWebView,
+                                // Locked chats (docs/adr/0029-locked-chats.md): the chat list's row, and the chats on
+                                // the page.
+                                LocalLockedChatsLauncher provides openLockedChats,
+                                LocalChatLauncher provides openChat,
+                                LocalMessageLauncher provides openMessage,
+                            ) {
+                                AppContent(uiState, search) {
+                                    PingogramNavHost(
+                                        navController = navController,
+                                        uiState = uiState,
+                                        search = search,
+                                        headerActions = headerActions,
+                                        chatToOpen = chatToOpen,
+                                        onChatOpened = onChatOpened,
+                                        pageToOpen = pageToOpen,
+                                        onPageOpened = onPageOpened,
+                                        onOpenLinkTarget = { target -> links?.show(target) },
+                                        shares = shares,
+                                        chatComing = chatComing,
+                                    )
+                                }
                             }
                         }
                         // Compact windows only: composed there even while hidden (FloatingNavigationBar).
                         if (floatingBar) {
                             val barVisible = showNavigation && currentTab != null && !navigationBarVisibility.isHidden
                             // What plays (NA-01), above the bar while it shows; the tabs' content clears it.
-                            nowPlaying.AboveBar(barVisible, Modifier.align(Alignment.BottomCenter))
-                            FloatingNavigationBar(
-                                visible = barVisible,
-                                selected = barTab,
-                                // The bar shows only on a tab itself.
-                                onSelect = { navController.selectTab(it, currentTab, tabReselection) },
-                                accountMenu = accountMenu,
-                                newChat = {
-                                    BarPrimaryActions(barTab, newChatOpen, openNewChat, openNewContact)
-                                },
-                                modifier =
-                                    Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .windowInsetsPadding(WindowInsets.navigationBars)
-                                        .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
-                            )
+                            CompositionLocalProvider(LocalGlassBackdrop provides contentBackdrop) {
+                                nowPlaying.AboveBar(barVisible, Modifier.align(Alignment.BottomCenter))
+                                FloatingNavigationBar(
+                                    visible = barVisible,
+                                    selected = barTab,
+                                    // The bar shows only on a tab itself.
+                                    onSelect = { navController.selectTab(it, currentTab, tabReselection) },
+                                    accountMenu = accountMenu,
+                                    newChat = {
+                                        BarPrimaryActions(barTab, newChatOpen, openNewChat, openNewContact)
+                                    },
+                                    modifier =
+                                        Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .windowInsetsPadding(WindowInsets.navigationBars)
+                                            .padding(bottom = FloatingToolbarDefaults.ScreenOffset),
+                                )
+                            }
                         } else {
                             // Beside the rail, at the bottom of the tabs but Chats, which has it in its list pane.
                             nowPlaying.BesideRail(

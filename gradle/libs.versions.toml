@@ -70,7 +70,7 @@ hilt = "2.60.1"
 javaxInject = "1"
 junit = "6.1.3"
 junit4 = "4.13.2"
-kotlin = "2.4.21"
+kotlin = "2.5.0"
 kotlinxCollectionsImmutable = "0.5.2"
 kotlinxCoroutines = "1.11.0"
 kotlinxSerialization = "1.13.0"
@@ -84,6 +84,10 @@ ktlintGradlePlugin = "14.2.0"
 # material3-adaptive-navigation-suite uses this version too: it is released in lockstep with material3,
 # and the BOM's 1.4.0 suite would mix two material3 lines in one NavigationSuiteScaffold.
 material3 = "1.5.0"
+# miuix-blur: the liquid-glass Backdrop pipeline (layerBackdrop + drawBackdrop, Kyant0/AndroidLiquidGlass),
+# same version AiYuPlayer/KernelSU use. Declares minSdk 33; the app manifest overrideLibrary keeps minSdk 26
+# and glass falls back to translucent gradient below API 33. Apache-2.0.
+miuixBlur = "0.9.5-rc06"
 # Voice messages and music in conversations (feature:chat), approved by the owner on 2026-10-18, and videos and GIFs
 # in the media viewer (feature:media). media3-exoplayer plays files TDLib has already downloaded, so no
 # media3-datasource-* network module; media3-ui-compose draws the videos (PlayerSurface), and never media3-ui
@@ -113,6 +117,7 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchmark-macro-junit4", version.ref = "androidxBenchmark" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3", version.ref = "material3" }
+miuix-blur = { group = "top.yukonga.miuix.kmp", name = "miuix-blur-android", version.ref = "miuixBlur" }
 androidx-compose-material3-adaptive = { group = "androidx.compose.material3.adaptive", name = "adaptive" }
 # The list-detail canonical layout of the Chats tab on expanded windows (docs/ARCHITECTURE.md, Navigation):
 # ListDetailPaneScaffold and calculatePaneScaffoldDirective (adaptive-layout), NavigableListDetailPaneScaffold and

@@ -2,6 +2,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- miuix-blur declares minSdk 33 for its AGSL pipeline; like KernelSU/AiYuPlayer we
+         override it to keep minSdk 26. Glass buttons check the API level at runtime and
+         fall back to translucent gradient glass below 33. -->
+    <uses-sdk tools:overrideLibrary="top.yukonga.miuix.kmp.blur" />
+
     <!-- TDLib's connection to Telegram's data centers. Every permission needs the owner's approval
          (CLAUDE.md) and is pinned by AppManifestTest. -->
     <uses-permission android:name="android.permission.INTERNET" />

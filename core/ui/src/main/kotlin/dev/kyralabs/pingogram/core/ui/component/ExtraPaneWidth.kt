@@ -162,13 +162,15 @@ fun ExtraPaneDragHandle(
                     interactionSource = interactionSource,
                     onDragStopped = { velocity ->
                         val widening = with(density) { velocity.toDp() }.value
-                        settle(
+                        // Kotlin 2.5 warns on the unused Job this returns (-Werror here).
+                        val unused = settle(
                             anchors.minBy { (it - state.width).value.absoluteValue },
                             if (rtl) widening else -widening,
                         )
                     },
                 ).handleSemantics(widthName) {
-                    settle(anchors.firstOrNull { it > state.width + AnchorTolerance } ?: anchors.first(), 0f)
+                    val unused =
+                        settle(anchors.firstOrNull { it > state.width + AnchorTolerance } ?: anchors.first(), 0f)
                 },
             contentAlignment = Alignment.Center,
         ) {
