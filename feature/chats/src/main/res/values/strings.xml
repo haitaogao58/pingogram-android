@@ -324,8 +324,8 @@
     <string name="unanswered_dismiss">Dismiss %1$s</string>
     <!-- The Downloads page (REQUIREMENTS.md "Downloads"): the files the user downloaded with a tap, across chats. -->
     <string name="downloads_title">Downloads</string>
-    <string name="chat_list_pull_downloads">下载列表 · Downloads</string>
-    <string name="chat_list_pull_bookmarks">收藏夹 · Bookmarks</string>
+    <string name="chat_list_pull_downloads">下载列表</string>
+    <string name="chat_list_pull_bookmarks">收藏夹</string>
     <!-- The Chats header's Downloads button, for its tooltip and screen readers: "Downloads, 3 files, 45%" -->
     <string name="downloads_header_progress">%1$s, %2$s, %3$d%%</string>
     <!-- The same while no file's size is known yet: "Downloads, 3 files" -->

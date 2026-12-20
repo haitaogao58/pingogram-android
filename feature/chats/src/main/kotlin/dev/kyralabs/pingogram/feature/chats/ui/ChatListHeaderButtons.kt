@@ -9,11 +9,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
@@ -24,6 +24,7 @@ import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -114,6 +115,9 @@ internal fun HeaderAccountButton(
             // Stage 1: a smaller 40 dp avatar in a liquid-glass ring, matching the header's
             // glass circles (was a 48 dp solid square).
             val avatarSize = MaterialTheme.sizes.headerAction - 8.dp
+            // Stage 1.1: without this the 48 dp minimum touch target inflated the
+            // avatar past the 40 dp search/pencil circles beside it.
+            CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) {
             IconButton(
                 onClick = { actions?.openAccount?.invoke() },
                 modifier =
@@ -123,8 +127,8 @@ internal fun HeaderAccountButton(
                         .testTag(CHAT_LIST_ACCOUNT_TEST_TAG),
                 shapes =
                     IconButtonShapes(
-                        shape = MaterialTheme.shapes.large,
-                        pressedShape = MaterialTheme.shapes.medium,
+                        shape = CircleShape,
+                        pressedShape = CircleShape,
                     ),
             ) {
                 val shown = account
@@ -132,10 +136,11 @@ internal fun HeaderAccountButton(
                     Box(
                         Modifier
                             .size(avatarSize)
-                            .clip(RoundedCornerShape(14.dp))
+                            .clip(CircleShape)
                             .liquidGlass(
-                                shape = RoundedCornerShape(14.dp),
+                                shape = CircleShape,
                                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                                refractionScale = 0.6f,
                             ).padding(2.dp),
                     ) {
                         Avatar(
@@ -143,7 +148,7 @@ internal fun HeaderAccountButton(
                             name = shown.name.resolve(),
                             id = shown.id,
                             size = avatarSize - 4.dp,
-                            shape = AvatarShape.RoundedSquare,
+                            shape = AvatarShape.Circle,
                             onSelection = true,
                         )
                     }
@@ -154,6 +159,7 @@ internal fun HeaderAccountButton(
                         modifier = Modifier.size(MaterialTheme.sizes.avatarExtraSmall),
                     )
                 }
+            }
             }
         }
     }

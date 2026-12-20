@@ -4,7 +4,6 @@ import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,12 +12,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -32,11 +31,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chats.R
@@ -46,28 +46,32 @@ import kotlinx.coroutines.launch
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
- * The pull-down reveal under the Chats header (stage 1, owner idea 2026-12-21): pulling the
- * chat list down past its top, once the large title is fully expanded, opens a row with two
- * liquid-glass shortcuts — Downloads and Bookmarks (Saved Messages) — in the space the pull
- * creates. The reveal follows the finger 1:1 with no extra damping; released past
- * [LATCH_FRACTION] it stays open so the buttons can be tapped, released before that it springs
- * shut, and scrolling up closes it first, again following the finger. At rest it takes no room.
+ * The pull-down expansion under the Chats header (stage 1.1, owner direction 2026-12-21):
+ * at rest the header is the small title; pulling the list down at its top expands it to
+ * the large title and, at the same time, reveals two icon-only liquid-glass shortcuts —
+ * Downloads and Bookmarks (Saved Messages) — in the space the pull creates. Scrolling up
+ *收回 both. Released past [LATCH_FRACTION] it stays open so the buttons can be tapped,
+ * released before that it springs shut.
  *
- * It is a [NestedScrollConnection] placed outside the top bar's scroll behavior: it only
- * consumes a pull while [canReveal] (the list is at its top and the title fully expanded), so
- * the header's own expand/collapse and the list's scrolling are untouched otherwise. The
- * remaining pull after the list reaches its top arrives in [onPostScroll] and feeds the reveal
- * in the same gesture.
+ * Damping: the stage 1 version let Material's enterAlways behavior expand the title from
+ * the pull left over after the list's overscroll, which felt damped. This connection sits
+ * outermost and consumes the pull in onPreScroll — before the list or its overscroll
+ * effect sees it — driving the title's heightOffset and the reveal row from the same
+ * 1:1 finger movement ([onFraction]).
  */
 @Stable
 internal class PullRevealState(
     private val scope: CoroutineScope,
-    private val maxPx: Float,
+    private val titleRangePx: () -> Float,
+    private val revealPxMax: Float,
     private val canReveal: () -> Boolean,
+    private val onFraction: (Float) -> Unit,
 ) {
-    /** How far the reveal is open, in pixels, 0..[maxPx]. Read in layout/draw. */
+    /** How far the pull has opened, in pixels, 0..[maxPx]. Read in layout/draw. */
     var revealPx by mutableFloatStateOf(0f)
         private set
+
+    private val maxPx: Float get() = titleRangePx() + revealPxMax
 
     val fraction: Float get() = if (maxPx > 0f) (revealPx / maxPx).coerceIn(0f, 1f) else 0f
 
@@ -82,29 +86,16 @@ internal class PullRevealState(
                 if (source != NestedScrollSource.UserInput) return Offset.Zero
                 val dy = available.y
                 return when {
-                    // Pulling down at the top with the title expanded: open the reveal.
-                    dy > 0f && revealPx < maxPx && canReveal() -> consume(dy)
-                    // Scrolling up: close the reveal first, following the finger.
+                    // Pulling down at the list's top: expand title + reveal, 1:1.
+                    dy > 0f && revealPx < maxPx && (canReveal() || revealPx > 0f) -> consume(dy)
+                    // Scrolling up while open: close both first, following the finger.
                     dy < 0f && revealPx > 0f -> consume(dy)
                     else -> Offset.Zero
                 }
             }
 
-            override fun onPostScroll(
-                consumed: Offset,
-                available: Offset,
-                source: NestedScrollSource,
-            ): Offset {
-                if (source != NestedScrollSource.UserInput) return Offset.Zero
-                val dy = available.y
-                // The list reached its top mid-pull: the leftover pull opens the reveal.
-                return if (dy > 0f && revealPx < maxPx && canReveal()) consume(dy) else Offset.Zero
-            }
-
             override suspend fun onPreFling(available: Velocity): Velocity {
                 settle()
-                // A half-open reveal takes the fling so the list does not jump while it settles;
-                // fully open or shut, the fling belongs to the list and the header.
                 return if (revealPx > 0f && revealPx < maxPx) available else Velocity.Zero
             }
 
@@ -117,12 +108,13 @@ internal class PullRevealState(
             }
         }
 
-    /** Moves the reveal by [dy] (clamped), returning what was consumed. */
+    /** Moves the pull by [dy] (clamped), syncing the title, returning what was consumed. */
     private fun consume(dy: Float): Offset {
         settleJob?.cancel()
         val target = (revealPx + dy).coerceIn(0f, maxPx)
         val used = target - revealPx
         revealPx = target
+        onFraction(fraction)
         return Offset(0f, used)
     }
 
@@ -137,7 +129,10 @@ internal class PullRevealState(
                     initialValue = revealPx,
                     targetValue = target,
                     animationSpec = spring(dampingRatio = 0.85f, stiffness = 420f),
-                ) { value, _ -> revealPx = value.coerceIn(0f, maxPx) }
+                ) { value, _ ->
+                    revealPx = value.coerceIn(0f, maxPx)
+                    onFraction(fraction)
+                }
             }
     }
 
@@ -145,6 +140,7 @@ internal class PullRevealState(
     fun close() {
         settleJob?.cancel()
         revealPx = 0f
+        onFraction(0f)
     }
 
     private companion object {
@@ -153,25 +149,40 @@ internal class PullRevealState(
 }
 
 /** The reveal row's full height: the buttons plus their bottom room. */
-internal val PullRevealHeight = 64.dp
+internal val PullRevealHeight = 52.dp
 
 /**
- * [PullRevealState] for this composition: [canReveal] is read by the connection at scroll time,
- * so it always sees the current list and header state.
+ * [PullRevealState] for this composition: [titleRangePx] is the header's collapse range
+ * (read at scroll time, once the bar has measured), [canReveal] whether the list is at
+ * its top, and [onFraction] syncs the header's heightOffset to the pull.
  */
 @Composable
-internal fun rememberPullRevealState(canReveal: () -> Boolean): PullRevealState {
+internal fun rememberPullRevealState(
+    titleRangePx: () -> Float,
+    canReveal: () -> Boolean,
+    onFraction: (Float) -> Unit,
+): PullRevealState {
     val scope = rememberCoroutineScope()
-    val maxPx = with(LocalDensity.current) { PullRevealHeight.toPx() }
-    val currentCanReveal = remember { arrayOf(canReveal) }
-    currentCanReveal[0] = canReveal
-    return remember(scope, maxPx) { PullRevealState(scope, maxPx) { currentCanReveal[0]() } }
+    val revealPxMax = with(LocalDensity.current) { PullRevealHeight.toPx() }
+    val currentTitleRange = rememberUpdatedState(titleRangePx)
+    val currentCanReveal = rememberUpdatedState(canReveal)
+    val currentOnFraction = rememberUpdatedState(onFraction)
+    return remember(scope, revealPxMax) {
+        PullRevealState(
+            scope = scope,
+            titleRangePx = { currentTitleRange.value() },
+            revealPxMax = revealPxMax,
+            canReveal = { currentCanReveal.value() },
+            onFraction = { currentOnFraction.value(it) },
+        )
+    }
 }
 
 /**
- * The reveal row itself: Downloads and Bookmarks as liquid-glass buttons, its height and alpha
- * following [state]'s fraction. While mostly shut it is out of the semantics tree and its
- * buttons do not take touches, so it never intercepts the list below the header.
+ * The reveal row itself: Downloads and Bookmarks as icon-only liquid-glass circles the
+ * same size as the header's search/pencil buttons (40 dp), named for screen readers.
+ * Its height and alpha follow [state]'s fraction; while mostly shut it is out of the
+ * semantics tree and its buttons do not take touches.
  */
 @Composable
 internal fun PullRevealRow(
@@ -182,6 +193,7 @@ internal fun PullRevealRow(
     val fraction = state.fraction
     if (fraction <= 0f) return
     val spacing = MaterialTheme.spacing
+    val tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.35f)
     Box(
         Modifier
             .fillMaxWidth()
@@ -200,47 +212,37 @@ internal fun PullRevealRow(
                     .padding(bottom = spacing.small),
             horizontalArrangement = Arrangement.spacedBy(spacing.small),
         ) {
-            GlassButton(
+            val downloadsLabel = stringResource(R.string.chat_list_pull_downloads)
+            GlassIconButton(
                 onClick = {
                     state.close()
                     onOpenDownloads()
                 },
-                modifier = Modifier.weight(1f),
-                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.30f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                size = 40.dp,
+                tint = tint,
+                modifier = Modifier.semantics { contentDescription = downloadsLabel },
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_download),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
-                Text(
-                    text = stringResource(R.string.chat_list_pull_downloads),
-                    modifier = Modifier.padding(start = spacing.small),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                )
             }
-            GlassButton(
+            val bookmarksLabel = stringResource(R.string.chat_list_pull_bookmarks)
+            GlassIconButton(
                 onClick = {
                     state.close()
                     onOpenBookmarks?.invoke()
                 },
                 enabled = onOpenBookmarks != null,
-                modifier = Modifier.weight(1f),
-                tint = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.30f),
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                size = 40.dp,
+                tint = tint,
+                modifier = Modifier.semantics { contentDescription = bookmarksLabel },
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_bookmark_filled),
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
-                )
-                Text(
-                    text = stringResource(R.string.chat_list_pull_bookmarks),
-                    modifier = Modifier.padding(start = spacing.small),
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
                 )
             }
         }

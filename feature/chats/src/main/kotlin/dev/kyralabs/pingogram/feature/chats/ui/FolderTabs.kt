@@ -119,7 +119,10 @@ internal fun FolderTabs(
         modifier =
             modifier
                 .clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.06f)),
+                // Stage 1.1: alpha 0.06 was invisible on the white sheet and rows
+                // scrolling under the floating bar overlapped its labels; 0.5 keeps
+                // the glass (refraction + edge) while muting what passes beneath.
+                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.5f), refractionScale = 0.55f),
     ) {
         Row(
             modifier =
@@ -246,7 +249,8 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+                                refractionScale = 0.6f,
                             )
                     } else {
                         Modifier

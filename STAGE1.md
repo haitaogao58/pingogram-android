@@ -46,3 +46,24 @@ miuix 捕获会排除玻璃表面本身。玻璃参数仍守第一定律：薄�
 - APK：`~/workspace/your_files/LiquidGlassTG-stage1-debug.apk`（arm64，88,844,539 字节，
   包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，targetSdk 36，
   SHA256 a7381e83…0a67）。覆盖安装 stage0.2，演示模式入口不变。
+
+## stage1.1 真机截图修复（2026-12-21）
+
+念海 stage1 截图反馈逐条修：
+
+1. **底栏只剩 Chats 胶囊、其余页签消失** → 根因：选中指示器 `Box(Modifier.fillMaxSize())`
+   让第一个页签按整条底栏宽度测量，把通讯录/代理/设置挤出。改 `matchParentSize()`，
+   四页签恢复可见可点。底栏玻璃参数按念海要求不动（彩虹折射他认可）。
+2. **下拉阻尼感 + 标题形态** → 按念海修正：静止小标题 Chats，下滑变大标题的同时显示
+   下载/收藏夹按钮，上滑收回。根因阻尼：Material enterAlways 靠列表 overscroll 剩余量
+   展开标题。改 pinned 行为 + 最外层 NestedScrollConnection 在 onPreScroll 1:1 消费下拉，
+   同步驱动标题 heightOffset 与展开区，绕开 overscroll。拉过 55% 吸附展开。
+3. **下载/收藏夹按钮** → 纯图标 40dp 玻璃圆钮，与顶右搜索/铅笔同尺寸，无文字
+   （无障碍名保留「下载列表」「收藏夹」），大标题下方左排。
+4. **文件夹条裸文字 + 滚动叠字** → 玻璃高光原为纯白描边，浅色背景不可见：玻璃描边
+   加 outlineVariant 细边（全 app 玻璃受益）；文件夹胶囊 tint alpha 0.06→0.5、
+   选中指示器 0.32→0.5，滚动时行从其下过被压暗不再叠字。
+5. **顶右裸图标、头像大一圈** → 搜索/铅笔玻璃钮 tint 加深至可见；头像被 48dp 最小
+   触摸目标撑大，取消后与另两钮同为 40dp 圆形玻璃环。
+
+本地 `:feature:chats:compileDebugKotlin` 离线通过；app 层由 CI 验证。

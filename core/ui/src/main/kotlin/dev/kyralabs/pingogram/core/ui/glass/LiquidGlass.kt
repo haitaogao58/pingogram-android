@@ -176,12 +176,28 @@ private fun DrawScope.drawGlassSurface(tint: Color, press: Float) {
     )
 }
 
-private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
+private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color) {
     val h = GlassSettings.params.highlight
     val cornerRadiusPx = (shape as? CornerBasedShape)
         ?.topStart?.toPx(size, this)
         ?.coerceAtMost(size.minDimension / 2f)
         ?: size.minDimension / 2f
+    // Stage 1.1: a white highlight alone is invisible on the light theme's near-white
+    // surfaces (owner screenshot: folder capsule / header circles looked like bare
+    // icons). A thin outlineVariant edge under the highlight keeps the glass
+    // silhouette readable on light backgrounds without deepening the surface.
+    val edgeInset = 0.5.dp.toPx()
+    drawRoundRect(
+        color = edge.copy(alpha = 0.85f),
+        topLeft = Offset(edgeInset, edgeInset),
+        size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
+        cornerRadius = CornerRadius(
+            (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
+            (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
+        ),
+        style = Stroke(width = 1.dp.toPx()),
+    )
+    val inset = 1.5.dp.toPx()
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
@@ -192,8 +208,13 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-        style = Stroke(width = 1.5.dp.toPx()),
+        topLeft = Offset(inset, inset),
+        size = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset),
+        cornerRadius = CornerRadius(
+            (cornerRadiusPx - inset).coerceAtLeast(0f),
+            (cornerRadiusPx - inset).coerceAtLeast(0f),
+        ),
+        style = Stroke(width = 1.2.dp.toPx()),
     )
 }
 
@@ -210,9 +231,13 @@ fun Modifier.liquidGlass(
     pressScaleX: Float = 1f,
     pressScaleY: Float = 1f,
     sampleBackdrop: Boolean = true,
+    // Stage 1.1: large thin surfaces (navigation pill, folder bar) refract gentler
+    // than buttons; at full strength their edges smeared into rainbow stripes.
+    refractionScale: Float = 1f,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     val gp = GlassSettings.params
+    val edge = MaterialTheme.colorScheme.outlineVariant
     val resolvedTint =
         if (tint == Color.Unspecified) MaterialTheme.colorScheme.surface.copy(alpha = 0.05f) else tint
     if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
@@ -230,9 +255,10 @@ fun Modifier.liquidGlass(
                 }
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
-                    refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx(),
+                    refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() * refractionScale,
                     depthEffect = press > 0.01f,
-                    chromaticAberration = gp.chromaticAberration + 0.5f * press,
+                    chromaticAberration =
+                        (gp.chromaticAberration + 0.5f * press) * (0.35f + 0.65f * refractionScale),
                 )
             },
             layerBlock = {
@@ -244,7 +270,7 @@ fun Modifier.liquidGlass(
                 drawGlassSurface(resolvedTint, pressProgress().coerceIn(0f, 1f))
             },
             onDrawFront = {
-                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f))
+                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge)
             },
         )
     } else {
@@ -277,7 +303,7 @@ fun Modifier.liquidGlass(
                 )
                 drawGlassSurface(resolvedTint, press)
                 }
-                drawGlassHighlight(shape, press)
+                drawGlassHighlight(shape, press, edge)
             }
     }
 }
@@ -297,6 +323,7 @@ fun GlassButton(
     shape: Shape = RoundedCornerShape(50),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
     sampleBackdrop: Boolean = true,
+    refractionScale: Float = 0.8f,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -320,6 +347,7 @@ fun GlassButton(
                     pressScaleX = 1.045f,
                     pressScaleY = 0.965f,
                     sampleBackdrop = sampleBackdrop,
+                    refractionScale = refractionScale,
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -355,6 +383,7 @@ fun GlassIconButton(
     contentColor: Color = Color.Unspecified,
     shape: Shape = CircleShape,
     sampleBackdrop: Boolean = true,
+    refractionScale: Float = 0.7f,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -379,6 +408,7 @@ fun GlassIconButton(
                     pressScaleX = 1.12f,
                     pressScaleY = 1.12f,
                     sampleBackdrop = sampleBackdrop,
+                    refractionScale = refractionScale,
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(

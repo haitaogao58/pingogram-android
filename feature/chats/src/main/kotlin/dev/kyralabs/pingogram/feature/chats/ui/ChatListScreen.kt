@@ -166,37 +166,32 @@ internal fun ChatListScreen(
     val selection = state.selection
     HideNavigationBar(hidden = selection != null)
     val backProgress = rememberSelectionBack(enabled = selection != null) { onEvent(ChatListEvent.ClearSelection) }
-    // The Chats tab's header collapses as the list scrolls up and expands again following the
-    // finger on the way down (stage 1): exitUntilCollapsed left the large title half-collapsed
-    // at the top, only reachable by a hard overscroll pull with a damped feel, because it
-    // expands only from the pull left over after the list reaches its top. enterAlways expands
-    // first, 1:1 with the finger, so at rest at the top the large title is fully shown and
-    // scrolling up still collapses it to the small title. The archive's bar stays pinned.
-    val scrollBehavior =
-        when (state.kind) {
-            ChatListKind.Chats -> TopAppBarDefaults.enterAlwaysScrollBehavior()
-            ChatListKind.Archive -> TopAppBarDefaults.pinnedScrollBehavior()
-        }
-    // The pull-down reveal (Downloads / Bookmarks) under the header: it may open only while
-    // the shown folder's list is at its top and the large title is fully expanded, so a pull
-    // first expands the title, then opens the reveal, both following the finger.
+    // Stage 1.1 (owner direction): at rest the header is the small title. Pulling down
+    // at the list's top expands it to the large title and reveals the Downloads /
+    // Bookmarks shortcuts at the same time, 1:1 with the finger; scrolling up closes
+    // both. Material's own behaviors expand from the pull left over after overscroll
+    // (the damped feel the owner reported), so the bar is pinned and PullRevealState's
+    // outermost connection drives heightOffset itself in onPreScroll.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val pullReveal =
-        rememberPullRevealState {
-            val list = listStates.ofFolder(state.selectedFolderId)
-            state.kind == ChatListKind.Chats &&
-                scrollBehavior.state.collapsedFraction == 0f &&
-                (list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0))
-        }
-    // At rest at the top the large title is fully expanded, whatever state the header was left
-    // in (returning to the tab, switching folders): no pull needed to see it.
+        rememberPullRevealState(
+            titleRangePx = { -scrollBehavior.state.heightOffsetLimit },
+            canReveal = {
+                val list = listStates.ofFolder(state.selectedFolderId)
+                state.kind == ChatListKind.Chats &&
+                    (list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0))
+            },
+            onFraction = { fraction ->
+                val limit = scrollBehavior.state.heightOffsetLimit
+                scrollBehavior.state.heightOffset = limit * (1f - fraction)
+            },
+        )
+    // Start collapsed (small title) once the bar has measured its range, and return to
+    // the small title on a folder switch.
     LaunchedEffect(state.selectedFolderId, state.kind) {
         pullReveal.close()
-        if (state.kind != ChatListKind.Chats) return@LaunchedEffect
-        snapshotFlow {
-            val list = listStates.ofFolder(state.selectedFolderId)
-            list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0)
-        }.collect { atTop ->
-            if (atTop && pullReveal.revealPx == 0f) scrollBehavior.state.heightOffset = 0f
+        snapshotFlow { scrollBehavior.state.heightOffsetLimit }.collect { limit ->
+            if (pullReveal.revealPx == 0f) scrollBehavior.state.heightOffset = limit
         }
     }
     val folderSwitch = remember { FolderSwitch() }

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -322,9 +321,12 @@ private fun NavigationTab(
         // The selected indicator as real liquid glass (stage 1): it refracts the content behind
         // the bar with a highlight edge, translucent so text bends through it. Its width and
         // alpha follow the springs in the draw phase, scaling from the tab's center.
+        // matchParentSize, never fillMaxSize: fillMaxSize made the first tab measure
+        // as wide as the whole bar, squeezing the other tabs out of existence
+        // (stage 1.1 screenshot: only the selected Chats capsule remained).
         Box(
             Modifier
-                .fillMaxSize()
+                .matchParentSize()
                 .padding(vertical = spacing.small)
                 .graphicsLayer {
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
