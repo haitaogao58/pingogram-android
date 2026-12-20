@@ -268,7 +268,11 @@ private fun AuthStepContent(
     canUsePasskeys: Boolean,
 ) {
     when (step) {
-        AuthStepUiState.Loading, AuthStepUiState.Done -> {
+        AuthStepUiState.Loading -> {
+            AuthProgressScreen(isLoggingOut = false, onOpenDemo = { onEvent(AuthEvent.OpenDemo) })
+        }
+
+        AuthStepUiState.Done -> {
             AuthProgressScreen(isLoggingOut = false)
         }
 
