@@ -34,3 +34,15 @@ miuix 捕获会排除玻璃表面本身。玻璃参数仍守第一定律：薄�
 `downscaleFactor = 1f` 全分辨率采样。
 
 验证与交付见下方构建记录。
+
+## 构建记录（2026-12-21）
+
+- 本地离线编译：`:feature:chats:compileDebugKotlin`、`:feature:contacts:compileDebugKotlin`、
+  `:feature:settings:compileDebugKotlin` 均通过（settings 需排除已知 javac Worker Daemon
+  TCP 拦截的 `:core:notifications:compileDebugJavaWithJavac`）；app 层语义编译由 CI 验证。
+- 提交 `1d1586c0`（29 个文件）推 fork https://github.com/haitaogao58/pingogram-android 。
+- CI run 50665157921：debug apk / quick checks / apk size 成功；check 分片仍红
+  （已知玻璃层 ktlint/detekt 风格与截图金图问题，不影响 APK，阶段 2 前清理）。
+- APK：`~/workspace/your_files/LiquidGlassTG-stage1-debug.apk`（arm64，88,844,539 字节，
+  包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，targetSdk 36，
+  SHA256 a7381e83…0a67）。覆盖安装 stage0.2，演示模式入口不变。
