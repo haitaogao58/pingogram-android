@@ -114,4 +114,6 @@ GPL 署名保留说明写入 `docs/LIQUID_GLASS_FORK.md`。
   上游代码（2.4 时代）在 -Werror 模块被警告拦截（如 core/demo runCatching）；另
   build-logic ktlint 多行表达式格式一处。已在 KotlinWarningsConventionPlugin 加
   `-Xreturn-value-checker=disable`（待逐模块修复后移除）并修 ktlint 格式。
-- CI 结果：待填（第三轮）。
+- CI 第三轮（run 50646750447）失败：Hilt 2.60.1 的 kotlin-metadata 只支持到 2.4，
+  app hiltJavaCompile 读不了 Kotlin 2.5 元数据。已升 Hilt 2.61。
+- CI 结果：待填（第四轮）。

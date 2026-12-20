@@ -65,7 +65,7 @@ googleServices = "4.5.0"
 gradleVersionsPlugin = "0.67.0"
 # Gradle Play Publisher: the optional upload of release.yml's Play bundle (docs/PLAY_STORE.md §7).
 gradlePlayPublisher = "4.1.2"
-hilt = "2.60.1"
+hilt = "2.61"
 # javax.inject annotations (@Qualifier for core:common's @Dispatcher); the API's only release
 javaxInject = "1"
 junit = "6.1.3"
