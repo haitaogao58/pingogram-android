@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.TextAutoSize
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCard as Card
 import androidx.compose.material3.CardDefaults
@@ -35,6 +34,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import dev.kyralabs.pingogram.core.ui.component.PullRevealState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -128,6 +129,7 @@ internal fun ContactActionGroup(
     modifier: Modifier = Modifier,
 ) {
     val description = stringResource(R.string.contacts_actions)
+    val interactive by remember(pullReveal) { derivedStateOf { pullReveal.fraction >= 0.9f } }
     Row(
         modifier =
             modifier
@@ -140,7 +142,7 @@ internal fun ContactActionGroup(
                 // spacing.medium between the header's blocks (docs/DESIGN_SYSTEM.md §7): the buttons' 40 dp
                 // containers sit spacing.extraSmall inside their 48 dp targets.
                 .padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small)
-                .semantics { paneTitle = description },
+                .then(if (!interactive) Modifier.clearAndSetSemantics {} else Modifier.semantics { paneTitle = description }),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         val actions =
@@ -150,7 +152,7 @@ internal fun ContactActionGroup(
                 Triple(UiR.drawable.ic_qr_code_scanner, R.string.contacts_action_scan, onScanQrCode),
             )
         actions.forEachIndexed { index, (icon, label, onClick) ->
-            GroupButton(icon, label, onClick, Modifier.weight(1f))
+            GroupButton(icon, label, onClick, Modifier.weight(1f), enabled = interactive)
         }
     }
 }
@@ -162,6 +164,7 @@ private fun GroupButton(
     @StringRes label: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     // From 150% font the labels need the icons' room.
     val showsIcon = LocalDensity.current.fontScale < LARGE_FONT_SCALE
@@ -172,15 +175,12 @@ private fun GroupButton(
     // and tighter content so "我的二维码" fits its third at large font scales
     // instead of truncating to "我的二…": smaller icon/gap/padding, label
     // auto-shrinks before it would ellipsize.
-    // In the header's pull-reveal row, in page flow over the aurora:
-    // translucent glass, no lens (three of them, revealed by a pull).
     GlassButton(
         onClick = onClick,
+        enabled = enabled,
         modifier = modifier,
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 6.dp),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         if (showsIcon) {
             Icon(
@@ -207,23 +207,21 @@ private fun GroupButton(
 }
 
 /**
- * Stage 3: reveals as the pull opens (fraction 0..1), height/alpha follow.
- * Stage 3.3 pull perf: the fraction is read in the layout and layer phases
- * only — before, it was a composition parameter and every pull frame
- * recomposed the whole top bar and these three glass buttons. [onFullHeight]
- * reports the unrevealed height from layout so the body can offset by it.
+ * Stage 4.0: reveals as the pull opens, alpha only, read in the layer phase.
+ * The group takes no layout room (height 0, drawn overflowing below the
+ * collapsed header where its caller translates it); [onFullHeight] reports
+ * its measured height so the body can translate by it. Always composed, so
+ * the first pull frame composes no glass buttons mid-gesture.
  */
 private fun Modifier.revealingWith(
     pullReveal: PullRevealState,
     onFullHeight: (Int) -> Unit,
 ): Modifier =
-    clipToBounds()
-        .layout { measurable, constraints ->
-            val placeable = measurable.measure(constraints)
-            onFullHeight(placeable.height)
-            val height = (placeable.height * pullReveal.fraction).toInt()
-            layout(placeable.width, height) { placeable.place(0, 0) }
-        }.graphicsLayer { alpha = pullReveal.fraction }
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        onFullHeight(placeable.height)
+        layout(placeable.width, 0) { placeable.place(0, 0) }
+    }.graphicsLayer { alpha = pullReveal.fraction }
 
 /**
  * "Online now": the contacts TDLib reports online, in the list's order, under a heading with their count; each their

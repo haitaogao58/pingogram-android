@@ -60,6 +60,7 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.media.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * Picking stories for one of the user's albums (owner decision 2026-11-20, `docs/DESIGN_SYSTEM.md` §6 "Story
@@ -78,7 +79,9 @@ internal fun StoryAlbumPickerScreen(
 ) {
     val content = state as? StoryAlbumPickerUiState.Content
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,

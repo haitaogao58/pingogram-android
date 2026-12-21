@@ -141,10 +141,6 @@ internal fun HeaderAccountButton(
                             .liquidGlass(
                                 shape = CircleShape,
                                 tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                                // Header ring over the recorded list:
-                                // real refraction, compact sampling.
-                                sampleBackdrop = true,
-                                compactSample = true,
                             ).padding(7.dp),
                     ) {
                         Avatar(

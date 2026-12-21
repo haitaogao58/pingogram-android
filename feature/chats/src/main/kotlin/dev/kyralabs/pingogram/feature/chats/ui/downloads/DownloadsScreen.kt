@@ -74,6 +74,7 @@ import dev.kyralabs.pingogram.feature.chats.ui.preview.DownloadsPreviewStates
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The Downloads page (`REQUIREMENTS.md` "Downloads", `docs/DESIGN_SYSTEM.md` §6 "Downloads"): a small [TopAppBar]
@@ -97,7 +98,9 @@ internal fun DownloadsScreen(
     val selection = state.selection
     val backProgress = rememberSelectionBack(enabled = selection != null) { onEvent(DownloadsEvent.CloseSelection) }
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,

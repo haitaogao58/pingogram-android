@@ -125,12 +125,9 @@ internal fun ContactSyncCard(
 ) {
     val spacing = MaterialTheme.spacing
     // Stage 1: a liquid-glass card (was solid surfaceContainerHigh).
-    // In-page card over the static aurora: translucent glass, no lens.
     GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         shape = MaterialTheme.shapes.extraLarge,
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Column {
         // Its content on the window margin, the card sitting spacing.small in (docs/DESIGN_SYSTEM.md §7).
@@ -162,8 +159,6 @@ internal fun ContactSyncCard(
             GlassButton(
                 onClick = onSecondary,
                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(stringResource(secondary), style = MaterialTheme.typography.labelLarge)
             }
@@ -172,8 +167,6 @@ internal fun ContactSyncCard(
                 tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), // stage2.6: not solid blue
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(stringResource(primary), style = MaterialTheme.typography.labelLargeEmphasized)
             }
@@ -217,8 +210,6 @@ internal fun ContactSyncStatusRow(
                 onClick = onSyncNow,
                 enabled = enabled && !sync.isSyncing,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(stringResource(R.string.contacts_sync_now), maxLines = 1)
             }
@@ -268,8 +259,6 @@ internal fun InviteRow(
                 onClick = onInvite,
                 modifier = Modifier.semantics { contentDescription = inviteLabel },
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 // The button's description names the contact; its text would only repeat "Invite".
                 Text(stringResource(R.string.contacts_invite_action), Modifier.clearAndSetSemantics {})

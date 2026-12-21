@@ -7,13 +7,10 @@
     <string name="nav_contacts">Contacts</string>
     <string name="nav_proxy">Proxy</string>
     <string name="nav_settings">Settings</string>
-    <string name="proxy_title">Proxy</string>
-    <string name="proxy_placeholder_title">Built-in sing-box proxy coming later</string>
-    <string name="proxy_placeholder_body">A built-in sing-box will live here one day: import a subscription, pick a node, test speeds, and route only this app\'s traffic without taking over the system VPN. It is not built yet.</string>
-    <string name="proxy_placeholder_note">sing-box is not available yet — use the Telegram proxy below.</string>
-    <string name="proxy_telegram_title">Telegram proxy (available now)</string>
-    <string name="proxy_telegram_body">SOCKS5, HTTP and MTProto proxies for Telegram itself already work: add one, test its speed, and let the app switch automatically.</string>
-    <string name="proxy_telegram_open">Open proxy settings</string>
+    <string name="proxy_title">代理 · Proxy</string>
+    <string name="proxy_placeholder_title">sing-box 代理即将到来</string>
+    <string name="proxy_placeholder_body">这里以后放内置 sing-box：导入机场订阅、选节点、测速，只让本应用的流量走代理，不抢系统 VPN。现在只是入口占位，还没有任何功能。</string>
+    <string name="proxy_placeholder_note">Placeholder only — no proxy function yet.</string>
     <!-- The search button next to the navigation bar and at the top of the rail -->
     <!-- The Settings tab's long press (docs/adr/0031-multiple-accounts.md): the device's accounts. -->
     <string name="account_menu_switch">Switch to %1$s</string>

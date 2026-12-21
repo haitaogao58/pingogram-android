@@ -51,12 +51,12 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
-// The conversation's top bar title (`docs/DESIGN_SYSTEM.md` §13.5): one horizontal glass bar —
-// the avatar beside the name over the member/online status line (stage 3.3).
+// The conversation's top bar title (`docs/DESIGN_SYSTEM.md` §13.5): the avatar beside the name, or a centred block
+// with a group's cluster of the people who wrote last; the online members in the status.
 
 /**
- * The title: the chat's avatar at the start beside the name and status, in one horizontal glass bar in both
- * header styles ([compact] only changes the actions beside it). The
+ * The title: in the [compact] header the chat's avatar at the start beside the name and status; else a centred block
+ * of the chat's avatar, or in a group up to five people who wrote last overlapping ([MemberCluster]), over them. The
  * name in `titleMediumEmphasized` (after a secret chat's lock, ending in an ellipsis where it is long), the status line
  * in `bodySmall` (a group's online members after its count, in `pingogramColors.online`). One heading and button for
  * screen readers: it opens
@@ -111,7 +111,7 @@ internal fun ChatTitle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val transformKey = avatarTransformKey(userId.takeIf { onOpenProfile != null }, openInfo, header)
-        TitleAvatar(header, title, transformKey)
+        TitleAvatar(header, title, cluster = false, transformKey)
         Box(Modifier.weight(1f)) {
             TitleLines(header, title, connecting, Alignment.Start)
         }

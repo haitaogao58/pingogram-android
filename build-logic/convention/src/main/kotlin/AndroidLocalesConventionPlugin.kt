@@ -11,7 +11,7 @@ import org.gradle.kotlin.dsl.register
 
 /**
  * `:app` only: the languages Pingogram ships, from the translations themselves (`docs/TRANSLATING.md`). English and
- * every language at least [Translations.SHIP_THRESHOLD] translated across all modules' `strings*.xml`:
+ * every language at least [Translations.SHIP_THRESHOLD] translated across all modules' `strings.xml`:
  *
  * - `generate<Variant>LocaleConfig` writes them as the generated resource `xml/locales_config.xml`, which the manifest
  *   names (`android:localeConfig`, Android 13+'s app languages) and Settings → Language reads on every version;
@@ -28,7 +28,7 @@ class AndroidLocalesConventionPlugin : Plugin<Project> {
             val stringFiles =
                 files(
                     rootProject.layout.projectDirectory.asFileTree.matching {
-                        include("**/src/*/res/values*/strings*.xml")
+                        include("**/src/*/res/values*/strings.xml")
                         exclude("**/build/**", "build-logic/**", "**/src/test/**", "**/src/androidTest/**")
                     },
                 )

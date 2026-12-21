@@ -37,7 +37,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.component.ItemMotion
 import dev.kyralabs.pingogram.core.ui.component.PingogramBottomSheet
 import dev.kyralabs.pingogram.core.ui.component.animateItem
@@ -161,7 +160,6 @@ private fun LazyListScope.section(
                     GlassButton(
                         onClick = { onEvent(PollEvent.LoadMoreVoters(index)) },
                         sampleBackdrop = false,
-                        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                     ) {
                         Text(stringResource(R.string.poll_voters_more))
                     }
@@ -252,7 +250,7 @@ private fun SectionFailed(
             color = MaterialTheme.colorScheme.error,
             style = MaterialTheme.typography.bodyMedium,
         )
-        GlassButton(onClick = onRetry, sampleBackdrop = false, edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,) {
+        GlassButton(onClick = onRetry, sampleBackdrop = false) {
             Text(stringResource(R.string.poll_voters_retry))
         }
     }

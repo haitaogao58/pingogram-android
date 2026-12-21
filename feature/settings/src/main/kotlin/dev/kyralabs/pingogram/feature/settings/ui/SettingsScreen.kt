@@ -1,8 +1,6 @@
 package dev.kyralabs.pingogram.feature.settings.ui
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedContentTransitionScope
-import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.Transition
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -44,7 +42,6 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramVariantPreviews
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.theme.stateCrossfade
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
 import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.home.AccountSwitcher
@@ -58,6 +55,10 @@ import dev.kyralabs.pingogram.feature.settings.ui.home.SettingsSearchResults
 import dev.kyralabs.pingogram.feature.settings.ui.home.rememberSettingsSearch
 import dev.kyralabs.pingogram.feature.settings.ui.preview.SettingsPreviewData
 import kotlinx.coroutines.launch
+import dev.kyralabs.pingogram.core.ui.component.morphHeaderRange
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
+import androidx.compose.animation.togetherWith
 
 /**
  * The Settings tab: hoists [SettingsViewModel] and shows its errors in snackbars. A row calls [onOpenPage] with the
@@ -136,9 +137,9 @@ internal fun SettingsScreen(
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val search = rememberSettingsSearch()
-    // Closing search (back, or the bar's back) follows the predictive back gesture: home cross-fades back in with its
-    // progress (docs/DESIGN_SYSTEM.md §5.1, Q-08).
-    // One transition for both: the top bar and the body move together.
+    // Closing search (back, or the bar's back) is an instant opaque swap
+    // (stage 4.0: no crossfade of two translucent pages); the seekable
+    // steps still route the predictive back gesture to it.
     val searching =
         rememberSeekableSteps(
             current = search.isOpen,
@@ -146,35 +147,39 @@ internal fun SettingsScreen(
             key = { it },
             onBack = search::close,
         ).transition
-    val motionScheme = MaterialTheme.motionScheme
-    val crossfade = remember(motionScheme) { stateCrossfade<Boolean>(motionScheme) }
     val onOpen = homeOpener(onOpenPage, onOpenSubPage)
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection).testTag(SETTINGS_HOME_TEST_TAG),
+        modifier = modifier.glassAuroraBackground().nestedScroll(scrollBehavior.nestedScrollConnection).testTag(SETTINGS_HOME_TEST_TAG),
         // The page's color, which the transparent top bar shares.
         containerColor = settingsPageColor(),
-        // The tabs' large header, as Chats and Contacts have it (owner decision 2026-11-07); pages keep the medium bar.
-        // The header and the search bar cross-fade on the effects springs, the height between them on the default
-        // spatial one (docs/DESIGN_SYSTEM.md §6 "In-chat search"), so the page below moves rather than jumps.
-        // Stage 3.2 perf: no whole-screen recording here (it re-recorded
-        // every settings row each scroll frame); the header glass samples
-        // the aurora background backdrop like other in-page glass.
-        topBar = { SettingsHomeTopBar(searching, crossfade, search, scrollBehavior) },
+        // The tabs' large header, morphing in the draw phase as the page
+        // scrolls (stage 4.0, as Chats/Contacts pull): layout height fixed,
+        // the body reserves the morph range at its top. Search swaps in
+        // the same frame. No whole-screen recording (stage 3.2 perf).
+        topBar = { SettingsHomeTopBar(searching, search, scrollBehavior) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         // The floating navigation bar covers the bottom of top-level screens.
         contentWindowInsets = screenContentWindowInsets(),
     ) { innerPadding ->
-      Box(Modifier.fillMaxSize().glassAuroraBackground()) {
+      Box(Modifier.fillMaxSize()) {
         // Without headings between them the groups sit closer, as in the account menus.
         SettingsContent(innerPadding, groupSpacing = MaterialTheme.spacing.medium) {
-            // Home and the results cross-fade as search opens and closes; typing changes the results in place.
+            // Home and the results swap in one opaque frame (stage 4.0).
             searching.AnimatedContent(
                 modifier = Modifier.fillMaxWidth(),
-                transitionSpec = crossfade,
+                transitionSpec = {
+                    androidx.compose.animation.EnterTransition.None togetherWith
+                        androidx.compose.animation.ExitTransition.None
+                },
                 contentAlignment = Alignment.TopCenter,
             ) { open ->
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        // Reserve the morphing header's expanded room at the
+                        // top of the scroll content; it scrolls away as the
+                        // title collapses into the dense row.
+                        .padding(top = if (open) 0.dp else morphHeaderRange(withSubtitle = false)),
                     verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.medium),
                 ) {
                     if (open) {
@@ -196,15 +201,20 @@ internal fun SettingsScreen(
     }
 }
 
-/** The tab's large header, or the search bar while [searching], cross-fading on [crossfade]. */
+/** The tab's large header, or the search bar while [searching], swapping in one frame. */
 @Composable
 private fun SettingsHomeTopBar(
     searching: Transition<Boolean>,
-    crossfade: AnimatedContentTransitionScope<Boolean>.() -> ContentTransform,
     search: SettingsSearch,
     scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    searching.AnimatedContent(transitionSpec = crossfade, contentAlignment = Alignment.TopCenter) { open ->
+    searching.AnimatedContent(
+        transitionSpec = {
+            androidx.compose.animation.EnterTransition.None togetherWith
+                androidx.compose.animation.ExitTransition.None
+        },
+        contentAlignment = Alignment.TopCenter,
+    ) { open ->
         if (open) {
             SettingsSearchBar(search.query, focus = search.focusOnShow, onClose = search::close)
         } else {
@@ -212,6 +222,8 @@ private fun SettingsHomeTopBar(
                 scrollBehavior = scrollBehavior,
                 title = { style -> TabHeaderTitle(stringResource(R.string.settings_title), style) },
                 actions = { SearchAction(onClick = search::open) },
+                morphTitle = true,
+                morphFraction = { 1f - scrollBehavior.state.collapsedFraction },
             )
         }
     }

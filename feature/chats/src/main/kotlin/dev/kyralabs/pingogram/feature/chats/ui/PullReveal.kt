@@ -59,13 +59,13 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
  * Damping: the stage 1 version let Material's enterAlways behavior expand the title from
  * the pull left over after the list's overscroll, which felt damped. This connection sits
  * outermost and consumes the pull in onPreScroll — before the list or its overscroll
- * effect sees it — driving the title's heightOffset and the reveal row from the same
- * 1:1 finger movement ([onFraction]).
+ * effect sees it — driving the title morph and the reveal row from the same
+ * 1:1 finger movement, read only in graphics layers (stage 4.0).
  */
 /**
  * The reveal row itself: Downloads and Bookmarks as icon-only liquid-glass circles the
  * same size as the header's search/pencil buttons (40 dp), named for screen readers.
- * Its height and alpha follow [state]'s fraction; while mostly shut it is out of the
+ * Its alpha and scale follow [state]'s fraction; while mostly shut it is out of the
  * semantics tree and its buttons do not take touches.
  */
 @Composable
@@ -75,14 +75,11 @@ internal fun PullRevealRow(
     onOpenBookmarks: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    // Stage 3.3 pull perf: the fraction is read only inside the graphics
-    // layer below. Composition sees two booleans — shown at all, and mostly
-    // open (tappable, in the semantics tree) — so a pull frame recomposes
-    // nothing here; before, every fraction change recomposed the row and
-    // both glass buttons. The row still leaves the composition at rest, so
-    // scrolling the list pays for no extra lens surfaces.
-    val shown by remember(state) { derivedStateOf { state.fraction > 0f } }
-    if (!shown) return
+    // Stage 4.0: always composed. Leaving the composition at rest meant the
+    // first pull frame composed both glass buttons (and their lens
+    // surfaces) mid-gesture; now only alpha/scale move, read in the layer.
+    // Composition sees one boolean — mostly open (tappable, in the
+    // semantics tree) — which flips once per pull, not per frame.
     val interactive by remember(state) { derivedStateOf { state.fraction >= 0.9f } }
     val spacing = MaterialTheme.spacing
     Box(
@@ -122,10 +119,6 @@ internal fun PullRevealRow(
                 disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = downloadsLabel },
-                // Pull-reveal shortcut floating over the list: real
-                // refraction at compact sampling.
-                sampleBackdrop = true,
-                compactSample = true,
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_download),
@@ -143,8 +136,6 @@ internal fun PullRevealRow(
                 disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = bookmarksLabel },
-                sampleBackdrop = true,
-                compactSample = true,
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_bookmark_filled),

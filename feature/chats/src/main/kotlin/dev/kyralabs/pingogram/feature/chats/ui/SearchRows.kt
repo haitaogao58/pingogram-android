@@ -41,7 +41,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.MatchHighlight
@@ -152,8 +151,7 @@ internal fun RemoveRecentButton(
     title: String,
     onRemove: () -> Unit,
 ) {
-    // Inside a list row: translucent glass, no lens per row.
-    ChatsGlassIconButton(onClick = onRemove, sampleBackdrop = false) {
+    ChatsGlassIconButton(onClick = onRemove) {
         Icon(
             painter = painterResource(UiR.drawable.ic_close),
             contentDescription = stringResource(R.string.search_remove_recent, title),
@@ -173,9 +171,6 @@ private fun OpenAppButton(
         modifier = Modifier.semantics { contentDescription = description },
         tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        // Inside a list row: translucent glass, no lens per row.
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(stringResource(R.string.search_open_app))
     }

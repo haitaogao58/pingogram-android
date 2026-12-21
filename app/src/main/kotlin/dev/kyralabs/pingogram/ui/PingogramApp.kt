@@ -43,6 +43,7 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
+import androidx.compose.runtime.collectAsState
 import dev.kyralabs.pingogram.MainActivityUiState
 import dev.kyralabs.pingogram.PageToOpen
 import dev.kyralabs.pingogram.account.AccountMenuSource
@@ -194,6 +195,10 @@ fun PingogramApp(
     val currentTab by remember(currentEntry) {
         derivedStateOf { currentEntry.value?.destination.topLevelDestination() }
     }
+    val visibleEntries = navController.visibleEntries.collectAsState()
+    val navTransitioning by remember(visibleEntries) {
+        derivedStateOf { visibleEntries.value.count { it.destination !is androidx.navigation.FloatingWindow } > 1 }
+    }
     // The tab the user is on: the current destination, or while screens pushed on top of a tab hide the floating bar,
     // that tab. A plain holder rather than state: the shell recomposes whenever the current tab changes.
     val lastTab = remember { LastTab() }
@@ -269,26 +274,26 @@ fun PingogramApp(
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                // Stage 2.4: aurora painted visibly inside the content
+                                // recording, so the bar refracts aurora + sheet + rows
+                                // (was: content only, white pill over empty areas).
+                                .glassAuroraBackground()
                                 // Stage 3.2 perf: recording the whole nav content
                                 // full-screen every frame only feeds the floating
-                                // bar; in a chat (bar hidden) it was pure cost and
-                                // made open/return transitions stutter. Record
-                                // only while the bar can be on screen.
-                                // Stage 3.9 round 2: the recording must come first
-                                // in the chain and the aurora inside it (same fix
-                                // as glassContentSource) — layerBackdrop records
-                                // what is drawn after it, so the old order left
-                                // the aurora out of the bar's sampled scene and
-                                // the pill refracted content over a missing
-                                // wallpaper in empty areas.
+                                // bar; in a chat (bar hidden) it was pure cost.
+                                // Stage 4.0: keep recording through a page
+                                // transition (more than one visible entry) so
+                                // the bar's sampling never freezes mid-slide
+                                // and the recording cost never toggles on the
+                                // transition's first frame; settled in a chat
+                                // it still stops.
                                 .then(
-                                    if (floatingBar && showNavigation && currentTab != null) {
+                                    if (floatingBar && showNavigation && (currentTab != null || navTransitioning)) {
                                         Modifier.glassBackdropSource(contentBackdrop)
                                     } else {
                                         Modifier
                                     }
-                                )
-                                .glassAuroraBackground(),
+                                ),
                         ) {
                             CompositionLocalProvider(
                                 // Stage 2.1: in-page glass (header buttons, folder bar, cards)

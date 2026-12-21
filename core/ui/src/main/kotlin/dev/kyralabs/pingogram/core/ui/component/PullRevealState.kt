@@ -32,7 +32,6 @@ class PullRevealState(
     private val titleRangePx: () -> Float,
     private val revealPxMax: Float,
     private val canReveal: () -> Boolean,
-    private val onFraction: (Float) -> Unit,
 ) {
     /** How far the pull has opened, in pixels, 0..[maxPx]. Read in layout/draw. */
     var revealPx by mutableFloatStateOf(0f)
@@ -81,7 +80,6 @@ class PullRevealState(
         val target = (revealPx + dy).coerceIn(0f, maxPx)
         val used = target - revealPx
         revealPx = target
-        onFraction(fraction)
         return Offset(0f, used)
     }
 
@@ -99,7 +97,6 @@ class PullRevealState(
                     animationSpec = if (target > 0f) GlassSprings.pop else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 246.74f),
                 ) { value, _ ->
                     revealPx = value.coerceIn(0f, maxPx)
-                    onFraction(fraction)
                 }
             }
     }
@@ -108,7 +105,6 @@ class PullRevealState(
     fun close() {
         settleJob?.cancel()
         revealPx = 0f
-        onFraction(0f)
     }
 
     private companion object {
@@ -125,66 +121,25 @@ class PullRevealState(
 val PullRevealHeight = 0.dp
 
 /**
- * [PullRevealState] for this composition: [titleRangePx] is the header's collapse range
- * (read at scroll time, once the bar has measured), [canReveal] whether the list is at
- * its top, and [onFraction] syncs the header's heightOffset to the pull.
+ * [PullRevealState] for this composition: [titleRangePx] is the header's morph range
+ * (read at scroll time, once the bar has measured) and [canReveal] whether the list
+ * is at its top.
  */
 @Composable
 fun rememberPullRevealState(
     titleRangePx: () -> Float,
     canReveal: () -> Boolean,
-    onFraction: (Float) -> Unit,
 ): PullRevealState {
     val scope = rememberCoroutineScope()
     val revealPxMax = with(LocalDensity.current) { PullRevealHeight.toPx() }
     val currentTitleRange = rememberUpdatedState(titleRangePx)
     val currentCanReveal = rememberUpdatedState(canReveal)
-    val currentOnFraction = rememberUpdatedState(onFraction)
     return remember(scope, revealPxMax) {
         PullRevealState(
             scope = scope,
             titleRangePx = { currentTitleRange.value() },
             revealPxMax = revealPxMax,
             canReveal = { currentCanReveal.value() },
-            onFraction = { currentOnFraction.value(it) },
-        )
-    }
-}
-
-
-/**
- * [innerPadding] with its top held at the collapsed header's height (stage
- * 3.3 pull perf): the Scaffold recomposes its content with a new top padding
- * on every pull frame as the header grows, and a body that takes that padding
- * recomposes and relayouts its whole list with it. Subtracting the reveal
- * distance gives the constant collapsed top (rounded to half a dp so float
- * jitter never changes it), so the returned padding is one remembered
- * instance through the whole pull and the body skips; the body instead
- * offsets its list by the same extra distance in the layout phase, which
- * moves placement only — no remeasure, no viewport resize, no backdrop
- * recording resize.
- */
-@Composable
-fun rememberCollapsedPadding(
-    innerPadding: androidx.compose.foundation.layout.PaddingValues,
-    extraPx: () -> Float,
-): androidx.compose.foundation.layout.PaddingValues {
-    val density = LocalDensity.current
-    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
-    val revealDp = with(density) { extraPx().toDp() }
-    val collapsedTop =
-        ((innerPadding.calculateTopPadding() - revealDp).value * 2f).let {
-            (kotlin.math.round(it) / 2f).dp
-        }
-    val start = innerPadding.calculateLeftPadding(layoutDirection)
-    val end = innerPadding.calculateRightPadding(layoutDirection)
-    val bottom = innerPadding.calculateBottomPadding()
-    return remember(collapsedTop, start, end, bottom) {
-        androidx.compose.foundation.layout.PaddingValues(
-            start = start,
-            top = collapsedTop,
-            end = end,
-            bottom = bottom,
         )
     }
 }

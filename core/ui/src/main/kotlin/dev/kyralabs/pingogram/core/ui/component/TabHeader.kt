@@ -72,13 +72,17 @@ fun TabHeader(
     actions: @Composable RowScope.() -> Unit = {},
     subtitleExtraHeight: Dp = 0.dp,
     // Stage 1.2 (owner direction): one title that morphs continuously between the
-    // small and large sizes (scale + position interpolated from the collapse
-    // fraction) instead of Material's two titles cross-fading, and a shorter
-    // expanded height. The Chats tab's pull-down header uses it.
+    // small and large sizes instead of Material's two titles cross-fading.
+    // Stage 4.0: the morph is draw-phase only — [morphFraction] (0 collapsed,
+    // 1 expanded) is read inside graphics layers, the header's layout height
+    // never changes, and the expanded title/subtitle draw over the space the
+    // body vacates as it translates down by the same reveal. The pull-down
+    // headers (Chats, Contacts) and Settings home use it.
     morphTitle: Boolean = false,
+    morphFraction: () -> Float = { 0f },
 ) {
     if (morphTitle) {
-        MorphTabHeader(scrollBehavior, title, modifier, subtitle, subtitleMinHeight, navigationIcon, actions, subtitleExtraHeight)
+        MorphTabHeader(scrollBehavior, title, modifier, subtitle, subtitleMinHeight, navigationIcon, actions, subtitleExtraHeight, morphFraction)
         return
     }
     val expandedStyle = pageTitleStyle(expanded = true)
@@ -131,13 +135,19 @@ fun TabHeader(
 }
 
 /**
- * [TabHeader] with a morphing title (stage 1.2): a single title composed once in the
- * expanded style, scaled down to the collapsed size and centred in the dense row at
- * rest, growing and sliding down as the bar expands — the same "Chats" continuously
- * becoming large, never a small title vanishing while a large one is born below it.
- * Scale, position and height are read in the layout/draw phases from the collapse
- * fraction, so the pull recomposes nothing. The expanded height is the usual one
- * minus [MORPH_HEIGHT_SAVING]: the pull that opens it stays short.
+ * [TabHeader] with a morphing title (stage 1.2, draw-phase since stage 4.0): a single title composed once in
+ * the expanded style, scaled down to the collapsed size and centred in the dense row at rest, growing and
+ * sliding down as [morphFraction] opens — the same title continuously becoming large, never a small title
+ * vanishing while a large one is born below it.
+ *
+ * The layout height is always the collapsed height. The expanded title and subtitle are placed at their
+ * expanded spots (overflowing the collapsed box) and only their graphics layers move: scale, translation
+ * and alpha read [morphFraction] in the draw phase, so a pull frame recomposes nothing, relayouts nothing
+ * and resizes no backdrop recording — the stage 3.x header changed its layout height every pull frame and
+ * the Scaffold, list viewport and recording resized with it (the owner's下拉掉帧). The body translates down
+ * by the reveal distance in its own graphics layer, vacating exactly the space the expanded header draws in.
+ * [scrollBehavior]'s height offset limit still reports the morph range to the pull state; nothing drives
+ * its height offset any more.
  */
 @Composable
 private fun MorphTabHeader(
@@ -149,15 +159,13 @@ private fun MorphTabHeader(
     navigationIcon: @Composable () -> Unit,
     actions: @Composable RowScope.() -> Unit,
     subtitleExtraHeight: Dp,
+    morphFraction: () -> Float,
 ) {
     val expandedStyle = pageTitleStyle(expanded = true)
     val collapsedStyle = pageTitleStyle(expanded = false)
     val spacing = MaterialTheme.spacing
     val collapsedHeight = MaterialTheme.sizes.denseTopAppBar
-    val expandedHeight =
-        (tabHeaderExpandedHeight(withSubtitle = subtitle != null, subtitleMinHeight) +
-            subtitleExtraHeight - MORPH_HEIGHT_SAVING)
-            .coerceAtLeast(collapsedHeight + 48.dp)
+    val expandedHeight = morphHeaderExpandedHeight(subtitle != null, subtitleMinHeight, subtitleExtraHeight, collapsedHeight)
     val state = scrollBehavior.state
     val density = LocalDensity.current
     SideEffect {
@@ -167,18 +175,12 @@ private fun MorphTabHeader(
     val titleMargin = extraMargin + spacing.windowMarginCompact
     val collapsedScale =
         (collapsedStyle.fontSize.value / expandedStyle.fontSize.value).coerceIn(0.4f, 1f)
-    val expandShows by remember(state) { derivedStateOf { state.collapsedFraction < 1f } }
     Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(
             Modifier
                 .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
                 .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints.copy(minHeight = 0))
-                    val expand = 1f - state.collapsedFraction
-                    val height = collapsedHeight + (expandedHeight - collapsedHeight) * expand
-                    layout(placeable.width, height.roundToPx()) { placeable.place(0, 0) }
-                },
+                .height(collapsedHeight),
         ) {
             // The dense row: navigation icon and actions stay put while the title morphs.
             Box(
@@ -198,31 +200,37 @@ private fun MorphTabHeader(
                 verticalAlignment = Alignment.CenterVertically,
                 content = actions,
             )
-            if (subtitle != null && expandShows) {
+            if (subtitle != null) {
+                // Placed at its expanded spot (the expanded header's bottom
+                // line), alpha and a short rise from the same fraction.
                 Box(
                     Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = titleMargin, bottom = spacing.small)
+                        .align(Alignment.TopStart)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints.copy(minHeight = 0, minWidth = 0))
+                            val y = (expandedHeight - spacing.small).roundToPx() - placeable.height
+                            layout(placeable.width, placeable.height) {
+                                placeable.place(titleMargin.roundToPx(), y)
+                            }
+                        }
                         .graphicsLayer {
-                            val expand = 1f - state.collapsedFraction
+                            val expand = morphFraction().coerceIn(0f, 1f)
                             alpha = expand
                             translationY = (1f - expand) * 10.dp.toPx()
                         },
                 ) { subtitle(true) }
-            }
-            if (subtitle != null && !expandShows) {
+                // The collapsed subtitle (e.g. the connection state while
+                // disconnected), on the dense row's bottom line, fading out
+                // on the same fraction as the expanded one fades in.
                 Box(
                     Modifier
                         .align(Alignment.BottomStart)
-                        .padding(start = titleMargin),
+                        .padding(start = titleMargin)
+                        .graphicsLayer { alpha = 1f - morphFraction().coerceIn(0f, 1f) },
                 ) { subtitle(false) }
             }
-            // The one morphing title. Stage 3.3 pull perf: it is measured and
-            // placed once (at its expanded spot); the pull only moves its
-            // graphics layer — scale and translation read in the layer phase
-            // — so no pull frame remeasures the title text or relayouts the
-            // header around it. The measured height is kept in a plain
-            // holder for the layer math.
+            // The one morphing title, measured and placed once at its
+            // expanded spot; the pull only moves its graphics layer.
             val titleHeightPx = remember { floatArrayOf(0f) }
             Box(
                 Modifier
@@ -235,14 +243,11 @@ private fun MorphTabHeader(
                         }
                     }
                     .graphicsLayer {
-                        val expand = 1f - state.collapsedFraction
+                        val expand = morphFraction().coerceIn(0f, 1f)
                         val scale = collapsedScale + (1f - collapsedScale) * expand
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0f)
-                        // From centred in the dense row (collapsed) to the
-                        // expanded spot it is placed at: translation is the
-                        // difference, following the same expand fraction.
                         val scaledHeight = titleHeightPx[0] * scale
                         val yCollapsed = (collapsedHeight.toPx() - scaledHeight) / 2f
                         val yExpanded = collapsedHeight.toPx() - spacing.small.toPx()
@@ -252,6 +257,25 @@ private fun MorphTabHeader(
         }
     }
 }
+
+/** The morphing header's expanded height: the usual one minus [MORPH_HEIGHT_SAVING], at least a row taller. */
+@Composable
+fun morphHeaderExpandedHeight(
+    withSubtitle: Boolean,
+    subtitleMinHeight: Dp = 0.dp,
+    subtitleExtraHeight: Dp = 0.dp,
+    collapsedHeight: Dp = MaterialTheme.sizes.denseTopAppBar,
+): Dp =
+    (tabHeaderExpandedHeight(withSubtitle, subtitleMinHeight) + subtitleExtraHeight - MORPH_HEIGHT_SAVING)
+        .coerceAtLeast(collapsedHeight + 48.dp)
+
+/** How far the morphing header opens: expanded minus collapsed, the pull's range and the body's reserve. */
+@Composable
+fun morphHeaderRange(
+    withSubtitle: Boolean,
+    subtitleMinHeight: Dp = 0.dp,
+    subtitleExtraHeight: Dp = 0.dp,
+): Dp = morphHeaderExpandedHeight(withSubtitle, subtitleMinHeight, subtitleExtraHeight) - MaterialTheme.sizes.denseTopAppBar
 
 /** How much shorter the morphing header's expanded height is than the two-row one. */
 private val MORPH_HEIGHT_SAVING = 32.dp

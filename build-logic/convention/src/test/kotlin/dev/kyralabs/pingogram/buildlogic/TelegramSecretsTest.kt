@@ -22,28 +22,13 @@ class TelegramSecretsTest {
         val secrets = TelegramSecrets.parse(secretsFile(id = "12345", hash = hash))
 
         assertEquals(12345 to hash, secrets.apiId to secrets.apiHash)
-        assertFalse(secrets.isPlaceholder)
     }
 
     @Test
-    fun `placeholders written by CI without secrets are accepted but flagged demo-only`() {
+    fun `placeholders written by CI for fork pull requests are accepted`() {
         val secrets = TelegramSecrets.parse(secretsFile(id = "0", hash = "0".repeat(32)))
 
         assertEquals(0 to "0".repeat(32), secrets.apiId to secrets.apiHash)
-        assertTrue(secrets.isPlaceholder)
-    }
-
-    @Test
-    fun `zero api id or all-zero hash alone is a placeholder`() {
-        assertTrue(TelegramSecrets.parse(secretsFile(id = "0", hash = hash)).isPlaceholder)
-        assertTrue(TelegramSecrets.parse(secretsFile(id = "12345", hash = "0".repeat(32))).isPlaceholder)
-    }
-
-    @Test
-    fun `the example pair copied without filling it in is a placeholder`() {
-        val secrets = TelegramSecrets.parse(secretsFile(id = "123456", hash = hash))
-
-        assertTrue(secrets.isPlaceholder)
     }
 
     @Test

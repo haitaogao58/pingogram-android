@@ -68,12 +68,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
 import dev.kyralabs.pingogram.core.ui.component.PullRevealState
-import dev.kyralabs.pingogram.core.ui.component.rememberCollapsedPadding
 import dev.kyralabs.pingogram.core.ui.component.rememberPullRevealState
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
@@ -183,9 +181,8 @@ internal fun ChatListScreen(
     // Stage 1.1 (owner direction): at rest the header is the small title. Pulling down
     // at the list's top expands it to the large title and reveals the Downloads /
     // Bookmarks shortcuts at the same time, 1:1 with the finger; scrolling up closes
-    // both. Material's own behaviors expand from the pull left over after overscroll
-    // (the damped feel the owner reported), so the bar is pinned and PullRevealState's
-    // outermost connection drives heightOffset itself in onPreScroll.
+    // both. Stage 4.0: the pull's progress is read only in graphics layers (title
+    // morph, shortcuts, body translation) — no layout value moves per pull frame.
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val pullReveal =
         rememberPullRevealState(
@@ -195,18 +192,10 @@ internal fun ChatListScreen(
                 state.kind == ChatListKind.Chats &&
                     (list == null || (list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0))
             },
-            onFraction = { fraction ->
-                val limit = scrollBehavior.state.heightOffsetLimit
-                scrollBehavior.state.heightOffset = limit * (1f - fraction)
-            },
         )
-    // Start collapsed (small title) once the bar has measured its range, and return to
-    // the small title on a folder switch.
+    // Return to the small title on a folder switch.
     LaunchedEffect(state.selectedFolderId, state.kind) {
         pullReveal.close()
-        snapshotFlow { scrollBehavior.state.heightOffsetLimit }.collect { limit ->
-            if (pullReveal.revealPx == 0f) scrollBehavior.state.heightOffset = limit
-        }
     }
     val folderSwitch = remember { FolderSwitch() }
     // Stage 2.6 floating layer: the body (list scrolling full-height under
@@ -218,12 +207,9 @@ internal fun ChatListScreen(
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
-    Box(modifier) {
+    Box(modifier.glassAuroraBackground()) {
         Scaffold(
-            modifier =
-                Modifier
-                    .nestedScroll(pullReveal.connection)
-                    .nestedScroll(scrollBehavior.nestedScrollConnection),
+            modifier = Modifier.nestedScroll(pullReveal.connection),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the
             // content keeps the color it had on that container.
             containerColor = Color.Transparent,
@@ -234,13 +220,24 @@ internal fun ChatListScreen(
                 // subtitle row (same line, end-aligned) instead of stacking a
                 // separate row under it, so the pull stays short.
                 Box {
-                    ChatListScreenTopBar(topBar, scrollBehavior, onEvent, onBack, summary, headerActions)
+                    ChatListScreenTopBar(
+                        topBar, scrollBehavior, onEvent, onBack, summary, headerActions,
+                        morphFraction = { pullReveal.fraction },
+                    )
                     if (state.kind == ChatListKind.Chats) {
+                        // On the expanded header's subtitle line, following
+                        // the reveal 1:1 in the draw phase.
+                        val density = androidx.compose.ui.platform.LocalDensity.current
+                        val collapsedPx = with(density) { MaterialTheme.sizes.denseTopAppBar.toPx() }
                         PullRevealRow(
                             state = pullReveal,
                             onOpenDownloads = { headerActions?.openDownloads?.invoke() },
                             onOpenBookmarks = LocalBookmarksLauncher.current,
-                            modifier = Modifier.align(Alignment.BottomCenter),
+                            modifier = Modifier
+                                .align(Alignment.TopCenter)
+                                .graphicsLayer {
+                                    translationY = pullReveal.revealPx + collapsedPx - 44.dp.toPx()
+                                },
                         )
                     }
                 }
@@ -249,19 +246,19 @@ internal fun ChatListScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = insets,
         ) { innerPadding ->
-          // Stage 3.3 pull perf: the body takes the collapsed padding, one
-          // stable instance through the pull, so it skips recomposing while
-          // the header grows; it offsets the list by the reveal distance in
-          // the layout phase instead of the list's viewport shrinking and
-          // relayouting every row (and resizing its backdrop recording and
-          // aurora bitmap) on every pull frame.
-          val bodyPadding = rememberCollapsedPadding(innerPadding) { pullReveal.revealPx }
-          Box(Modifier.fillMaxSize().glassAuroraBackground()) {
+          // Stage 4.0: the body translates down by the reveal in its
+          // graphics layer; its layout, viewport and backdrop recording
+          // never resize during the pull.
+          Box(
+              Modifier
+                  .fillMaxSize()
+                  .graphicsLayer { translationY = pullReveal.revealPx },
+          ) {
             ChatListBody(
                 state,
                 onEvent,
                 listStates,
-                bodyPadding,
+                innerPadding,
                 openChatId,
                 folderSwitch,
                 neighbours,
@@ -273,18 +270,12 @@ internal fun ChatListScreen(
             )
           }
         }
-        // The selection toolbar floats over the recorded list as a
-        // sibling outside the recording, sampling it like the folder
-        // bar and the header do.
-        val selectionToolbarModifier = Modifier.align(Alignment.BottomCenter)
-        CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
-            SelectionToolbarHost(
-                selection = selection,
-                backProgress = { backProgress.value },
-                onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
-                modifier = selectionToolbarModifier,
-            )
-        }
+        SelectionToolbarHost(
+            selection = selection,
+            backProgress = { backProgress.value },
+            onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
     }
     state.deleteDialog?.let { dialog ->
         DeleteChatDialog(
@@ -366,18 +357,16 @@ private fun ChatListBody(
                     .plusBottom(0.dp)
             }
         Column(Modifier.fillMaxSize()) {
-            // Takes no room while it shows nothing. It and the list below
-            // offset by the pull's reveal in the layout phase (stage 3.3):
-            // placement only, the list's size and rows never relayout.
+            // Takes no room while it shows nothing. The whole body
+            // translates with the pull (stage 4.0), so no offset here.
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .offset { IntOffset(0, pullReveal.revealPx.toInt()) }
                     .padding(sheetPadding.sidesOnly())
                     .padding(top = innerPadding.calculateTopPadding()),
                 Alignment.TopCenter,
             ) { header() }
-            Box(Modifier.weight(1f).offset { IntOffset(0, pullReveal.revealPx.toInt()) }) {
+            Box(Modifier.weight(1f)) {
                 // Stage 2.6: the list is recorded; the folder bar floats over
                 // it as a sibling sampling that recording, so rows bend at
                 // its rim while scrolling (the floating bar's relationship).

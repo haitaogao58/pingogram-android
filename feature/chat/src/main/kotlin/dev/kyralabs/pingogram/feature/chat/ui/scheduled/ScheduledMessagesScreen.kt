@@ -75,6 +75,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.rememberMessageJumpState
 import dev.kyralabs.pingogram.feature.chat.ui.rememberMessageLiftState
 import dev.kyralabs.pingogram.feature.chat.ui.topSpacing
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The scheduled messages of a chat (`REQUIREMENTS.md` FR-C5, `docs/DESIGN_SYSTEM.md` §6 "Scheduled messages"), pushed
@@ -123,7 +124,7 @@ internal fun ScheduledMessagesScreen(
             remember(canCopy) { MessageShortcuts(canCopy = canCopy) },
             lift = lift,
         )
-    Box(modifier) {
+    Box(modifier.glassAuroraBackground()) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the

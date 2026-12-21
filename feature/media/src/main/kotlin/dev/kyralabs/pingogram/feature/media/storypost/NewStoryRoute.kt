@@ -2,8 +2,6 @@ package dev.kyralabs.pingogram.feature.media.storypost
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -16,7 +14,6 @@ import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts.PickMultipleVisualMedia
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
@@ -34,11 +31,13 @@ import dev.kyralabs.pingogram.core.ui.file.PhotoCapture
 import dev.kyralabs.pingogram.core.ui.file.rememberPhotoCapture
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
-import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
-import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
 import dev.kyralabs.pingogram.feature.media.R
 import kotlinx.coroutines.launch
+import dev.kyralabs.pingogram.core.ui.theme.pageEnter
+import dev.kyralabs.pingogram.core.ui.theme.pageExit
+import dev.kyralabs.pingogram.core.ui.theme.pagePopEnter
+import dev.kyralabs.pingogram.core.ui.theme.pagePopExit
 
 /**
  * Posting a new story, full screen: hoists its [NewStoryViewModel] and shows its step, picking the photos and videos
@@ -58,7 +57,6 @@ internal fun NewStoryRoute(
     val launchers = rememberStoryLaunchers(viewModel::onEvent, snackbarHostState)
     StoryEffects(viewModel, launchers, snackbarHostState, onClose)
     // The two steps move on the shared axis X (Q-18): composing comes in from the end, picking again from the start.
-    val motionScheme = MaterialTheme.motionScheme
     // Back from composing to picking follows the predictive back gesture (docs/DESIGN_SYSTEM.md §5.1, Q-08).
     val steps =
         rememberSeekableSteps(
@@ -72,11 +70,10 @@ internal fun NewStoryRoute(
         transitionSpec = {
             val forward = targetState == NewStoryStep.Compose
             (if (forward) {
-                centerExpandEnter(motionScheme) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                pageEnter() togetherWith pageExit()
             } else {
-                EnterTransition.None togetherWith centerExpandExit(motionScheme)
-            }) using
-                SizeTransform(clip = false) { _, _ -> motionScheme.defaultSpatialSpec() }
+                pagePopEnter() togetherWith pagePopExit()
+            })
         },
     ) { step ->
         when (step) {

@@ -110,14 +110,10 @@ internal fun PinnedMessagesBar(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = MaterialTheme.sizes.composerField)
-                // Liquid glass (stage 2): the pinned bar refracts the
-                // messages scrolling under it, at compact sampling —
-                // a wide but short pill; the rim stays full-resolution.
+                // Liquid glass (stage 2): the pinned bar refracts the messages scrolling under it.
                 .chatGlass(
                     shape = CircleShape,
                     tint = colors.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
-                    sampleBackdrop = true,
-                    compactSample = true,
                 )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }
                 .semantics {

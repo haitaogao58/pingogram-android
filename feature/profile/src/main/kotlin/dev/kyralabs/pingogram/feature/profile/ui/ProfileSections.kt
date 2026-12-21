@@ -155,9 +155,6 @@ internal fun ActionPill(
             if (primary) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = padding,
-        // In-page action pill over the aurora: translucent glass, no lens.
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) { content() }
 }
 

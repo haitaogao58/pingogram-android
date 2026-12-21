@@ -22,15 +22,10 @@ data class PingogramVersion(
     companion object {
         const val DEV_VERSION = "0.0.0-dev"
 
-        // Every ABI index is reserved even though splits currently ship
-        // arm64-v8a only (stage 3.1): codes stay distinct and ordered if
-        // another ABI returns, and the universal APK stays lowest.
         val ABI_INDEX: Map<String?, Int> =
             mapOf(
                 null to 0,
-                "armeabi-v7a" to 1,
                 "arm64-v8a" to 2,
-                "x86_64" to 3,
             )
 
         private val SEMVER = Regex("""(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?""")

@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
@@ -75,7 +74,6 @@ internal fun PingogramBottomSheet(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                 sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ),
         containerColor = Color.Transparent,
         sheetState = sheetState,

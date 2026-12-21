@@ -16,20 +16,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.glass.GlassParams
 import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.glass.GlassSlider
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.feature.settings.R
 import java.util.Locale
 
 /**
@@ -56,13 +53,9 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
         ActivityResultContracts.OpenDocument(),
     ) { uri: Uri? -> if (uri != null) GlassSettings.setBackground(context, uri) }
 
-    // In-page panel holding eleven sliders: translucent glass, not a
-    // full-width backdrop lens re-sampling while its own sliders drag.
     GlassPanel(
         modifier = modifier.fillMaxWidth(),
         shape = GlassRowShape,
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Column(
             Modifier.padding(spacing.large),
@@ -70,7 +63,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.glass_settings_title),
+                    text = "液态玻璃 · Liquid Glass",
                     modifier = Modifier.weight(1f).semantics { heading() },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
@@ -82,14 +75,12 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                         save()
                     },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    sampleBackdrop = false,
-                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ) {
-                    Text(stringResource(R.string.glass_settings_reset), maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                    Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge)
                 }
             }
             GlassParamSlider(
-                label = stringResource(R.string.glass_refraction_height),
+                label = "折射高度",
                 value = params.refractionHeight,
                 range = 0f..48f,
                 format = { "%.0f".format(Locale.US, it) },
@@ -97,7 +88,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_refraction_amount),
+                label = "折射量",
                 value = params.refractionAmount,
                 range = 0f..56f,
                 format = { "%.0f".format(Locale.US, it) },
@@ -105,7 +96,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_chromatic_aberration),
+                label = "色散",
                 value = params.chromaticAberration,
                 range = 0f..1.5f,
                 format = { "%.2f".format(Locale.US, it) },
@@ -113,7 +104,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_highlight),
+                label = "高光强度",
                 value = params.highlight,
                 range = 0f..2f,
                 format = { "%.2f".format(Locale.US, it) },
@@ -121,7 +112,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_tint_scale),
+                label = "表面底色",
                 value = params.tintScale,
                 range = 0f..3f,
                 format = { "%.2f".format(Locale.US, it) },
@@ -129,7 +120,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_sheen),
+                label = "顶部光泽",
                 value = params.sheen,
                 range = 0f..0.4f,
                 format = { "%.2f".format(Locale.US, it) },
@@ -137,7 +128,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_background_blur),
+                label = "背景模糊",
                 value = params.blur,
                 range = 0f..12f,
                 format = { "%.1f".format(Locale.US, it) },
@@ -145,7 +136,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_saturation),
+                label = "饱和度",
                 value = params.saturation,
                 range = 0.5f..2.5f,
                 format = { "%.2f".format(Locale.US, it) },
@@ -153,7 +144,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_background_strength),
+                label = "背景强度",
                 value = params.backgroundStrength,
                 range = 0f..1.5f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
@@ -162,7 +153,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = stringResource(R.string.glass_custom_background),
+                    text = "自定义背景",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -171,21 +162,17 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 GlassButton(
                     onClick = { pickBackground.launch(arrayOf("image/*")) },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    sampleBackdrop = false,
-                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
-                ) { Text(stringResource(R.string.glass_custom_background_pick), maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                ) { Text("选图", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 if (GlassSettings.backgroundUri != null) {
                     GlassButton(
                         onClick = { GlassSettings.setBackground(context, null) },
                         modifier = Modifier.padding(start = spacing.small),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        sampleBackdrop = false,
-                        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
-                    ) { Text(stringResource(R.string.glass_settings_reset), maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                    ) { Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 }
             }
             GlassParamSlider(
-                label = stringResource(R.string.glass_custom_background_blur),
+                label = "背景图模糊",
                 value = params.backgroundBlur,
                 range = 0f..30f,
                 format = { "%.0f".format(Locale.US, it) },
@@ -193,7 +180,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = stringResource(R.string.glass_bounce),
+                label = "Q弹强度",
                 value = params.bounce,
                 range = 0f..1f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },

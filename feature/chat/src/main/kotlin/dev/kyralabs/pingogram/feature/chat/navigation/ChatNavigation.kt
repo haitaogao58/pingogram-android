@@ -1,7 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.navigation
 
-import androidx.compose.animation.EnterTransition
-import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.AnimatedContent
@@ -22,14 +20,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
-import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
-import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
 import dev.kyralabs.pingogram.feature.chat.ui.ChatRoute
 import dev.kyralabs.pingogram.feature.chat.ui.rememberConversationViewModelStoreOwner
 import dev.kyralabs.pingogram.core.navigation.ChatRoute as ChatDestination
+import dev.kyralabs.pingogram.core.ui.theme.pageEnter
+import dev.kyralabs.pingogram.core.ui.theme.pageExit
+import dev.kyralabs.pingogram.core.ui.theme.pagePopEnter
+import dev.kyralabs.pingogram.core.ui.theme.pagePopExit
 
 /**
  * Adds the conversation of a chat, [ChatDestination], to the graph, opened at its message if the route names one, of
@@ -152,14 +152,13 @@ fun ChatPane(
                 key = { it.entries },
                 onBack = { threads = threads.popped() },
             )
-        val motionScheme = MaterialTheme.motionScheme
         steps.transition.AnimatedContent(
             transitionSpec = {
                 val forward = targetState.size >= initialState.size
                 if (forward) {
-                    centerExpandEnter(motionScheme) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                    pageEnter() togetherWith pageExit()
                 } else {
-                    EnterTransition.None togetherWith centerExpandExit(motionScheme)
+                    pagePopEnter() togetherWith pagePopExit()
                 }
             },
             contentKey = { it.lastOrNull() },

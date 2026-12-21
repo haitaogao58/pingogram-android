@@ -27,20 +27,8 @@ internal fun Modifier.chatsGlass(
     shape: Shape,
     tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
-    // Search/new-chat surfaces float over the list: real refraction by
-    // default; a surface that lands in page content passes false and
-    // gets the translucent in-page glass instead.
-    sampleBackdrop: Boolean = true,
-    compactSample: Boolean = false,
 ): Modifier =
-    clip(shape).liquidGlass(
-        shape = shape,
-        tint = tint,
-        refractionScale = refractionScale,
-        sampleBackdrop = sampleBackdrop,
-        edgeAlpha = if (sampleBackdrop) 0f else GlassCanonical.IN_PAGE_EDGE_ALPHA,
-        compactSample = compactSample,
-    )
+    clip(shape).liquidGlass(shape = shape, tint = tint, refractionScale = refractionScale)
 
 /** A round glass icon button of [size] centred in the standard 48 dp touch target. */
 @Composable
@@ -51,9 +39,6 @@ internal fun ChatsGlassIconButton(
     size: Dp = 40.dp,
     tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     contentColor: Color = Color.Unspecified,
-    // Header/search circles float: real refraction at compact sampling.
-    // A button inside a list row passes false (translucent in-page glass).
-    sampleBackdrop: Boolean = true,
     content: @Composable () -> Unit,
 ) {
     Box(modifier = modifier.size(48.dp), contentAlignment = Alignment.Center) {
@@ -64,9 +49,6 @@ internal fun ChatsGlassIconButton(
             tint = tint,
             contentColor = contentColor,
             shape = CircleShape,
-            sampleBackdrop = sampleBackdrop,
-            edgeAlpha = if (sampleBackdrop) 0f else GlassCanonical.IN_PAGE_EDGE_ALPHA,
-            compactSample = true,
             content = content,
         )
     }

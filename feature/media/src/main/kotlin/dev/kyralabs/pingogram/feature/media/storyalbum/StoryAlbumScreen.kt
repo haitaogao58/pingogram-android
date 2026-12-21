@@ -77,6 +77,7 @@ import dev.kyralabs.pingogram.feature.media.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * An opened story album (board 11b, `docs/DESIGN_SYSTEM.md` §6 "Story albums"): a small [TopAppBar] with back and the
@@ -109,7 +110,9 @@ internal fun StoryAlbumScreen(
         }
     }
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,

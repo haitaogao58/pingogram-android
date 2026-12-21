@@ -1,8 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui.topics
 
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -40,12 +38,11 @@ internal fun ForumTabsConversation(
         remember(state, viewModel) {
             if (state.tabs.size < 2) null else ({ SavedTabs(state, viewModel::select, viewModel::loadMore) })
         }
-    val motionScheme = MaterialTheme.motionScheme
     CompositionLocalProvider(LocalConversationTabs provides tabs) {
         AnimatedContent(
             targetState = state.selectedTopicId,
             transitionSpec = {
-                fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
             },
             label = "forumTabs",
         ) { selected ->

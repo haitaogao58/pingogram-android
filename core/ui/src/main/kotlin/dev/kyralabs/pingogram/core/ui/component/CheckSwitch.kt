@@ -1,13 +1,18 @@
 package dev.kyralabs.pingogram.core.ui.component
 
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSwitch
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import dev.kyralabs.pingogram.core.ui.R
 
 /**
  * Material's [Switch] with a check in its thumb while on and a close mark while off (`docs/DESIGN_SYSTEM.md` §6,
@@ -26,17 +31,13 @@ fun CheckSwitch(
     onCheckedChange: ((Boolean) -> Unit)? = null,
     colors: SwitchColors = SwitchDefaults.colors(checkedIconColor = MaterialTheme.colorScheme.primary),
 ) {
-    // Stage 3.9 round 2: the global switch outlet now runs the glass
-    // pipeline itself (glass track + pale glass thumb, no backdrop
-    // sampling so rows do not double-sample) instead of a bare miuix
-    // switch that ignored [colors]. Rollback: restore the miuix Switch
-    // call here.
-    GlassMaterialSwitch(
+    // Stage 3: miuix (HyperOS) switch, the global switch outlet; glass rows
+    // around it provide the liquid-glass surface.
+    Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
         enabled = enabled,
-        colors = colors,
     )
 }
 

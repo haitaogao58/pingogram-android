@@ -83,9 +83,6 @@ internal fun BotStartButton(
             enabled = !start.isStarting,
             tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            // As Join: a small floating pill, compact refraction.
-            sampleBackdrop = true,
-            compactSample = true,
         ) {
             Text(stringResource(R.string.bot_start), style = MaterialTheme.typography.labelLargeEmphasized)
         }

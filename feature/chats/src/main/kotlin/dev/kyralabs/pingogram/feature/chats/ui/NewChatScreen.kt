@@ -51,6 +51,7 @@ import dev.kyralabs.pingogram.core.ui.transition.containerTransform
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.NewChatPreviewStates
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The New chat screen (`REQUIREMENTS.md` FR-L7, `docs/DESIGN_SYSTEM.md` §6), pushed above the Chats tab: a small
@@ -73,7 +74,7 @@ internal fun NewChatScreen(
     val screenBackdrop = rememberGlassBackdrop()
     Scaffold(
         modifier =
-            modifier.containerTransform(
+            modifier.glassAuroraBackground().containerTransform(
                 NewChatTransformKey,
                 shape = FullBleedShape,
                 counterpartShape = MaterialTheme.shapes.large,

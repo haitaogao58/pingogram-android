@@ -8,10 +8,7 @@
     <string name="proxy_title">代理 · Proxy</string>
     <string name="proxy_placeholder_title">sing-box 代理即将到来</string>
     <string name="proxy_placeholder_body">这里以后放内置 sing-box：导入机场订阅、选节点、测速，只让本应用的流量走代理，不抢系统 VPN。现在只是入口占位，还没有任何功能。</string>
-    <string name="proxy_placeholder_note">sing-box 还没做好，先用下面的 Telegram 代理。</string>
-    <string name="proxy_telegram_title">Telegram 代理（现在就能用）</string>
-    <string name="proxy_telegram_body">给 Telegram 本身用的 SOCKS5、HTTP、MTProto 代理已经可用：添加、测速、自动切换都在代理设置里。</string>
-    <string name="proxy_telegram_open">打开代理设置</string>
+    <string name="proxy_placeholder_note">目前只是占位，代理功能尚未实现。</string>
     <string name="account_menu_switch">切换到 %1$s</string>
     <string name="account_menu_add">添加账号</string>
     <string name="account_menu_current">当前账号</string>

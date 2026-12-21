@@ -53,6 +53,7 @@ import dev.kyralabs.pingogram.core.ui.component.withTop
 import dev.kyralabs.pingogram.core.ui.theme.isAmoledBlack
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.feature.settings.R
 
 // The frame every settings screen shares (docs/DESIGN_SYSTEM.md §6, "Settings rows"): a transparent medium flexible
@@ -117,7 +118,9 @@ internal fun SettingsPageFrame(
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val backButton = LocalSettingsBackButton.current
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        // Stage 4.0: page root paints its own aurora (opaque), background
+        // and foreground slide as one layer; the page color veils it.
+        modifier = modifier.glassAuroraBackground().nestedScroll(scrollBehavior.nestedScrollConnection),
         // The page's color, which the transparent top bar shares.
         containerColor = settingsPageColor(),
         topBar = {
@@ -284,7 +287,10 @@ internal fun SettingsContent(
                             start = margin,
                             end = margin,
                             top = MaterialTheme.spacing.small,
-                            bottom = MaterialTheme.spacing.extraLarge,
+                            // Stage 4.0: clear of the floating bar with room
+                            // to spare, so the last row can always scroll
+                            // fully into view (owner: 设置里面到不了).
+                            bottom = MaterialTheme.spacing.extraLarge + 72.dp,
                         ),
                 verticalArrangement = Arrangement.spacedBy(groupSpacing),
                 content = content,

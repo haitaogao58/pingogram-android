@@ -19,9 +19,7 @@ import androidx.compose.foundation.selection.selectableGroup
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as ExtendedFloatingActionButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -74,6 +72,7 @@ import dev.kyralabs.pingogram.feature.calls.R
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * Recent calls (`docs/DESIGN_SYSTEM.md` §6, "Recent calls"), pushed above the screen it opens from: a small
@@ -94,7 +93,9 @@ internal fun RecentCallsScreen(
     listState: LazyListState = rememberLazyListState(),
 ) {
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,
@@ -110,7 +111,7 @@ internal fun RecentCallsScreen(
 }
 
 /**
- * "Start a call": an extended floating action button in `primaryContainer` with the call symbol, its label shown while
+ * "Start a call": an [ExtendedFloatingActionButton] in `primaryContainer` with the call symbol, its label shown while
  * the list is at its top and folding into the round button once it scrolls (on the motion scheme's springs).
  */
 @Composable
@@ -120,23 +121,14 @@ private fun StartCallButton(
 ) {
     val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val label = stringResource(R.string.recent_calls_start)
-    // Stage 3.9 round 2: the extended-FAB wrapper exposes no compactSample,
-    // so this replicates its recipe (GlassRowShape, primaryContainer at
-    // PRIMARY_TINT_ALPHA, real refraction) through GlassButton at compact
-    // sampling; only the refracted slice softens. Rollback: restore the
-    // GlassMaterialExtendedFab call with expanded = atTop.
-    GlassButton(
-        onClick = onClick,
+    ExtendedFloatingActionButton(
         // Named on the button, so screen readers hear it collapsed too, and once.
+        text = { Text(label, Modifier.clearAndSetSemantics {}) },
+        icon = { Icon(painterResource(UiR.drawable.ic_call_filled), contentDescription = null) },
+        onClick = onClick,
         modifier = Modifier.semantics { contentDescription = label },
-        shape = GlassRowShape,
-        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
-        sampleBackdrop = true,
-        compactSample = true,
-    ) {
-        Icon(painterResource(UiR.drawable.ic_call_filled), contentDescription = null)
-        if (atTop) Text(label, Modifier.clearAndSetSemantics {})
-    }
+        expanded = atTop,
+    )
 }
 
 /** The small top bar: back and "Recent calls", its title at the window margin, as the archive's. */

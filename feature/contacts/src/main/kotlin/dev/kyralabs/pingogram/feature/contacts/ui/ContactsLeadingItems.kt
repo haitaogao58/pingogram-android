@@ -113,12 +113,9 @@ internal fun SyncOffer(
     val spacing = MaterialTheme.spacing
     val colors = MaterialTheme.colorScheme
     // Stage 1: a liquid-glass card (was solid surfaceContainerHigh).
-    // In-page card over the static aurora: translucent glass, no lens.
     GlassPanel(
         modifier = modifier.padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         shape = MaterialTheme.shapes.extraLarge,
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         // From 150% font the buttons go under the text, which needs the room. The badge starts spacing.small inside
         // the card, which sits spacing.small in: on the window margin, as the contacts' avatars (§7).
@@ -195,8 +192,6 @@ private fun SyncOfferButtons(
         tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), // stage2.6: not solid blue
         contentColor = MaterialTheme.colorScheme.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(stringResource(R.string.contacts_sync_turn_on), style = MaterialTheme.typography.labelLargeEmphasized)
     }
@@ -204,8 +199,6 @@ private fun SyncOfferButtons(
         onClick = onDismiss,
         size = 40.dp,
         modifier = Modifier.padding(start = MaterialTheme.spacing.small),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_close),

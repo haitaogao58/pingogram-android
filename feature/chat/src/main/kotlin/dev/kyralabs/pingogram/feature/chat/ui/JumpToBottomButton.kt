@@ -97,9 +97,6 @@ internal fun JumpToBottomButton(
                     .semantics { contentDescription = spokenList(resources, listOf(label, unread)) },
             contentPadding =
                 PaddingValues(start = spacing.large, end = if (unreadCount > 0) spacing.small else spacing.large),
-            // Floating over the messages: real refraction, compact.
-            sampleBackdrop = true,
-            compactSample = true,
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_keyboard_arrow_down), contentDescription = null)
             if (unreadCount > 0) UnreadCapsule(unreadCount, Modifier.padding(start = spacing.small))

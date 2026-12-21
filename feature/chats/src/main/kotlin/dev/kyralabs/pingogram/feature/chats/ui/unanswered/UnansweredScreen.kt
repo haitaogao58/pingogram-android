@@ -49,6 +49,7 @@ import dev.kyralabs.pingogram.feature.chats.ui.SearchMessageItem
 import dev.kyralabs.pingogram.feature.chats.ui.SearchMessageRow
 import dev.kyralabs.pingogram.feature.chats.ui.preview.UnansweredPreviewStates
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The Unanswered page (`REQUIREMENTS.md` FR-X22, `docs/DESIGN_SYSTEM.md` §6 "Unanswered"), pushed above the Chats tab,
@@ -67,7 +68,9 @@ internal fun UnansweredScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,

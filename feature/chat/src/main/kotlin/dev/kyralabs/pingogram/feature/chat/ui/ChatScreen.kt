@@ -102,6 +102,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBackdropBox
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBarSlot
@@ -234,7 +235,8 @@ internal fun ChatScreen(
     val scrollToSent = rememberScrollingToSent(state.content, scrollToNewest)
     val bubbleResources = rememberChatBubbleResources(state, jumpState, lift, onEvent)
     val lifted = liftedBubble(state.messageActions, (state.content as? ChatContent.Content)?.items, lift)
-    Box(modifier.conversationKeys(state, searching = search != null, onEvent)) {
+    // Stage 4.0: opaque page root (own aurora) so the cover slides as one layer.
+    Box(modifier.glassAuroraBackground().conversationKeys(state, searching = search != null, onEvent)) {
         PausedUnderMenu(lift) {
             ChatScaffold(
                 state = state,

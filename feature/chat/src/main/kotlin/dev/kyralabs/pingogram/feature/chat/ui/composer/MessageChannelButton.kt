@@ -85,10 +85,6 @@ internal fun MessageChannelButton(
                 (if (paid) colors.tertiaryContainer else colors.primaryContainer).copy(alpha = 0.6f),
             contentColor = if (paid) colors.onTertiaryContainer else colors.onPrimaryContainer,
             contentPadding = ButtonDefaults.contentPaddingFor(height),
-            // Wide composer stand-in: canonical full-resolution
-            // refraction, as the composer capsule itself.
-            sampleBackdrop = true,
-            compactSample = false,
         ) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_chat),
@@ -116,9 +112,6 @@ private fun PaidNote(text: String) {
     GlassPanel(
         shape = MaterialTheme.shapes.large,
         tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
-        // Small floating note over the messages: compact refraction.
-        sampleBackdrop = true,
-        compactSample = true,
     ) {
         Row(
             modifier =

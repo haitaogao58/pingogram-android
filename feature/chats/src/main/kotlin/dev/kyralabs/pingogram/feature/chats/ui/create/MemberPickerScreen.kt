@@ -32,9 +32,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLinearWavyProgressIndic
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
@@ -154,21 +152,16 @@ private fun ActionButton(
     action: String,
     onClick: () -> Unit,
 ) {
-    // Stage 3.9 round 2: as in RecentCallsScreen, the extended-FAB wrapper
-    // has no compactSample, so its recipe runs through GlassButton at
-    // compact sampling. Rollback: restore the GlassMaterialExtendedFab call.
-    GlassButton(
+    SmallExtendedFloatingActionButton(
+        text = {
+            Text(action, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLargeEmphasized)
+        },
+        // The back arrow (mirrored for right to left) turned around.
+        icon = { Icon(painterResource(UiR.drawable.ic_arrow_back), null, Modifier.scale(scaleX = -1f, scaleY = 1f)) },
         onClick = onClick,
         modifier = Modifier.semantics { contentDescription = action },
-        shape = GlassRowShape,
-        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
-        sampleBackdrop = true,
-        compactSample = true,
-    ) {
-        // The back arrow (mirrored for right to left) turned around.
-        Icon(painterResource(UiR.drawable.ic_arrow_back), null, Modifier.scale(scaleX = -1f, scaleY = 1f))
-        Text(action, Modifier.clearAndSetSemantics {}, style = MaterialTheme.typography.labelLargeEmphasized)
-    }
+        expanded = true,
+    )
 }
 
 /**

@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -34,13 +35,8 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,7 +46,6 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -63,29 +58,25 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kyralabs.pingogram.R
+import dev.kyralabs.pingogram.core.ui.component.animateColorProducer
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
-import dev.kyralabs.pingogram.core.ui.theme.PageMotion
-import dev.kyralabs.pingogram.core.ui.theme.PageTransition
-import dev.kyralabs.pingogram.core.ui.theme.glassSlideSpec
-import dev.kyralabs.pingogram.core.ui.theme.scaledToDistance
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.navigation.TopLevelDestination
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec
 
 /**
- * [PingogramNavigationBar] while [visible] (`docs/DESIGN_SYSTEM.md` §6.1): it slides in from below by its own height
- * and fades with the same value. While a page move's transition session drives it, that value is
- * `1 - progress` of the session itself — out with the unfold that covers it, back with the fold, and
- * following a back gesture's finger — with no clock of its own; only hides with no page move behind
- * them (selection mode, a settings detail pane) run its own linear clock ([PageMotion]). Read in the
- * draw phase, so it never recomposes or relayouts.
+ * [PingogramNavigationBar] while [visible] (`docs/DESIGN_SYSTEM.md` §6.1): it slides in from below by its own height on
+ * the motion scheme's default spatial spring while it fades in on the default effects spring, and slides away and fades
+ * out on the fast ones. The slide and the fade are read in the draw phase, so they never recompose or relayout.
  *
  * Hidden, it stays composed, but is neither placed (drawn, touched) nor in the semantics tree. Screens pushed above a
  * tab hide it, and composing it anew on the way back, its labels measured again ([labelsFit]), would add to the frame
@@ -108,24 +99,14 @@ internal fun FloatingNavigationBar(
     accountMenu: AccountMenuActions? = null,
     newChat: (@Composable () -> Unit)? = null,
 ) {
-    // 1 while shown, 0 while hidden: how far the bar is in its place; its alpha is the same
-    // value, so position and opacity can never disagree (an invisible bar eating touches, or
-    // a visible one not yet touchable). While a transition session drives the bar the value
-    // is the session's 1 - progress, read directly in the draw phase; [position] is then only
-    // shadow-synced to it, so the hand-off back to the bar's own clock never jumps. Made
-    // again once the first tab is known, from where the bar then is, so it starts there.
+    // Stage 4.0: one linear progress on the page clock (PageMotion.kt),
+    // translation only — the bar used to run position and alpha on two
+    // springs while the page ran a third clock, three speeds on screen.
+    // 1 while shown, 0 while hidden. Made again once the first tab is
+    // known, from where the bar then is, so it starts there.
     val tabKnown = selected != null
     val position = remember(tabKnown) { Animatable(if (visible) 1f else 0f) }
-    val sessionDriven = remember { derivedStateOf { PageTransition.hasBarSession } }
-    val placed =
-        remember(position) {
-            derivedStateOf { (PageTransition.barPosition() ?: position.value) > 0f }
-        }
-    // Touchable only while it is coming back and mostly there: sliding out it must not eat
-    // the tap meant for the page, sliding in its invisible half must not block the list.
-    val touchable by remember(position, visible) {
-        derivedStateOf { visible && (PageTransition.barPosition() ?: position.value) >= 0.5f }
-    }
+    val placed = remember(position) { derivedStateOf { position.value > 0f } }
     // The same modifier whether shown or not, reading [visible] where it places the bar: coming back only places it
     // again, and measures nothing, in the frame that shows it (Back's second frame, which draws the list for the first
     // time).
@@ -137,36 +118,20 @@ internal fun FloatingNavigationBar(
         if (visible && !wasVisible[0]) CloseChatTrace.mark(CloseChatTrace.NAV_BAR_SHOW)
         wasVisible[0] = visible
     }
-    LaunchedEffect(visible, position, sessionDriven.value) {
-        if (sessionDriven.value) {
-            // The session's progress is the bar's position (draw phase below); keep the
-            // bar's own value synced to it so taking over again is seamless.
-            snapshotFlow { PageTransition.barPosition() }.collect { sessionPosition ->
-                if (sessionPosition != null) position.snapTo(sessionPosition)
-            }
-        } else {
-            // No page move behind this hide/show (selection mode, a detail pane): the
-            // page clock, linear, out over the unfold's span and back over the fold's.
-            // Interrupted, it reverses from where it stands at that speed.
-            val target = if (visible) 1f else 0f
-            val spec = if (visible) PageMotion.exitSpec() else PageMotion.enterSpec()
-            position.animateTo(target, spec.scaledToDistance(kotlin.math.abs(target - position.value)))
-        }
+    LaunchedEffect(visible, position) {
+        position.animateTo(if (visible) 1f else 0f, pageProgressSpec)
     }
     PingogramNavigationBar(
         selected = selected,
         onSelect = onSelect,
         accountMenu = accountMenu,
         newChat = newChat,
-        touchable = touchable,
         modifier =
             modifier
                 .then(placement)
                 .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
                 .graphicsLayer {
-                    val barPosition = PageTransition.barPosition() ?: position.value
-                    translationY = (1f - barPosition) * size.height
-                    this.alpha = barPosition.coerceIn(0f, 1f)
+                    translationY = (1f - position.value) * size.height
                 },
     )
 }
@@ -204,7 +169,6 @@ internal fun PingogramNavigationBar(
     modifier: Modifier = Modifier,
     accountMenu: AccountMenuActions? = null,
     newChat: (@Composable () -> Unit)? = null,
-    touchable: Boolean = true,
 ) {
     val gap = MaterialTheme.spacing.small
     BoxWithConstraints(modifier.padding(horizontal = FloatingToolbarDefaults.ScreenOffset)) {
@@ -230,13 +194,9 @@ internal fun PingogramNavigationBar(
                         .liquidGlass(
                             shape = pillShape,
                             tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                            // Canonical bar sampling, explicit (stage 3.9
-                            // round 2 audit): full resolution, never compact.
-                            sampleBackdrop = true,
-                            compactSample = false,
                         ),
                 ) {
-                    NavigationTabs(selected, onSelect, accountMenu, touchable)
+                    NavigationTabs(selected, onSelect, accountMenu)
                 }
             }
             newChat?.invoke()
@@ -282,14 +242,7 @@ private fun NavigationTabs(
     selected: TopLevelDestination?,
     onSelect: (TopLevelDestination) -> Unit,
     accountMenu: AccountMenuActions?,
-    touchable: Boolean,
 ) {
-    // Frozen while a page moves: the indicator/icon/colour spring never runs against the
-    // page's linear clock. It catches up once the page has landed.
-    var shownSelected by remember { mutableStateOf(selected) }
-    LaunchedEffect(selected, PageTransition.active) {
-        if (!PageTransition.active) shownSelected = selected
-    }
     Row(
         Modifier
             .height(floatingNavigationBarHeight())
@@ -303,38 +256,9 @@ private fun NavigationTabs(
         val selectedColors = GlassCanonical.selectedTint(colors) to colors.onSecondaryContainer
         // Made again when the first tab is selected, at a start: its icon, indicator and color are there at once, with
         // nothing shown before to come from, and its icon draws no offscreen layer for a fade.
-        key(shownSelected != null) {
-            // The tabs' one progress: a single Animatable on the glass slide spring,
-            // lerping every tab's selection fraction from where it stood when the
-            // selection changed to 1 for the new tab and 0 for the rest. Indicator
-            // width and alpha, icon crossfade, label reveal and content colour are all
-            // lerps of that fraction — one clock for the whole bar, where each element
-            // used to run its own copy of the spring. Only the leaving and arriving
-            // tabs move, and interrupting snapshots the fractions as they stand, so
-            // nothing jumps. Frozen with shownSelected while a page moves.
-            val initialIndex = shownSelected?.let { TopLevelDestination.entries.indexOf(it) } ?: 0
-            val startFractions =
-                remember {
-                    mutableStateListOf<Float>().apply {
-                        addAll(List(TopLevelDestination.entries.size) { if (it == initialIndex) 1f else 0f })
-                    }
-                }
-            var targetIndex by remember { mutableIntStateOf(initialIndex) }
-            val selection = remember { Animatable(1f) }
-            fun fractionNow(index: Int): Float =
-                startFractions[index] +
-                    ((if (index == targetIndex) 1f else 0f) - startFractions[index]) * selection.value
-            LaunchedEffect(shownSelected) {
-                val target = shownSelected?.let { TopLevelDestination.entries.indexOf(it) } ?: -1
-                if (target >= 0 && target != targetIndex) {
-                    for (index in startFractions.indices) startFractions[index] = fractionNow(index)
-                    targetIndex = target
-                    selection.snapTo(0f)
-                    selection.animateTo(1f, glassSlideSpec())
-                }
-            }
-            TopLevelDestination.entries.forEachIndexed { index, destination ->
-                val isSelected = destination == shownSelected
+        key(selected != null) {
+            TopLevelDestination.entries.forEach { destination ->
+                val isSelected = destination == selected
                 AccountMenuAnchor(
                     menu = accountMenu?.state?.takeIf { destination == TopLevelDestination.Settings },
                     onSwitch = { accountMenu?.onSwitch?.invoke(it) },
@@ -344,9 +268,8 @@ private fun NavigationTabs(
                     NavigationTab(
                         destination = destination,
                         selected = isSelected,
-                        selectionFraction = { fractionNow(index) },
+                        showLabel = isSelected,
                         selectedColors = selectedColors,
-                        enabled = touchable,
                         onClick = { onSelect(destination) },
                         modifier = Modifier.fillMaxSize().then(trigger),
                     )
@@ -357,30 +280,32 @@ private fun NavigationTabs(
 }
 
 /**
- * One tab: a pill-shaped `Role.Tab` in [selectedColors] (pill, content). Everything that
- * marks it selected — the indicator's width and alpha, the filled icon's crossfade, the
- * label's reveal ([revealHorizontally]) and the content colour — is a lerp of
- * [selectionFraction], the bar's one selection progress read in the draw and layout
- * phases, so none of them recomposes and none runs a clock of its own.
+ * One tab: a pill-shaped `Role.Tab` in [selectedColors] (pill, content) whose icon slides in when it is selected,
+ * and whose indicator grows along one axis from the tab's center on the motion scheme's fast spatial spring while it
+ * fades in on the default effects spring, as Material's navigation indicator does. The indicator's width and alpha and
+ * the content's color are read in the draw phase, and the icon's width and the selected tab's extra room in the layout
+ * phase ([revealHorizontally]), so none of them recomposes.
  */
 @Composable
 private fun NavigationTab(
     destination: TopLevelDestination,
     selected: Boolean,
-    selectionFraction: () -> Float,
+    showLabel: Boolean,
     selectedColors: Pair<Color, Color>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true,
 ) {
+    val motionScheme = MaterialTheme.motionScheme
     val spacing = MaterialTheme.spacing
     val label = stringResource(destination.label)
     val (indicatorColor, selectedContent) = selectedColors
-    val unselectedContent = LocalContentColor.current
+    val indicatorAlpha = animateFloatAsState(if (selected) 1f else 0f, GlassSprings.slide)
+    val indicatorWidth = animateFloatAsState(if (selected) 1f else 0f, GlassSprings.slide)
     val contentColor =
-        remember(selectionFraction, selectedContent, unselectedContent) {
-            ColorProducer { lerp(unselectedContent, selectedContent, selectionFraction().coerceIn(0f, 1f)) }
-        }
+        animateColorProducer(
+            targetValue = if (selected) selectedContent else LocalContentColor.current,
+            animationSpec = motionScheme.defaultEffectsSpec(),
+        )
     // The tab takes touches over the pill's whole height (56 dp, `REQUIREMENTS.md` §6.3), its indicator and ripple
     // drawn inset by the pill's padding.
     val interactionSource = remember { MutableInteractionSource() }
@@ -391,7 +316,6 @@ private fun NavigationTab(
                 .testTag("nav_${destination.name.lowercase()}")
                 .selectable(
                     selected = selected,
-                    enabled = enabled,
                     onClick = onClick,
                     role = Role.Tab,
                     interactionSource = interactionSource,
@@ -401,7 +325,7 @@ private fun NavigationTab(
     ) {
         // The selected indicator as real liquid glass (stage 1): it refracts the content behind
         // the bar with a highlight edge, translucent so text bends through it. Its width and
-        // alpha are the selection fraction, scaling from the tab's center.
+        // alpha follow the springs in the draw phase, scaling from the tab's center.
         // matchParentSize, never fillMaxSize: fillMaxSize made the first tab measure
         // as wide as the whole bar, squeezing the other tabs out of existence
         // (stage 1.1 screenshot: only the selected Chats capsule remained).
@@ -410,12 +334,10 @@ private fun NavigationTab(
                 .matchParentSize()
                 .padding(vertical = spacing.small, horizontal = 2.dp)
                 .graphicsLayer {
-                    // The spring may overshoot: the pill stretches with it, its alpha does not.
-                    val fraction = selectionFraction()
-                    scaleX = fraction.coerceAtLeast(0f)
-                    alpha = fraction.coerceIn(0f, 1f)
+                    scaleX = indicatorWidth.value.coerceAtLeast(0f)
+                    alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor, sampleBackdrop = true, compactSample = false),
+                .liquidGlass(shape = CircleShape, tint = indicatorColor), // stage2.2: less double dispersion
         )
         Row(
             modifier =
@@ -425,18 +347,8 @@ private fun NavigationTab(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            TabIcon(destination, selectionFraction, contentColor)
-            // The label is always composed and revealed by the selection fraction, so it
-            // grows and fades with the indicator instead of popping in beside it; at
-            // fraction 0 it takes no width and names the tab for screen readers.
-            Row(
-                modifier =
-                    Modifier
-                        .revealHorizontally { selectionFraction().coerceIn(0f, 1f) }
-                        .graphicsLayer { alpha = selectionFraction().coerceIn(0f, 1f) },
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(Modifier.width(spacing.extraSmall))
+            TabIcon(destination, selected, showLabel, label, contentColor)
+            if (showLabel) {
                 val typography = MaterialTheme.typography
                 Text(
                     text = label,
@@ -458,37 +370,38 @@ private fun NavigationTab(
 }
 
 /**
- * The tab's icon: the filled and outlined forms crossfade by the selection fraction in
- * the draw phase, so the icon changes with the indicator instead of flipping beside it.
- * The label beside it names the tab, so neither form carries a description.
+ * The tab's icon, shown while it is selected or has no label: its width and opacity follow on the fast springs in the
+ * layout and draw phases.
  */
 @Composable
 private fun TabIcon(
     destination: TopLevelDestination,
-    selectionFraction: () -> Float,
+    selected: Boolean,
+    showLabel: Boolean,
+    label: String,
     contentColor: ColorProducer,
 ) {
-    Box(Modifier.size(22.dp)) {
-        val unselectedPainter = painterResource(destination.unselectedIcon)
+    val iconShown = selected || !showLabel
+    val iconWidth = animateFloatAsState(if (iconShown) 1f else 0f, MaterialTheme.motionScheme.fastSpatialSpec())
+    val iconAlpha = animateFloatAsState(if (iconShown) 1f else 0f, MaterialTheme.motionScheme.fastEffectsSpec())
+    Row(
+        modifier =
+            Modifier
+                // Within 0..1, so the icons coming and going add up to the same width and the pill stays put.
+                .revealHorizontally { iconWidth.value.coerceIn(0f, 1f) }
+                .graphicsLayer { alpha = iconAlpha.value },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val painter = painterResource(if (selected) destination.selectedIcon else destination.unselectedIcon)
         Icon(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = 1f - selectionFraction().coerceIn(0f, 1f) },
-            painter = remember(unselectedPainter, contentColor) { TintedPainter(unselectedPainter, contentColor) },
-            contentDescription = null,
+            // Stage 2: 22 dp (was the 24 dp default) so icon+label fit the slot.
+            modifier = Modifier.size(22.dp),
+            painter = remember(painter, contentColor) { TintedPainter(painter, contentColor) },
+            // Without a label, the icon names the tab.
+            contentDescription = if (showLabel) null else label,
             tint = Color.Unspecified,
         )
-        val selectedPainter = painterResource(destination.selectedIcon)
-        Icon(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = selectionFraction().coerceIn(0f, 1f) },
-            painter = remember(selectedPainter, contentColor) { TintedPainter(selectedPainter, contentColor) },
-            contentDescription = null,
-            tint = Color.Unspecified,
-        )
+        if (showLabel) Spacer(Modifier.width(MaterialTheme.spacing.extraSmall))
     }
 }
 

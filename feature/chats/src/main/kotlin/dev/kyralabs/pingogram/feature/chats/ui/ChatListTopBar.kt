@@ -96,6 +96,7 @@ internal fun ChatListScreenTopBar(
     onBack: () -> Unit,
     summary: () -> ChatListSummary = { ChatListSummary() },
     headerActions: ChatListHeaderActions? = null,
+    morphFraction: () -> Float = { 0f },
 ) {
     val clearSelection = { onEvent(ChatListEvent.ClearSelection) }
     when (state.kind) {
@@ -103,6 +104,7 @@ internal fun ChatListScreenTopBar(
             ChatListTopBar(
                 state = state,
                 scrollBehavior = scrollBehavior,
+                morphFraction = morphFraction,
                 onClearSelection = clearSelection,
                 onOpenArchive = { onEvent(ChatListEvent.OpenArchive) },
                 onMarkAllMentionsRead = { onEvent(ChatListEvent.MarkAllMentionsRead) },
@@ -146,6 +148,7 @@ internal fun ChatListScreenTopBar(
 internal fun ChatListTopBar(
     state: ChatListTopBarState,
     scrollBehavior: TopAppBarScrollBehavior,
+    morphFraction: () -> Float = { 0f },
     onClearSelection: () -> Unit,
     onOpenArchive: () -> Unit = {},
     onMarkAllMentionsRead: () -> Unit = {},
@@ -167,7 +170,7 @@ internal fun ChatListTopBar(
     )
     // Whether any of the expanded row shows: once the bar is collapsed, the pill there is hidden and its indicator
     // stops (`docs/PERFORMANCE.md` §4). Composes again only when that flips, not on every scrolled pixel.
-    val expandedRowShows by remember(scrollBehavior) { derivedStateOf { scrollBehavior.state.collapsedFraction < 1f } }
+    val expandedRowShows by remember(morphFraction) { derivedStateOf { morphFraction() > 0f } }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         // Behind the bar: what the user touches there stays the bar's.
         ConnectedAnnouncement(connection, Modifier.matchParentSize())
@@ -219,6 +222,7 @@ internal fun ChatListTopBar(
                 },
                 subtitleExtraHeight = pillRoom,
                 morphTitle = true,
+                morphFraction = morphFraction,
             )
         }
     }
@@ -387,10 +391,6 @@ internal fun TopBarAction(
                         val extra = customActions?.invoke().orEmpty()
                         if (extra.isNotEmpty()) this.customActions = extra
                     },
-                // Header circle over the recorded list: real refraction
-                // at compact sampling.
-                sampleBackdrop = true,
-                compactSample = true,
                 content = {
                     Box(Modifier.size(18.dp)) { icon() }
                 },

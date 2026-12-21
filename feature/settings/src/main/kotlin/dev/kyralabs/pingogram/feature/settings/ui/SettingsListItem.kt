@@ -7,14 +7,11 @@ import androidx.compose.material3.ProvideTextStyle
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
-// The row's glass is the single translucent layer SegmentedListItem's
-// glassRow() paints (sampleBackdrop = false, in-page edge): an earlier
-// outer liquidGlass here stacked a second, full-width refracting surface
-// on every row, the settings scroll's main cost (bug 13).
-//
 // Every settings row is Material's segmented list item with its title in `titleMedium` (owner decision 2026-11-19,
 // docs/DESIGN_SYSTEM.md §6 "Settings rows"): the list item sets its headline's style itself, so these set it again
 // inside, and a row that adapts the style (user content, numbers) adapts `titleMedium`. Summaries keep the list item's
@@ -36,7 +33,7 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier,
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -64,7 +61,7 @@ internal fun SettingsListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier,
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -94,7 +91,7 @@ internal fun SettingsListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier,
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

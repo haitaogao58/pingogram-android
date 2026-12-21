@@ -78,6 +78,7 @@ import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The Bookmarks page: hoists [BookmarksViewModel], opens a bookmark's message with [onOpenMessage] and offers "Undo"
@@ -176,7 +177,9 @@ internal fun BookmarksScreen(
     var focusSearch by remember { mutableStateOf(false) }
     BackHandler(enabled = isSearching) { onEvent(BookmarksEvent.CloseSearch) }
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,

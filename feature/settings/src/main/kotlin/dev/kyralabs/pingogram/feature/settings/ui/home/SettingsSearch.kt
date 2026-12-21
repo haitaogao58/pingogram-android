@@ -108,8 +108,6 @@ internal fun SearchAction(onClick: () -> Unit) {
             onClick = onClick,
             size = tabHeaderActionSize() - 12.dp, // stage2.2: 36dp, as Chats header
             modifier = Modifier.semantics { contentDescription = label },
-            sampleBackdrop = true,
-            compactSample = true,
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_search), contentDescription = null, modifier = Modifier.size(20.dp))
         }
@@ -140,7 +138,7 @@ internal fun SettingsSearchBar(
                 .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
                 .fillMaxWidth()
                 .clip(SearchBarDefaults.inputFieldShape)
-                .liquidGlass(shape = SearchBarDefaults.inputFieldShape, sampleBackdrop = true, compactSample = true),
+                .liquidGlass(shape = SearchBarDefaults.inputFieldShape),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

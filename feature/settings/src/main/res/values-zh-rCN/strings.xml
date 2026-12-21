@@ -1735,20 +1735,4 @@
         <item quantity="one">%d 个片段</item>
         <item quantity="other">%d 个片段</item>
     </plurals>
-    <!-- Liquid-glass parameters (Appearance) -->
-    <string name="glass_settings_title">液态玻璃 · Liquid Glass</string>
-    <string name="glass_settings_reset">恢复默认</string>
-    <string name="glass_refraction_height">折射高度</string>
-    <string name="glass_refraction_amount">折射量</string>
-    <string name="glass_chromatic_aberration">色散</string>
-    <string name="glass_highlight">高光强度</string>
-    <string name="glass_tint_scale">表面底色</string>
-    <string name="glass_sheen">顶部光泽</string>
-    <string name="glass_background_blur">背景模糊</string>
-    <string name="glass_saturation">饱和度</string>
-    <string name="glass_background_strength">背景强度</string>
-    <string name="glass_custom_background">自定义背景</string>
-    <string name="glass_custom_background_pick">选图</string>
-    <string name="glass_custom_background_blur">背景图模糊</string>
-    <string name="glass_bounce">Q弹强度</string>
 </resources>

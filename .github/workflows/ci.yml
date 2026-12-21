@@ -16,10 +16,9 @@ env:
   JAVA_VERSION: "17"
 
 jobs:
-  # The owner's daily-driver APK: the non-debuggable `daily` build type
-  # (same ".debug" package/signature as debug, which is debuggable again).
-  daily-apk:
-    name: daily apk
+  # Stage 3: private repo Actions minutes are limited; only the debug APK job runs.
+  debug-apk:
+    name: debug apk
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -32,6 +31,7 @@ jobs:
           distribution: temurin
           java-version: ${{ env.JAVA_VERSION }}
 
+      # As in the check job: this job's own entry of the downloaded dependencies, saved by main.
       - name: Restore the Gradle dependencies
         id: gradle-deps
         uses: actions/cache/restore@v6
@@ -40,42 +40,25 @@ jobs:
             ~/.gradle/caches/modules-2
             !~/.gradle/caches/modules-2/*.lock
             ~/.gradle/wrapper/dists
-          key: gradle-deps-${{ runner.os }}-${{ github.job }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'tools/ci/maven-central-mirror.gradle') }}
-          restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-
+          key: gradle-deps-${{ runner.os }}-${{ github.job }}-${{ matrix.shard.name }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties', '**/*.gradle.kts', 'tools/ci/maven-central-mirror.gradle') }}
+          restore-keys: gradle-deps-${{ runner.os }}-${{ github.job }}-${{ matrix.shard.name }}-
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
           cache-disabled: true
 
-      # Without real Telegram credentials the build still runs (so there is
-      # always an APK to test), but it is loudly marked demo-only: a warning
-      # here, `demo-only` in the artifact name, and
-      # BuildConfig.TELEGRAM_API_PLACEHOLDER=true in the app. Such an APK
-      # can never sign in; it only reaches the demo mode.
       - name: Write secrets.properties
-        id: secrets
         env:
           TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
           TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
         run: |
-          demo_only=false
-          if [ -z "$TELEGRAM_API_ID" ] || [ -z "$TELEGRAM_API_HASH" ] \
-             || [ "$TELEGRAM_API_ID" = "0" ] \
-             || [ "$TELEGRAM_API_HASH" = "00000000000000000000000000000000" ] \
-             || { [ "$TELEGRAM_API_ID" = "123456" ] && [ "$TELEGRAM_API_HASH" = "0123456789abcdef0123456789abcdef" ]; }; then
-            demo_only=true
-            echo "::warning title=Demo-only build::TELEGRAM_API_ID/TELEGRAM_API_HASH secrets are missing or placeholder values. The APK will be named demo-only and CANNOT sign in to Telegram (demo mode only). Configure the secrets from https://my.telegram.org (docs/OWNER_SETUP.md)."
-            echo "### Demo-only build" >> "$GITHUB_STEP_SUMMARY"
-            echo "Telegram API secrets are missing/placeholder: this APK **cannot sign in** (demo mode only)." >> "$GITHUB_STEP_SUMMARY"
-          fi
-          echo "demo_only=$demo_only" >> "$GITHUB_OUTPUT"
           printf 'TELEGRAM_API_ID=%s\nTELEGRAM_API_HASH=%s\n' \
             "${TELEGRAM_API_ID:-0}" "${TELEGRAM_API_HASH:-00000000000000000000000000000000}" \
             > secrets.properties
 
-      - name: Assemble daily APK
-        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :app:assembleFossDaily --stacktrace --no-daemon
+      - name: Assemble debug APK
+        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :app:assembleFossDebug --stacktrace --no-daemon
 
       - name: Save the Gradle dependencies
         if: success() && github.ref == 'refs/heads/main' && steps.gradle-deps.outputs.cache-hit != 'true'
@@ -87,65 +70,10 @@ jobs:
             ~/.gradle/wrapper/dists
           key: ${{ steps.gradle-deps.outputs.cache-primary-key }}
 
-      - name: Upload daily APK
+      - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:
-          name: pingogram-foss-daily${{ steps.secrets.outputs.demo_only == 'true' && '-demo-only' || '' }}
-          path: app/build/outputs/apk/foss/daily/*.apk
+          name: pingogram-foss-debug
+          path: app/build/outputs/apk/foss/debug/*.apk
           retention-days: 14
 
-  # Checks that can run today without being permanently red (G2):
-  # - Blocking: build-logic unit tests (pure JVM, fast; covers
-  #   TelegramSecrets placeholder detection and Translations coverage).
-  # - Non-blocking (continue-on-error, results visible in the log):
-  #   ktlint/detekt over all modules and core unit tests. The fork layer
-  #   is known to fail ktlint/detekt style rules today (import order in
-  #   glass components) and screenshot goldens are stale, so gating on
-  #   them now would make every run red and train everyone to ignore CI.
-  #   Once the style debt is cleaned / a detekt baseline is committed,
-  #   drop continue-on-error step by step; goldens stay manual
-  #   (workflow_dispatch) until they are re-recorded.
-  checks:
-    name: checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up JDK
-        uses: actions/setup-java@v6
-        with:
-          distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v6
-        with:
-          cache-disabled: true
-
-      # Configuring :app needs the file; placeholder values are fine here
-      # (this job ships no APK), the daily-apk job warns about them.
-      - name: Write secrets.properties
-        env:
-          TELEGRAM_API_ID: ${{ secrets.TELEGRAM_API_ID }}
-          TELEGRAM_API_HASH: ${{ secrets.TELEGRAM_API_HASH }}
-        run: |
-          printf 'TELEGRAM_API_ID=%s\nTELEGRAM_API_HASH=%s\n' \
-            "${TELEGRAM_API_ID:-0}" "${TELEGRAM_API_HASH:-00000000000000000000000000000000}" \
-            > secrets.properties
-
-      - name: Build-logic unit tests (blocking)
-        run: cd build-logic && ../gradlew :convention:test --no-daemon --stacktrace
-
-      - name: ktlint (non-blocking until fork style debt is cleaned)
-        continue-on-error: true
-        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle ktlintCheck --no-daemon
-
-      - name: detekt (non-blocking until a baseline exists)
-        continue-on-error: true
-        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle detekt --no-daemon
-
-      - name: Core unit tests (non-blocking for now)
-        continue-on-error: true
-        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :core:common:test :core:domain:test --no-daemon

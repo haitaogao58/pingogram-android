@@ -134,14 +134,6 @@ internal fun FolderTabs(
                 .liquidGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                    // The floating capsule refracts the rows scrolling
-                    // under it; compact sampling (half resolution,
-                    // graded padding) since it re-samples every scroll
-                    // frame. Unselected chips inside are translucent
-                    // in-page glass (ToggleButton default), only the
-                    // selected indicator below also refracts.
-                    sampleBackdrop = true,
-                    compactSample = true,
                 ),
     ) {
         Row(
@@ -280,8 +272,6 @@ private fun FolderButton(
                                 // indicator tint exactly (secondaryContainer
                                 // at 0.32, GlassCanonical.selectedTint).
                                 tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme), // stage2.2: single rim, no double edge // stage2.4: same as bar indicator
-                                sampleBackdrop = true,
-                                compactSample = true,
                             )
                     } else {
                         Modifier

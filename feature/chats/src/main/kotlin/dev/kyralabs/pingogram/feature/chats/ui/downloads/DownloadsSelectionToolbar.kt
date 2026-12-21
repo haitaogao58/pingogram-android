@@ -26,16 +26,13 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
-import dev.kyralabs.pingogram.feature.chats.ui.chatsGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
 import dev.kyralabs.pingogram.feature.chats.R
@@ -44,14 +41,9 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The selection toolbar (`docs/DESIGN_SYSTEM.md` §6 "Downloads", Selection): at the bottom center, an expressive
- * [HorizontalFloatingToolbar] with Pause and Resume while a selected file allows each, "Remove from
+ * [HorizontalFloatingToolbar] in vibrant colors with Pause and Resume while a selected file allows each, "Remove from
  * downloads" and "Delete from phone" in `error`, each named by its label and in a tooltip. It slides in and out on the
  * motion scheme's springs, as the chat list's does, and shrinks with a predictive back ([backProgress], 0 to 1).
- *
- * Liquid glass: the floating pill refracts the backdrop in the selected
- * tint (this page records no list of its own, so it bends the aurora
- * scene, as the header circles do); Material's container is transparent
- * over the glass and the buttons inside stay translucent fallback glass.
  */
 @Composable
 internal fun DownloadsSelectionToolbar(
@@ -84,20 +76,7 @@ internal fun DownloadsSelectionToolbar(
         contentKey = { it != null },
     ) { shown ->
         if (shown == null) return@AnimatedContent
-        HorizontalFloatingToolbar(
-            expanded = true,
-            modifier =
-                Modifier.chatsGlass(
-                    shape = RoundedCornerShape(50),
-                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                    sampleBackdrop = true,
-                ),
-            colors =
-                FloatingToolbarDefaults.vibrantFloatingToolbarColors(
-                    toolbarContainerColor = Color.Transparent,
-                    toolbarContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-        ) {
+        HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
             if (shown.canPause) {
                 ToolbarButton(R.string.downloads_pause, UiR.drawable.ic_pause_filled) {
                     onEvent(DownloadsEvent.SetSelectedPaused(paused = true))

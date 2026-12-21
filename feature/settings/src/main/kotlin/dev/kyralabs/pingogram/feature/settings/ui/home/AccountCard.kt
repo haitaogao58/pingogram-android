@@ -83,14 +83,11 @@ internal fun AccountCard(
             modifier
                 .fillMaxWidth()
                 .clip(GlassRowShape)
-                // Stage 1: the account card as liquid glass (was solid primaryContainer):
-                // translucent selected tint over the aurora, sheen and rim;
-                // no backdrop lens for a full-width in-page card (bug 13).
+                // Stage 1: the account card as liquid glass (was solid primaryContainer) —
+                // translucent tint so the page behind refracts through it.
                 .liquidGlass(
                     shape = GlassRowShape,
                     tint = GlassCanonical.selectedTint(colors),
-                    sampleBackdrop = false,
-                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ).padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {
@@ -241,8 +238,6 @@ private fun EditProfileButton(
         tint = GlassCanonical.primaryTint(colors),
         contentColor = colors.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(
             text = stringResource(R.string.settings_edit_profile_button),
@@ -266,8 +261,6 @@ private fun QrCodeButton(
         shape = GlassRowShape,
         tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(
             text = stringResource(R.string.settings_home_qr_code),
@@ -289,8 +282,6 @@ private fun SwitchAccountButton(switcher: AccountSwitcher) {
         GlassIconButton(
             onClick = { expanded = true },
             size = 40.dp,
-            sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_switch_account),

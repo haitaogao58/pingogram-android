@@ -30,18 +30,7 @@ class TranslationsTest {
 
     private fun plurals(name: String) = """<plurals name="$name"><item quantity="other">x</item></plurals>"""
 
-    private val files get() = root.walkTopDown().filter { it.name.startsWith("strings") && it.extension == "xml" }.toList()
-
-    private fun splitStrings(
-        module: String,
-        directory: String,
-        fileName: String,
-        vararg entries: String,
-    ): File =
-        File(root, "$module/src/main/res/$directory/$fileName").apply {
-            parentFile.mkdirs()
-            writeText("<resources>\n${entries.joinToString("\n")}\n</resources>\n")
-        }
+    private val files get() = root.walkTopDown().filter { it.name == "strings.xml" }.toList()
 
     @Test
     fun `coverage counts translatable strings and plurals of every module together`() {
@@ -55,20 +44,6 @@ class TranslationsTest {
 
         assertEquals(Coverage(translated = 3, total = 4), coverage["de"])
         assertEquals(Coverage(translated = 1, total = 4), coverage["fi"])
-    }
-
-    @Test
-    fun `split strings files count, and a name repeated across files counts once`() {
-        strings("a", "values", string("one"))
-        splitStrings("a", "values", "strings_dates.xml", string("two"), string("three"))
-        // The translation merges the split files into one and repeats a name; still 3 of 3, not 4.
-        strings("a", "values-zh-rCN", string("one"), string("two"), string("three"))
-        splitStrings("a", "values-de", "strings_dates.xml", string("two"), string("two"))
-
-        val coverage = Translations.coverage(files)
-
-        assertEquals(Coverage(translated = 3, total = 3), coverage["zh-CN"])
-        assertEquals(Coverage(translated = 1, total = 3), coverage["de"])
     }
 
     @Test

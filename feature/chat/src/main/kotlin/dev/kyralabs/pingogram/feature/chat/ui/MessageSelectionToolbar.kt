@@ -98,9 +98,6 @@ internal fun MessageSelectionToolbar(
                         onClick = { onAction(action) },
                         tint = MaterialTheme.colorScheme.surface.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                        // The toolbar pill refracts; its buttons are
-                        // translucent glass inside it, no nested lens.
-                        sampleBackdrop = false,
                     ) {
                         Icon(painter = painterResource(action.icon), contentDescription = label)
                     }

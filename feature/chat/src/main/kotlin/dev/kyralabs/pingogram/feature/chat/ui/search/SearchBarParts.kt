@@ -129,9 +129,6 @@ private fun SearchCounter(
                     },
                 tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                // Inside the search bar's refracting pill: no second lens.
-                sampleBackdrop = false,
-                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(stringResource(R.string.search_retry))
             }
@@ -198,8 +195,6 @@ private fun SenderChip(
         tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-        sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Avatar(photo = sender.photo, name = name, id = sender.id, size = InputChipDefaults.AvatarSize)
         Text(

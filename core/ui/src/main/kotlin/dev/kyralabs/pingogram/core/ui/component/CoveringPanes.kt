@@ -1,36 +1,25 @@
 package dev.kyralabs.pingogram.core.ui.component
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.RoundRect
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kyralabs.pingogram.core.ui.navigation.Covered
-import dev.kyralabs.pingogram.core.ui.theme.PREDICTIVE_FOLD_MIN_SCALE
-import dev.kyralabs.pingogram.core.ui.theme.PageTransition
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.TeardownTrace
 import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
@@ -43,11 +32,12 @@ import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
  * frame of Back it is started again and only its layer's alpha changes. While the cover is wanted, no screen reader,
  * focus or touch reaches [below].
  *
- * Stage 3.3 (owner direction): the cover unfolds from the centre of the window, a rounded centre band growing up
- * and down until it fills the screen, [below] staying put under it; Back by the button folds it back into the
- * centre at the same uniform speed, and a back gesture folds the same band with the finger over [below]. One
- * transform, one linear clock,原路逆向. All of it in graphics layers, read in the draw phase: no frame of it
- * composes, relayouts, or resizes a backdrop recording — only the cover layer's clip moves.
+ * Stage 4.0: the cover is one opaque page layer and only its horizontal offset moves — it slides in
+ * full-width from the end edge at one linear speed (PageMotion.kt), Back slides it back out the same way,
+ * and a back gesture seeks that same slide with the finger. No clip band, no scale, no fade: [below] does
+ * not move or fade while the cover travels, so nothing ghosts and the background (painted in the cover's
+ * own root) travels with the foreground. All of it in graphics layers, read in the draw phase: no frame
+ * composes, relayouts, or resizes a backdrop recording.
  *
  * A cover that has gone out stays composed, stopped and neither laid out nor drawn ([CoverLayer]); its composition,
  * and the view models it holds, are disposed of in a later frame, once no finger, scroll or fling moves [below]
@@ -70,12 +60,6 @@ fun CoveringPanes(
     }
     val stillness = remember { Stillness() }
     LaunchedEffect(state, stillness) { tearDownOnceStill(state, stillness) }
-    // The cover's session is live while it is composed: the bar, the sheets' backing
-    // and the tab freeze all read its one progress (see CoveringPanesState.session).
-    DisposableEffect(state) {
-        PageTransition.register(state.session)
-        onDispose { PageTransition.unregister(state.session) }
-    }
     Box(
         modifier.watchTouches(stillness),
     ) {
@@ -97,29 +81,8 @@ fun CoveringPanes(
                     Modifier
                         .then(if (state.isCovering) TakesTouches else Modifier)
                         .coverMotion(state),
-                ) {
-                    // While the band is still unfolding, the cover's controls outside it
-                    // are invisible but would otherwise be touchable (clip does not crop
-                    // hit testing): the content takes touches only once it has landed,
-                    // or while a back gesture holds it. TakesTouches still shields the
-                    // list below for the whole way in.
-                    val contentTouchable by remember(state) {
-                        derivedStateOf { !state.isCovering || state.coversFully || state.backProgress != null }
-                    }
-                    Layout(
-                        content = {
-                            Box(Modifier.fillMaxSize())
-                            Box(Modifier.zeroHitUnless { contentTouchable }) { cover() }
-                        },
-                    ) { measurables, constraints ->
-                        val spacer = measurables[0].measure(constraints)
-                        val content = measurables[1].measure(constraints)
-                        layout(spacer.width, spacer.height) {
-                            spacer.place(0, 0)
-                            content.place(0, 0)
-                        }
-                    }
-                }
+                    cover,
+                )
             }
         }
     }
@@ -182,16 +145,9 @@ private fun CoveredLayer(
     }
 }
 
-/** The layer below's part: shared axis X's outgoing half while the cover comes in or leaves by the button. */
+/** The layer below's part: still and opaque while the cover travels; undrawn once fully covered. */
 private fun Modifier.belowMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
-        // Stage 3.5: the layer below does not move or fade at all while the
-        // cover unfolds. It used to settle back (scale) and fade on the
-        // spring while the cover band grew on the same spring and the
-        // aurora behind both stood still — three speeds on screen, read as
-        // 背景有延迟 plus a ghost of both pages. Now one thing moves: the
-        // opaque band, at one linear speed. Fully covered, alpha 0 keeps
-        // the covered layer undrawn as before.
         alpha = if (state.coversFully) 0f else 1f
     }
 
@@ -203,97 +159,50 @@ internal fun CoveringPanesState.belowShift(): Float =
     }
 
 /**
- * The cover's part: shared axis X's incoming half, or with a back gesture its scale, opaque while the gesture is held,
- * following the gesture and then leaving from where it was released.
+ * The cover's part (stage 4.0): one horizontal offset from one progress. Entering,
+ * [CoveringPanesState.progress] runs 0 to 1 and the cover slides in from the end edge; leaving by Back it
+ * runs back and the cover slides out the way it came; a back gesture seeks the same slide
+ * ([CoveringPanesState.backProgress] is the fraction of the width the finger has taken it), and committing
+ * continues from there without a jump ([CoveringPanesState.uncover] snaps the progress to where the finger
+ * left it). Opaque throughout: the cover's root paints its own background, so the list below never shows
+ * through it, and the exposed list is touchable the moment the slide uncovers it.
  */
-private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
-    graphicsLayer {
-        // One transform for every way in and out: the rounded centre band.
-        // Unfolding, it grows up and down with the progress; a back gesture
-        // folds the same band with the finger (原路逆向, 跟手), and committing
-        // it continues the fold from the release point. It used to scale
-        // with the gesture and only clip on release — two transforms, and a
-        // visible jump at the hand-off. Content is never distorted or
-        // relaid out; only the clip moves.
+@androidx.compose.runtime.Composable
+private fun Modifier.coverMotion(state: CoveringPanesState): Modifier {
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    return graphicsLayer {
         val back = state.backProgress
-        // The session's one p: clip, scale and the floating bar all lerp this value.
-        val shown = state.shownProgress
-        if (shown < 1f) {
-            clip = true
-            shape = CenterBandShape(shown.coerceIn(0f, 1f))
-        }
-        if (back != null || state.leavesByGesture) {
-            // The same progress drives a slight scale, so the folding page reads as one
-            // floating glass layer; committing or cancelling continues it without a jump.
-            val scale = 1f - (1f - PREDICTIVE_FOLD_MIN_SCALE) * (1f - shown.coerceIn(0f, 1f))
-            scaleX = scale
-            scaleY = scale
-        }
+        val outFraction =
+            when {
+                back != null -> back
+                else -> 1f - state.progress.value
+            }.coerceIn(0f, 1f)
+        val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+        translationX = direction * outFraction * size.width
+        // The leading edge's shadow separates the sliding page from the
+        // still one below, as official Telegram's container does; at rest
+        // there is no shadow.
+        shadowElevation = if (outFraction > 0f) COVER_SHADOW_ELEVATION_PX else 0f
+        shape = RectangleShape
         alpha = state.coverAlpha()
-    }
-
-/**
- * The centre band the cover is clipped to while it unfolds (stage 3.3): inset
- * from the top and bottom by half the unrevealed height, a little from the
- * sides, with corners that square off as it fills the window.
- */
-private class CenterBandShape(private val progress: Float) : Shape {
-    override fun createOutline(
-        size: androidx.compose.ui.geometry.Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val insetY = size.height * (1f - progress) / 2f
-        val insetX = size.width * 0.04f * (1f - progress)
-        val radius = with(density) { 28.dp.toPx() } * (1f - progress)
-        return Outline.Rounded(
-            RoundRect(
-                left = insetX,
-                top = insetY,
-                right = size.width - insetX,
-                bottom = size.height - insetY,
-                cornerRadius = CornerRadius(radius),
-            ),
-        )
     }
 }
 
+/** The sliding cover's leading-edge shadow elevation, in pixels (a soft edge, not a drop shadow). */
+private const val COVER_SHADOW_ELEVATION_PX = 24f
+
 /**
- * The cover's alpha, read in the draw phase. From Back by the button it stays under [LEAVING_ALPHA], so Back's first
- * frame, which draws the cover anyway, draws it into its layer, and the next one, which draws the layer below's for the
- * first time, only places it: the two first renders never share a frame.
+ * The cover's alpha, read in the draw phase: opaque whenever any of it is on screen. From Back by the button
+ * it stays under [LEAVING_ALPHA] so the cover keeps its own layer for the whole way out (Back's first frame
+ * draws it into its layer, the next only places it, and the list's first render never shares a frame with it).
  */
 internal fun CoveringPanesState.coverAlpha(): Float {
     val progress = progress.value
-    val back = backProgress
     return when {
-        // Opaque while the gesture is held, so the list below shows around the cover rather than through it (§5).
-        back != null -> 1f
-
-        // The fold-back clip is the exit; fading too would ghost the
-        // chat over the list (stage 3.5).
-        leavesByGesture -> 1f
-
-        // Stage 3.5: opaque from the first frame. Alpha = progress made the
-        // whole chat translucent over the list for the whole unfold — the
-        // double-exposure ghost in the owner's recordings. The growing
-        // band is the reveal; it needs no fade.
-        isCovering -> 1f
-
+        isCovering || backProgress != null || leavesByGesture -> 1f
         else -> if (progress > 0f) LEAVING_ALPHA else 0f
     }
 }
-
-/** Reports a zero size while [touchable] is false, its content still drawn overflowing it: drawn, never hit. */
-private fun Modifier.zeroHitUnless(touchable: () -> Boolean): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        if (touchable()) {
-            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-        } else {
-            layout(0, 0) { placeable.place(0, 0) }
-        }
-    }
 
 /**
  * Takes every touch on the cover, so none reaches the layer below while the cover is wanted: the cover is the sibling

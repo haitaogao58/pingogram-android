@@ -77,6 +77,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.senderPreview
 import dev.kyralabs.pingogram.feature.chat.ui.sheetRowInsets
 import kotlinx.coroutines.flow.distinctUntilChanged
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The topic list of a forum (`REQUIREMENTS.md` FR-C9, `docs/DESIGN_SYSTEM.md` §6 "Forum topics"): the conversation's
@@ -107,7 +108,9 @@ internal fun ForumTopicsScreen(
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         topBar = {
             ChatTopBar(
                 header = state.header,

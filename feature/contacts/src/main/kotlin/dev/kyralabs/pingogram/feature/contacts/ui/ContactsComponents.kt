@@ -62,14 +62,7 @@ internal fun ContactsSearchField(
                 .padding(bottom = MaterialTheme.spacing.small)
                 .clip(SearchBarDefaults.inputFieldShape)
                 // Stage 2: canonical glass capsule (GlassCanonical), as the bar.
-                // Stage 3.9 round 2: was the one in-page surface still relying
-                // on liquidGlass's default true at full resolution; graded
-                // like the settings search field (real refraction, compact).
-                .liquidGlass(
-                    shape = SearchBarDefaults.inputFieldShape,
-                    sampleBackdrop = true,
-                    compactSample = true,
-                ),
+                .liquidGlass(shape = SearchBarDefaults.inputFieldShape),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

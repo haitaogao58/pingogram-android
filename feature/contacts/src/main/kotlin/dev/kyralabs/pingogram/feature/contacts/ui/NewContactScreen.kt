@@ -70,6 +70,7 @@ import dev.kyralabs.pingogram.feature.contacts.R
 import dev.kyralabs.pingogram.feature.contacts.ui.preview.NewContactPreviewStates
 import kotlinx.coroutines.launch
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The Add contact screen: hoists its [NewContactViewModel]. [onBack] leaves; [onAdded] leaves once the contact was
@@ -110,7 +111,9 @@ internal fun NewContactRoute(
         state = state,
         onEvent = viewModel::onEvent,
         onBack = onBack,
-        modifier = modifier,
+        // Stage 4.0: the page root paints its own aurora, opaque, so the
+        // whole page (background + foreground) slides as one layer.
+        modifier = modifier.glassAuroraBackground(),
         snackbarHostState = snackbarHostState,
     )
 }

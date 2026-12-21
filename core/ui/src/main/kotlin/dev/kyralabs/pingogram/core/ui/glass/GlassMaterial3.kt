@@ -9,13 +9,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.LinearWavyProgressIndicator as MaterialLinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator as MaterialLoadingIndicator
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface as MaterialSurface
-import androidx.compose.material3.Tab as MaterialTab
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -31,6 +27,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
+import androidx.compose.material3.LinearWavyProgressIndicator as MaterialLinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator as MaterialLoadingIndicator
+import androidx.compose.material3.Surface as MaterialSurface
+import androidx.compose.material3.Tab as MaterialTab
 
 /**
  * Stage 3.2 (owner: "所有组件都要玻璃", performance first): the classes the
@@ -49,12 +49,8 @@ import androidx.graphics.shapes.RoundedPolygon
  * and the hand-placed floating controls refract for real.
  */
 
-/** Base alpha of a glass [MaterialSurface] tint before the tint slider.
- * Stage 3.9 round 2: lowered from 0.55 (grey-plastic territory, cf.
- * [ROW_TINT_ALPHA] = 0.15 for rows). A surface is a panel/card above the
- * page, so it stays more solid than a row for text readability, but
- * 0.55 of solid surface hid the aurora entirely. Rollback: this constant. */
-private const val SURFACE_TINT_ALPHA = 0.30f
+/** Base alpha of a glass [MaterialSurface] tint before the tint slider. */
+private const val SURFACE_TINT_ALPHA = 0.55f
 
 /**
  * Dialog-grade surfaces (the caller asked for tonal elevation, e.g. an
@@ -89,10 +85,8 @@ private fun surfaceContentColor(color: Color, contentColor: Color): Color {
  * The caller's [shape] is respected (search capsules, circles and segmented
  * corners are deliberate); a caller that named no shape gets the unified
  * [GlassRowShape] rounded rectangle, as the stage 3.1 rows and cards did.
- * Tonal elevation is dropped (the glass tint replaces the tonal
- * surface); an explicit shadow elevation is forwarded, since a caller
- * that asked for one used to have it silently swallowed. A
- * [Color.Transparent]
+ * Tonal/shadow elevation is dropped: glass is flat, and a shadow under a
+ * translucent card is both costly and unreadable. A [Color.Transparent]
  * container stays transparent (no glass stacked on an already-glass or
  * deliberately invisible container).
  */
@@ -113,7 +107,7 @@ fun GlassMaterialSurface(
         color = Color.Transparent,
         contentColor = surfaceContentColor(color, contentColor),
         tonalElevation = 0.dp,
-        shadowElevation = shadowElevation,
+        shadowElevation = 0.dp,
         border = border,
         content = content,
     )
@@ -142,7 +136,7 @@ fun GlassMaterialSurface(
         color = Color.Transparent,
         contentColor = surfaceContentColor(color, contentColor),
         tonalElevation = 0.dp,
-        shadowElevation = shadowElevation,
+        shadowElevation = 0.dp,
         border = border,
         interactionSource = interactionSource,
         content = content,
@@ -158,7 +152,6 @@ private fun Modifier.glassSurface(shape: Shape, color: Color, tonalElevation: Dp
             shape = shape,
             tint = surfaceTint(color, tonalElevation),
             sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         )
     }
 
@@ -187,7 +180,6 @@ fun GlassMaterialLoadingIndicator(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     sampleBackdrop = false,
-                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ),
         ) {
             MaterialLoadingIndicator(color = color, polygons = polygons)
@@ -212,7 +204,6 @@ fun GlassMaterialLoadingIndicator(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     sampleBackdrop = false,
-                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ),
         ) {
             MaterialLoadingIndicator(progress = progress, color = color, polygons = polygons)
@@ -291,9 +282,8 @@ private fun Modifier.glassProgressPill(): Modifier {
     val shape = RoundedCornerShape(50)
     return clip(shape).liquidGlass(
         shape = shape,
-        tint = MaterialTheme.colorScheme.surface.copy(alpha = ROW_TINT_ALPHA),
+        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
         sampleBackdrop = false,
-        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     )
 }
 

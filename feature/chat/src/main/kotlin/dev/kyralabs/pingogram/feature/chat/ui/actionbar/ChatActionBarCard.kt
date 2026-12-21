@@ -137,13 +137,10 @@ private fun ActionBarButtons(
     val canReport = bar is ChatActionBar.ReportAddBlock || bar is ChatActionBar.ReportSpam
     val canAdd = bar is ChatActionBar.ReportAddBlock || bar is ChatActionBar.AddContact
     if (canBlock) {
-        // Inside the refracting card: translucent glass, no second lens.
         GlassButton(
             onClick = { onEvent(ActionBarEvent.Block) },
             tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
             contentColor = MaterialTheme.colorScheme.error,
-            sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Text(stringResource(R.string.action_bar_block))
         }
@@ -153,8 +150,6 @@ private fun ActionBarButtons(
             onClick = { onEvent(ChatEvent.ReportChat) },
             tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Text(stringResource(R.string.action_bar_report))
         }
@@ -164,8 +159,6 @@ private fun ActionBarButtons(
             onClick = { onEvent(ActionBarEvent.AddContact) },
             tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Text(stringResource(R.string.action_bar_add_contact))
         }
@@ -175,8 +168,6 @@ private fun ActionBarButtons(
             onClick = { onEvent(ActionBarEvent.SharePhoneNumber) },
             tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Text(stringResource(R.string.action_bar_share_phone))
         }

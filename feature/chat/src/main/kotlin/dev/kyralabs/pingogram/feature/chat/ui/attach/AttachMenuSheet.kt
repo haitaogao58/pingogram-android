@@ -155,7 +155,6 @@ private fun AttachTile(
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shape = RoundedCornerShape(50),
             sampleBackdrop = false,
-            edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
         ) {
             Icon(
                 painter = painterResource(option.icon),

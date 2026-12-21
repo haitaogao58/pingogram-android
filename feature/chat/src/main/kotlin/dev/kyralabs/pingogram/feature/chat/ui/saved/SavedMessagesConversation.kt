@@ -2,8 +2,6 @@ package dev.kyralabs.pingogram.feature.chat.ui.saved
 
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -66,9 +64,9 @@ internal fun SavedMessagesConversation(
         rememberTabsSlot(state, viewModel, chips.takeIf { showsTags && tagsState.tags.isNotEmpty() }, bookmarks)
     val snackbars = remember { SnackbarHostState() }
     TagEffects(tagsViewModel, snackbars)
-    val motionScheme = MaterialTheme.motionScheme
-    // Back from a tag's messages follows the predictive back gesture, "All" fading in with its progress
-    // (docs/DESIGN_SYSTEM.md §5.1, Q-08).
+    // Back from a tag's messages swaps back to "All" in one opaque frame
+    // (stage 4.0: no fade of two translucent pages); the seekable steps
+    // still route the predictive back gesture to it.
     val shown = TagView(tagsState.selected?.takeIf { showsTags })
     val steps =
         rememberSeekableSteps(
@@ -79,7 +77,7 @@ internal fun SavedMessagesConversation(
         )
     steps.transition.AnimatedContent(
         transitionSpec = {
-            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
+            androidx.compose.animation.EnterTransition.None togetherWith ExitTransition.None
         },
     ) { hasTag ->
         val tag = steps.stepOf(hasTag, shown).tag
@@ -90,7 +88,7 @@ internal fun SavedMessagesConversation(
                 AnimatedContent(
                     targetState = state.selectedTopicId,
                     transitionSpec = {
-                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
+                        androidx.compose.animation.EnterTransition.None togetherWith ExitTransition.None
                     },
                     label = "savedTabs",
                 ) { selected ->
