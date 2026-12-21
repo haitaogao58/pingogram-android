@@ -181,3 +181,21 @@ GlassBottomBar 指示器/滑杆拇指 refractionScale 0.5 与底栏指示器一�
 空区也折射 aurora+sheet+行，不再白实心。例外保留：独立窗口
 sampleBackdrop=false 的菜单/面板 tint 较高保可读、errorContainer 功能色、
 气泡本体半透明不逐个折射。拖外观滑杆底栏与页内同步变化。
+
+## stage2.5：ambient rim + lens 收紧（2026-12-21 11:06 截图）
+
+念海原话：「还是均无液态玻璃效果」。截图诊断：页内件只有粉青色洗，
+无边缘高光/暗边/阴影——白色高光边在浅色背景上不可见；lens 高 24dp
+对小按钮太弥散，边缘弯曲摊没了。
+
+改（数值出处 Kyant0 官方示例 LiquidButton lens 约 12/24、Highlight
+ambient 式亮侧白/暗侧黑、克制 tint+柔影）：
+- rim highlight 改 ambient：左上白 0.95→右下黑 0.30 线性渐变 1.5dp，
+  内侧上亮下暗 2.5dp 厚度带；liquidGlass 链静息 InnerShadow
+  （radius 10dp、offset y 8dp、黑 0.10，库现成机制）。
+- lens 默认折射高 24→12dp、量 28→32dp，depthEffect 常开；滑杆默认值
+  同步，底栏药丸同份参数一起变（念海要求对接同一份，预期内）。
+  持久化旧默认值迁移 gp_defaults_v=25 一次性重置六项。
+- tintScale 默认 1→0.7、sheen 0.13→0.05、saturation 1.5→1.25、
+  背景强度默认 0.45→0.30，去粉青色洗，靠边缘立体而非颜色。
+- 文件夹条与动态头像重叠：FolderBarSpace.extra 多留一个 gap。

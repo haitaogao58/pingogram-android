@@ -69,7 +69,7 @@ internal fun FolderBar(
                 // Its inset and height: the same room the list leaves at that edge so the rows clear the bar.
                 .layout { measurable, constraints ->
                     val placeable = measurable.measure(constraints)
-                    space.extra = placeable.height.toDp()
+                    space.extra = placeable.height.toDp() + gap
                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                 }.padding(
                     start = gap,

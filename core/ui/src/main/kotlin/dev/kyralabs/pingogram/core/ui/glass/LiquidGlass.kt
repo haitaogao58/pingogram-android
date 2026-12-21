@@ -147,21 +147,21 @@ object GlassSprings {
 
 /** User-tunable liquid-glass parameters (Settings page), applied app-wide. */
 data class GlassParams(
-    val refractionHeight: Float = 24f,
-    val refractionAmount: Float = 28f,
+    val refractionHeight: Float = 12f,
+    val refractionAmount: Float = 32f,
     val chromaticAberration: Float = 0.5f,
     val highlight: Float = 1f,
-    val tintScale: Float = 1f,
-    val sheen: Float = 0.13f,
+    val tintScale: Float = 0.7f,
+    val sheen: Float = 0.05f,
     val blur: Float = 0f,
-    val saturation: Float = 1.5f,
+    val saturation: Float = 1.25f,
     // "Q弹强度" 0..1 (stage 2): drives every GlassSprings damping ratio;
     // the default is the natural档 (see GlassSprings.NATURAL_BOUNCE).
     val bounce: Float = GlassSprings.NATURAL_BOUNCE,
     // "背景强度" 0..1.5 (stage 2.3): strength of the visible aurora
     // wallpaper layer in-page glass refracts (GlassBackdropBackground).
     // Default is clearly visible; 0 turns it back to a plain surface.
-    val backgroundStrength: Float = 0.45f,
+    val backgroundStrength: Float = 0.30f,
 )
 
 object GlassSettings {
@@ -175,6 +175,20 @@ object GlassSettings {
     fun load(context: Context) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val d = GlassParams()
+        // Stage 2.5 defaults migration: persisted stage<=2.4 defaults
+        // (lens 24/28, sheen 0.13, saturation 1.5, bg 0.45) would mask
+        // the Kyant-tightened defaults forever; reset those five once.
+        if (prefs.getInt("gp_defaults_v", 0) < 25) {
+            prefs.edit()
+                .putFloat("gp_refraction_height", d.refractionHeight)
+                .putFloat("gp_refraction_amount", d.refractionAmount)
+                .putFloat("gp_tint_scale", d.tintScale)
+                .putFloat("gp_sheen", d.sheen)
+                .putFloat("gp_saturation", d.saturation)
+                .putFloat("gp_background_strength", d.backgroundStrength)
+                .putInt("gp_defaults_v", 25)
+                .apply()
+        }
         params = GlassParams(
             refractionHeight = prefs.getFloat("gp_refraction_height", d.refractionHeight),
             refractionAmount = prefs.getFloat("gp_refraction_amount", d.refractionAmount),
@@ -432,13 +446,18 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
             style = Stroke(width = 2.dp.toPx()),
         )
     }
-    val inset = 1.5.dp.toPx()
+    // Stage 2.5 ambient rim (Kyant Highlight.Ambient recipe): bright
+    // top-left, dark bottom-right. A white-only rim is invisible on the
+    // light theme (owner stage2.4: "还是均无液态玻璃效果" — pink/cyan
+    // wash, no edge); the dark lower rim is what gives the piece a
+    // silhouette and thickness on a pale background.
+    val inset = 0.75.dp.toPx()
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.95f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.25f * h).coerceIn(0f, 1f)),
+                Color.Black.copy(alpha = (0.30f * h).coerceIn(0f, 1f)),
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
@@ -449,7 +468,24 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
             (cornerRadiusPx - inset).coerceAtLeast(0f),
             (cornerRadiusPx - inset).coerceAtLeast(0f),
         ),
-        style = Stroke(width = 1.2.dp.toPx()),
+        style = Stroke(width = 1.5.dp.toPx()),
+    )
+    // Inner bottom shade + top light, inside the rim: thickness cue.
+    val shadeInset = 2.dp.toPx()
+    drawRoundRect(
+        brush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
+            0.35f to Color.Transparent,
+            0.7f to Color.Transparent,
+            1f to Color.Black.copy(alpha = (0.22f * h).coerceIn(0f, 1f)),
+        ),
+        topLeft = Offset(shadeInset, shadeInset),
+        size = androidx.compose.ui.geometry.Size(size.width - 2 * shadeInset, size.height - 2 * shadeInset),
+        cornerRadius = CornerRadius(
+            (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
+            (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
+        ),
+        style = Stroke(width = 2.5.dp.toPx()),
     )
 }
 
@@ -510,7 +546,7 @@ fun Modifier.liquidGlass(
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
                     refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() * refractionScale,
-                    depthEffect = press > 0.01f,
+                    depthEffect = true,
                     chromaticAberration =
                         (gp.chromaticAberration + 0.5f * press) * (0.35f + 0.65f * refractionScale),
                 )
@@ -530,7 +566,17 @@ fun Modifier.liquidGlass(
             onDrawFront = {
                 drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge, edgeAlpha)
             },
-        )
+        ).innerShadow(shape = shape) {
+            // Resting inner shadow (Kyant Default-ish, thinned): the
+            // top-inner shade that reads as glass thickness. Press
+            // deepens it via the components' own press innerShadow.
+            InnerShadow(
+                radius = 10.dp,
+                offset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp),
+                color = Color.Black.copy(alpha = 0.10f),
+                alpha = 1f,
+            )
+        }
     } else {
         // Fallback glass for API < 33 or lightweight buttons.
         Modifier
