@@ -273,8 +273,9 @@ fun rememberPageTransitioning(
     val previous = remember { PreviousEntry() }
     var active by remember { mutableStateOf(false) }
     val density = LocalDensity.current
-    LaunchedEffect(density) {
-        snapshotFlow { WindowInsets.ime.getBottom(density) }.collect { PageTransition.noteImeBottom(it) }
+    val ime = WindowInsets.ime
+    LaunchedEffect(density, ime) {
+        snapshotFlow { ime.getBottom(density) }.collect { PageTransition.noteImeBottom(it) }
     }
     LaunchedEffect(entry) {
         val current = entry ?: return@LaunchedEffect

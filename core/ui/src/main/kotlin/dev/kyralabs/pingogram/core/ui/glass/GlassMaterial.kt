@@ -71,7 +71,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.ToggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
@@ -141,44 +141,42 @@ private fun Modifier.glassShadow(elevation: Dp, shape: Shape): Modifier =
     if (elevation > 0.dp) shadow(elevation, shape, clip = false) else this
 
 @Composable
-private fun ButtonElevation?.shadowDp(interactionSource: MutableInteractionSource?): Dp {
+private fun ButtonElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
     if (this == null) return 0.dp
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(source)
+    val shadow by shadowElevation(enabled, source)
     return shadow
 }
 
 @Composable
-private fun CardElevation?.shadowDp(interactionSource: MutableInteractionSource?): Dp {
+private fun CardElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
     if (this == null) return 0.dp
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(source)
+    val shadow by shadowElevation(enabled, source)
     return shadow
 }
 
 @Composable
-private fun ChipElevation?.shadowDp(interactionSource: MutableInteractionSource?): Dp {
+private fun ChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
     if (this == null) return 0.dp
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(source)
+    val shadow by shadowElevation(enabled, source)
     return shadow
 }
 
 @Composable
-private fun SelectableChipElevation?.shadowDp(interactionSource: MutableInteractionSource?): Dp {
+private fun SelectableChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
     if (this == null) return 0.dp
     val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(source)
+    val shadow by shadowElevation(enabled, source)
     return shadow
 }
 
 @Composable
-private fun FloatingActionButtonElevation?.shadowDp(interactionSource: MutableInteractionSource?): Dp {
-    if (this == null) return 0.dp
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(source)
-    return shadow
-}
+// FloatingActionButtonElevation.shadowElevation is internal in material3, so a
+// caller elevation cannot be resolved to a shadow here; glass FABs stay flat
+// (the wrapper default is null, so nothing changes unless a call site asks).
+private fun FloatingActionButtonElevation?.shadowDp(): Dp = 0.dp
 
 @Composable
 private fun buttonImpl(
@@ -228,7 +226,7 @@ fun GlassMaterialButton(
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(
     onClick, modifier, enabled, colors, contentPadding, shapes?.shape ?: shape, sampleBackdrop,
-    border, elevation.shadowDp(interactionSource), content,
+    border, elevation.shadowDp(enabled, interactionSource), content,
 )
 
 @Composable
@@ -254,7 +252,7 @@ fun GlassMaterialFilledTonalButton(
         disabledContentColor = Color.Unspecified,
     ),
     contentPadding, shapes?.shape ?: shape, sampleBackdrop, border,
-    elevation.shadowDp(interactionSource), content,
+    elevation.shadowDp(enabled, interactionSource), content,
 )
 
 @Composable
@@ -273,7 +271,7 @@ fun GlassMaterialOutlinedButton(
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(
     onClick, modifier, enabled, colors, contentPadding, shapes?.shape ?: shape, sampleBackdrop,
-    border, elevation.shadowDp(interactionSource), content,
+    border, elevation.shadowDp(enabled, interactionSource), content,
 )
 
 @Composable
@@ -292,7 +290,7 @@ fun GlassMaterialTextButton(
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(
     onClick, modifier, enabled, colors, contentPadding, shapes?.shape ?: shape, sampleBackdrop,
-    border, elevation.shadowDp(interactionSource), content,
+    border, elevation.shadowDp(enabled, interactionSource), content,
 )
 
 @Composable
@@ -429,7 +427,7 @@ fun GlassMaterialFab(
 ) {
     GlassIconButton(
         onClick = onClick,
-        modifier = modifier.glassShadow(elevation.shadowDp(interactionSource), shape),
+        modifier = modifier.glassShadow(elevation.shadowDp(), shape),
         size = 56.dp,
         shape = shape,
         tint = glassTint(
@@ -464,7 +462,7 @@ fun GlassMaterialExtendedFab(
 ) {
     GlassButton(
         onClick = onClick,
-        modifier = modifier.glassShadow(elevation.shadowDp(interactionSource), shape),
+        modifier = modifier.glassShadow(elevation.shadowDp(), shape),
         shape = shape,
         tint = glassTint(
             if (containerColor == Color.Unspecified) MaterialTheme.colorScheme.primaryContainer else containerColor,
@@ -541,7 +539,7 @@ fun GlassMaterialAssistChip(
 ) = chipImpl(
     onClick, label, modifier, enabled, false, leadingIcon, trailingIcon, sampleBackdrop,
     shapes?.shape ?: shape, colors?.containerColor, colors?.labelColor, border,
-    elevation.shadowDp(interactionSource),
+    elevation.shadowDp(enabled, interactionSource),
 )
 
 @Composable
@@ -561,7 +559,7 @@ fun GlassMaterialSuggestionChip(
 ) = chipImpl(
     onClick, label, modifier, enabled, false, icon, null, sampleBackdrop,
     shapes?.shape ?: shape, colors?.containerColor, colors?.labelColor, border,
-    elevation.shadowDp(interactionSource),
+    elevation.shadowDp(enabled, interactionSource),
 )
 
 @Composable
@@ -585,7 +583,7 @@ fun GlassMaterialFilterChip(
     shapes?.shape ?: shape,
     if (selected) colors?.selectedContainerColor else colors?.containerColor,
     if (selected) colors?.selectedLabelColor else colors?.labelColor,
-    border, elevation.shadowDp(interactionSource),
+    border, elevation.shadowDp(enabled, interactionSource),
 )
 
 @Composable
@@ -610,7 +608,7 @@ fun GlassMaterialInputChip(
     shapes?.shape ?: shape,
     if (selected) colors?.selectedContainerColor else colors?.containerColor,
     if (selected) colors?.selectedLabelColor else colors?.labelColor,
-    border, elevation.shadowDp(interactionSource),
+    border, elevation.shadowDp(enabled, interactionSource),
 )
 
 @Composable
@@ -863,13 +861,21 @@ fun GlassMaterialSlider(
                 interactionSource = source,
             )
         } else {
+            // The value overload has no thumb/track slots; the SliderState
+            // overload does. The state follows the caller's value while the
+            // finger does not hold it (same pattern as the export sliders).
+            val sliderState = remember { androidx.compose.material3.SliderState(value, steps, valueRange) }
+            androidx.compose.runtime.LaunchedEffect(value) {
+                if (!sliderState.isDragging) sliderState.value = value
+            }
             androidx.compose.material3.Slider(
-                value = value,
-                onValueChange = onValueChange,
+                state = sliderState,
+                onValueChange = { v ->
+                    sliderState.value = v
+                    onValueChange(v)
+                },
                 modifier = modifier,
                 enabled = enabled,
-                valueRange = valueRange,
-                steps = steps,
                 onValueChangeFinished = onValueChangeFinished,
                 colors = resolvedColors,
                 interactionSource = source,
@@ -946,7 +952,7 @@ fun GlassMaterialCard(
     ) {
         Column(
             modifier = modifier
-                .glassShadow(elevation.shadowDp(null), shape)
+                .glassShadow(elevation.shadowDp(enabled = true, interactionSource = null), shape)
                 .clip(shape)
                 .liquidGlass(
                     shape = shape,
@@ -987,7 +993,7 @@ fun GlassMaterialCard(
     ) {
         Column(
             modifier = modifier
-                .glassShadow(elevation.shadowDp(interactionSource), resolvedShape)
+                .glassShadow(elevation.shadowDp(enabled, interactionSource), resolvedShape)
                 .clip(resolvedShape)
                 .liquidGlass(
                     shape = resolvedShape,
@@ -1350,7 +1356,8 @@ fun GlassMaterialTextField(
         interactionSource = interactionSource,
         shape = shape,
         colors = transparentFieldColors(colors),
-        contentPadding = contentPadding,
+        // contentPadding is not forwarded: the value-based Material
+        // overload has no such parameter (only the state overload does).
     )
 }
 
@@ -1405,7 +1412,8 @@ fun GlassMaterialTextField(
         interactionSource = interactionSource,
         shape = shape,
         colors = transparentFieldColors(colors),
-        contentPadding = contentPadding,
+        // contentPadding is not forwarded: the value-based Material
+        // overload has no such parameter (only the state overload does).
     )
 }
 
@@ -1460,7 +1468,8 @@ fun GlassMaterialOutlinedTextField(
         interactionSource = interactionSource,
         shape = shape,
         colors = transparentFieldColors(colors),
-        contentPadding = contentPadding,
+        // contentPadding is not forwarded: the value-based Material
+        // overload has no such parameter (only the state overload does).
     )
 }
 

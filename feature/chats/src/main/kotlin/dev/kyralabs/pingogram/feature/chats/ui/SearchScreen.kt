@@ -157,8 +157,9 @@ internal fun SearchScreen(
     val exitingNow by rememberUpdatedState(exiting)
     val density = LocalDensity.current
     var frozenImeBottom by remember { mutableIntStateOf(0) }
-    LaunchedEffect(density) {
-        snapshotFlow { WindowInsets.ime.getBottom(density) }.collect { bottom ->
+    val ime = WindowInsets.ime
+    LaunchedEffect(density, ime) {
+        snapshotFlow { ime.getBottom(density) }.collect { bottom ->
             if (!exitingNow) frozenImeBottom = bottom
         }
     }

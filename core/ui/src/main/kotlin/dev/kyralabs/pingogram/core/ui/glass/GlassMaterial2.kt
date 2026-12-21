@@ -373,7 +373,8 @@ fun GlassMaterialToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
-            shapes = shapes,
+            shapes = shapes ?: androidx.compose.material3.ToggleButtonDefaults
+                .shapesFor(androidx.compose.material3.ToggleButtonDefaults.MinHeight),
             colors = (colors ?: androidx.compose.material3.ToggleButtonDefaults.colors()).copy(
                 containerColor = Color.Transparent,
                 checkedContainerColor = Color.Transparent,
@@ -432,9 +433,9 @@ fun GlassMaterialSecureTextField(
         // is the password mask, owned by the Material component.
         keyboardOptions = keyboardOptions,
         onKeyboardAction = onKeyboardAction,
-        lineLimits = lineLimits,
         onTextLayout = onTextLayout,
-        scrollState = scrollState,
+        // lineLimits/scrollState are not forwarded: SecureTextField has
+        // no such parameters (single-line masked input owns its scroll).
         shape = shape,
         colors = transparentFieldColors(colors),
         contentPadding = contentPadding,
