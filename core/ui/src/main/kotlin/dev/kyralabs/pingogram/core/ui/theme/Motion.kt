@@ -10,7 +10,9 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.PathEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandIn
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkOut
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
@@ -22,6 +24,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import kotlin.math.sign
@@ -89,6 +93,44 @@ fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
         expandFrom = Alignment.CenterVertically,
         clip = true,
     )
+
+/**
+ * Stage 3.6: a pushed page expands out of the tapped avatar/badge at
+ * window fraction ([fractionX], [fractionY]) and folds back into it,
+ * linearly and opaquely over the still-opaque page below. This is the
+ * manual-origin replacement for the full-screen shared-bounds container
+ * transform that blanked/ghosted on search return (stage 3.3): the
+ * destination is measured once at full size and only the expanding clip
+ * moves, nothing is drawn in a shared overlay and nothing crossfades.
+ * Official Compose shared elements (SharedTransitionLayout/sharedBounds)
+ * remain in use for media, where both sides are small.
+ */
+fun originExpandEnter(fractionX: Float, fractionY: Float): EnterTransition =
+    expandIn(
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
+        expandFrom = OriginAlignment(fractionX, fractionY),
+        clip = true,
+    )
+
+/** The outgoing half of [originExpandEnter]: folds back into the avatar. */
+fun originExpandExit(fractionX: Float, fractionY: Float): ExitTransition =
+    shrinkOut(
+        animationSpec = tween(durationMillis = 260, easing = LinearEasing),
+        shrinkTowards = OriginAlignment(fractionX, fractionY),
+        clip = true,
+    )
+
+/** Alignment at a window fraction: the expanding box stays centred on it. */
+private class OriginAlignment(
+    private val fractionX: Float,
+    private val fractionY: Float,
+) : Alignment {
+    override fun align(size: IntSize, space: IntSize, layoutDirection: androidx.compose.ui.unit.LayoutDirection): IntOffset =
+        IntOffset(
+            x = (fractionX * space.width - fractionX * size.width).toInt(),
+            y = (fractionY * space.height - fractionY * size.height).toInt(),
+        )
+}
 
 /** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades, on the fast
  * spatial spring so its touchable band shrinks away promptly and the screen below is usable at once (stage 3.3). */

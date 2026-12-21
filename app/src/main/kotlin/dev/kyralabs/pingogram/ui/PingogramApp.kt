@@ -31,6 +31,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -82,6 +83,7 @@ import dev.kyralabs.pingogram.core.ui.navigation.OverlayHost
 import dev.kyralabs.pingogram.core.ui.navigation.rememberOverlayNavigator
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.transition.AvatarOrigins
 import dev.kyralabs.pingogram.core.ui.transition.LocalSharedTransitionScope
 import dev.kyralabs.pingogram.core.ui.transition.ProvideSharedTransitionScope
 import dev.kyralabs.pingogram.feature.auth.ui.AuthProgressScreen
@@ -234,7 +236,12 @@ fun PingogramApp(
     val nowPlaying = rememberTabsNowPlaying(nowPlayingPill, openMessage)
     // Before the NavHost sets its graph, whose media viewer is an overlay destination.
     val overlays = rememberOverlayNavigator(navController)
-    SharedTransitionLayout(modifier) {
+    SharedTransitionLayout(
+        modifier.onSizeChanged {
+            AvatarOrigins.windowWidthPx = it.width
+            AvatarOrigins.windowHeightPx = it.height
+        },
+    ) {
         ProvideSharedTransitionScope(this) {
             OverlayHost(overlays) {
                 NavigationSuiteScaffold(

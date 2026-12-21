@@ -41,6 +41,9 @@ import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
+import dev.kyralabs.pingogram.core.ui.theme.originExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.originExpandExit
+import dev.kyralabs.pingogram.core.ui.transition.AvatarOrigins
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.ProvideSharedTransitionScope
 import dev.kyralabs.pingogram.feature.auth.navigation.authScreen
@@ -157,8 +160,10 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
 ): EnterTransition =
     when {
         targetState.destination.isFullScreen() -> fadeIn(motionScheme.defaultEffectsSpec())
-        // Stage 3.3 (owner direction): pushed screens unfold from the centre.
-        isPush() -> centerExpandEnter(motionScheme)
+        // Stage 3.6 (owner direction): a pushed page with an avatar/badge
+        // expands out of that avatar; the rest unfold from the centre.
+        isPush() -> targetState.originFraction()?.let { (x, y) -> originExpandEnter(x, y) }
+            ?: centerExpandEnter(motionScheme)
         else -> fadeThroughEnter(motionScheme)
     }
 
@@ -200,8 +205,9 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
 ): ExitTransition =
     when {
         initialState.destination.isFullScreen() -> effectsExit(motionScheme)
-        // Back: folds back into the centre it unfolded from.
-        isPop() -> centerExpandExit(motionScheme)
+        // Back: folds back into the avatar it expanded from, else centre.
+        isPop() -> initialState.originFraction()?.let { (x, y) -> originExpandExit(x, y) }
+            ?: centerExpandExit(motionScheme)
         else -> fadeThroughExit(motionScheme)
     }
 
@@ -300,4 +306,24 @@ private fun SessionNavigationEffect(
             MainActivityUiState.Loading -> Unit
         }
     }
+}
+
+/**
+ * Stage 3.6: the window fraction of the avatar/badge this destination was
+ * opened from (chat, profile, chat info, contact…), from [AvatarOrigins];
+ * null when the destination has no avatar id or none is on screen, and the
+ * centre expand stands in. The destination below stays opaque and this
+ * page is measured once — no shared overlay, no crossfade, so the stage
+ * 3.3 blank/ghost return cannot recur.
+ */
+private fun NavBackStackEntry.originFraction(): Pair<Float, Float>? {
+    val args = arguments ?: return null
+    val id = listOf("chatId", "userId", "id").firstNotNullOfOrNull { key ->
+        if (args.containsKey(key)) args.getLong(key).takeIf { it != 0L } else null
+    } ?: return null
+    val rect = AvatarOrigins.origin(id) ?: return null
+    val w = AvatarOrigins.windowWidthPx
+    val h = AvatarOrigins.windowHeightPx
+    if (w <= 0 || h <= 0) return null
+    return (rect.center.x / w).coerceIn(0f, 1f) to (rect.center.y / h).coerceIn(0f, 1f)
 }

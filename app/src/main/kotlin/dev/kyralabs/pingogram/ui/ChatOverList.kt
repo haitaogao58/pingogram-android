@@ -25,6 +25,7 @@ import dev.kyralabs.pingogram.core.ui.component.CoveringPanes
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanesState
 import dev.kyralabs.pingogram.core.ui.component.HideNavigationBar
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
+import dev.kyralabs.pingogram.core.ui.transition.AvatarOrigins
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -67,6 +68,9 @@ internal class ChatOverList(
 
     /** Opens chat [chatId] over the list, in place of the one open; at once while the list waits, as none shows. */
     fun open(chatId: Long) {
+        // Stage 3.6: expand out of the tapped row's avatar, captured now
+        // while only the list's avatar exists; Back folds back into it.
+        panes.originRect = AvatarOrigins.origin(chatId)
         saved.value = chatId
         shownChatId = chatId
         val spec = if (listWaits) springs.value.instant else springs.value.enter
@@ -123,6 +127,7 @@ internal class ChatOverList(
 
     /** The window lost its second pane: chat [chatId], which the detail pane showed, covers the list at once. */
     fun takeOver(chatId: Long) {
+        panes.originRect = null
         saved.value = chatId
         shownChatId = chatId
         scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(springs.value.instant) }

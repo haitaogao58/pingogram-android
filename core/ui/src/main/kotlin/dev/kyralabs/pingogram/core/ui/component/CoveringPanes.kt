@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -65,7 +67,11 @@ fun CoveringPanes(
     }
     val stillness = remember { Stillness() }
     LaunchedEffect(state, stillness) { tearDownOnceStill(state, stillness) }
-    Box(modifier.watchTouches(stillness)) {
+    Box(
+        modifier.watchTouches(stillness).onGloballyPositioned {
+            state.coverOffset = it.positionInWindow()
+        },
+    ) {
         CoveredLayer(state) {
             Box(
                 Modifier
@@ -175,7 +181,23 @@ internal fun CoveringPanesState.belowShift(): Float =
 private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
         val back = state.backProgress
-        if (back != null || state.leavesByGesture) {
+        val origin = state.originRect
+        if (origin != null && (back != null || state.leavesByGesture || state.progress.value < 1f)) {
+            // Stage 3.6: expand out of the tapped avatar and fold back
+            // into it, the clip rect lerping linearly between the avatar
+            // and the full window. A back gesture seeks the same clip
+            // with the finger (原样回退, 跟手); the content inside never
+            // moves, scales or fades, and the list below stays opaque —
+            // no overlay, no crossfade, no blank frame (stage 3.3).
+            val p = when {
+                back != null -> (1f - back).coerceIn(0f, 1f)
+                else -> state.progress.value.coerceIn(0f, 1f)
+            }
+            if (p < 1f) {
+                clip = true
+                shape = OriginExpandShape(p, origin.translate(-state.coverOffset))
+            }
+        } else if (back != null || state.leavesByGesture) {
             val scale = predictiveBackScale(back ?: state.releasedAt)
             scaleX = scale
             scaleY = scale
@@ -223,6 +245,33 @@ private class CenterBandShape(private val progress: Float) : Shape {
 }
 
 /**
+ * Stage 3.6: the clip that grows from the tapped avatar's rect to the
+ * whole window (and shrinks back into it), corner radius morphing from
+ * the avatar's circle to square. Linear in [progress]: uniform speed is
+ * the owner's first standard (线性), so no spring shapes the reveal.
+ */
+private class OriginExpandShape(
+    private val progress: Float,
+    private val origin: androidx.compose.ui.geometry.Rect,
+) : Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val p = progress
+        val left = origin.left * (1f - p)
+        val top = origin.top * (1f - p)
+        val right = origin.right + (size.width - origin.right) * p
+        val bottom = origin.bottom + (size.height - origin.bottom) * p
+        val radius = (origin.width / 2f) * (1f - p)
+        return Outline.Rounded(
+            RoundRect(left, top, right, bottom, CornerRadius(radius.coerceAtLeast(0f))),
+        )
+    }
+}
+
+/**
  * The cover's alpha, read in the draw phase. From Back by the button it stays under [LEAVING_ALPHA], so Back's first
  * frame, which draws the cover anyway, draws it into its layer, and the next one, which draws the layer below's for the
  * first time, only places it: the two first renders never share a frame.
@@ -234,7 +283,9 @@ internal fun CoveringPanesState.coverAlpha(): Float {
         // Opaque while the gesture is held, so the list below shows around the cover rather than through it (§5).
         back != null -> 1f
 
-        leavesByGesture -> progress
+        // With an avatar origin the fold-back clip is the exit; fading
+        // too would ghost the chat over the list (stage 3.5).
+        leavesByGesture -> if (originRect != null) 1f else progress
 
         // Stage 3.5: opaque from the first frame. Alpha = progress made the
         // whole chat translucent over the list for the whole unfold — the

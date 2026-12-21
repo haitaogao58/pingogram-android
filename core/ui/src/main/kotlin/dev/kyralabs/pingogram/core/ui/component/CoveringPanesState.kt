@@ -27,6 +27,16 @@ class CoveringPanesState(
      */
     internal val progress = Animatable(if (covering) 1f else 0f).apply { updateBounds(lowerBound = 0f) }
 
+    /**
+     * Stage 3.6: window bounds of the avatar the cover expands out of and
+     * folds back into (AvatarOrigins), captured when it was tapped; null
+     * keeps the centre band. Read in the draw phase.
+     */
+    var originRect by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+
+    /** The cover's own window offset, so [originRect] can be made local. */
+    internal var coverOffset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
+
     /** Whether the cover is wanted. */
     var isCovering by mutableStateOf(covering)
         private set
