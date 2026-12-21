@@ -345,7 +345,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f),
+                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f, refractionScale = 0.5f), // stage2.2: less double dispersion
         )
         Row(
             modifier =

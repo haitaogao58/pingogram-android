@@ -272,6 +272,7 @@ private fun FolderButton(
                                 // indicator tint exactly (secondaryContainer
                                 // at 0.32, GlassCanonical.selectedTint).
                                 tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                                edgeAlpha = 0f, // stage2.2: single rim, no double edge
                             )
                     } else {
                         Modifier

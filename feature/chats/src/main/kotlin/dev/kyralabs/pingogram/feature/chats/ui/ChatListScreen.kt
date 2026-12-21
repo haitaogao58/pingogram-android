@@ -319,7 +319,7 @@ private fun ChatListBody(
         val listPadding =
             remember(sheetPadding, showsTabs, tabsAtBottom) {
                 (if (showsTabs) folderBar.padding(sheetPadding, tabsAtBottom) else sheetPadding)
-                    .plusBottom(72.dp)
+                    .plusBottom(0.dp) // stage2.2: insets already clear the bar
             }
         Column(Modifier.fillMaxSize()) {
             // Takes no room while it shows nothing.

@@ -312,7 +312,7 @@ private fun ContactsList(
     // instead of under it (owner screenshot: rows under the bar, rainbow
     // refraction stripe across them).
     val listPadding =
-        remember(contentPadding, inset) { contentPadding.withTop(0.dp).plusSides(inset).plusBottom(72.dp) }
+        remember(contentPadding, inset) { contentPadding.withTop(0.dp).plusSides(inset).plusBottom(44.dp) } // stage2.2: clear add-contact only
     val showsIndex = content is ContactsContent.Contacts && content.showsIndex
     // The rows end before the index, so their trailing icons and buttons never sit under its letters.
     val indexWidth = LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp }

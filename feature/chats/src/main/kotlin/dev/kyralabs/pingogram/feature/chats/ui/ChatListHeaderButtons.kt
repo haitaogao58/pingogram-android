@@ -141,15 +141,15 @@ internal fun HeaderAccountButton(
                             .liquidGlass(
                                 shape = CircleShape,
                                 tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                            ).padding(5.dp),
+                            ).padding(7.dp),
                     ) {
                         Avatar(
                             photo = shown.photo,
                             name = shown.name.resolve(),
                             id = shown.id,
-                            size = avatarSize - 10.dp,
+                            size = avatarSize - 14.dp,
                             shape = AvatarShape.Circle,
-                            onSelection = true,
+                            onSelection = false, // stage2.2: was primary solid disc
                         )
                     }
                 } else {
