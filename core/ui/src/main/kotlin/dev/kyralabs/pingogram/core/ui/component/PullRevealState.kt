@@ -151,3 +151,40 @@ fun rememberPullRevealState(
     }
 }
 
+
+/**
+ * [innerPadding] with its top held at the collapsed header's height (stage
+ * 3.3 pull perf): the Scaffold recomposes its content with a new top padding
+ * on every pull frame as the header grows, and a body that takes that padding
+ * recomposes and relayouts its whole list with it. Subtracting the reveal
+ * distance gives the constant collapsed top (rounded to half a dp so float
+ * jitter never changes it), so the returned padding is one remembered
+ * instance through the whole pull and the body skips; the body instead
+ * offsets its list by the same extra distance in the layout phase, which
+ * moves placement only — no remeasure, no viewport resize, no backdrop
+ * recording resize.
+ */
+@Composable
+fun rememberCollapsedPadding(
+    innerPadding: androidx.compose.foundation.layout.PaddingValues,
+    extraPx: () -> Float,
+): androidx.compose.foundation.layout.PaddingValues {
+    val density = LocalDensity.current
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val revealDp = with(density) { extraPx().toDp() }
+    val collapsedTop =
+        ((innerPadding.calculateTopPadding() - revealDp).value * 2f).let {
+            (kotlin.math.round(it) / 2f).dp
+        }
+    val start = innerPadding.calculateLeftPadding(layoutDirection)
+    val end = innerPadding.calculateRightPadding(layoutDirection)
+    val bottom = innerPadding.calculateBottomPadding()
+    return remember(collapsedTop, start, end, bottom) {
+        androidx.compose.foundation.layout.PaddingValues(
+            start = start,
+            top = collapsedTop,
+            end = end,
+            bottom = bottom,
+        )
+    }
+}

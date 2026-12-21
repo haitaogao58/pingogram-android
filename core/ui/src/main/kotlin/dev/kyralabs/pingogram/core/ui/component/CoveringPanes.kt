@@ -10,18 +10,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kyralabs.pingogram.core.ui.navigation.Covered
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.TeardownTrace
@@ -35,9 +39,11 @@ import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
  * frame of Back it is started again and only its layer's alpha changes. While the cover is wanted, no screen reader,
  * focus or touch reaches [below].
  *
- * The cover comes in on the shared axis X, [below] doing the outgoing half; Back by the button plays it in reverse,
- * and a back gesture scales the cover with the gesture over [below], which stays as it is. All of it in graphics
- * layers, read in the draw phase: no frame of it composes.
+ * Stage 3.3 (owner direction): the cover unfolds from the centre of the window, a rounded centre band growing up
+ * and down until it fills the screen, [below] fading and settling back under it; Back by the button folds it back
+ * into the centre, and a back gesture scales the cover with the gesture over [below], which stays as it is. All of
+ * it in graphics layers, read in the draw phase: no frame of it composes, relayouts, or resizes a backdrop
+ * recording — only the cover layer's clip and the layers' alpha/scale move.
  *
  * A cover that has gone out stays composed, stopped and neither laid out nor drawn ([CoverLayer]); its composition,
  * and the view models it holds, are disposed of in a later frame, once no finger, scroll or fling moves [below]
@@ -51,8 +57,6 @@ fun CoveringPanes(
     cover: @Composable () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val distance = with(LocalDensity.current) { SharedAxisDistance.toPx() }
-    val towardsEnd = if (LocalLayoutDirection.current == LayoutDirection.Ltr) 1f else -1f
     // Focus in the layer below leaves it as the cover comes, and any that enters it while covered (its own request)
     // leaves at once; focus elsewhere (the cover's own) is left alone.
     val focusManager = LocalFocusManager.current
@@ -70,7 +74,7 @@ fun CoveringPanes(
                         belowFocus.has = it.hasFocus
                         if (it.hasFocus && state.isCovering) focusManager.clearFocus(force = true)
                     }.then(if (state.isCovering) Covered else Modifier)
-                    .belowMotion(state, distance, towardsEnd)
+                    .belowMotion(state)
                     .nestedScroll(stillness),
             ) { below() }
         }
@@ -80,7 +84,7 @@ fun CoveringPanes(
                     state,
                     Modifier
                         .then(if (state.isCovering) TakesTouches else Modifier)
-                        .coverMotion(state, distance, towardsEnd),
+                        .coverMotion(state),
                     cover,
                 )
             }
@@ -146,15 +150,15 @@ private fun CoveredLayer(
 }
 
 /** The layer below's part: shared axis X's outgoing half while the cover comes in or leaves by the button. */
-private fun Modifier.belowMotion(
-    state: CoveringPanesState,
-    distance: Float,
-    towardsEnd: Float,
-): Modifier =
+private fun Modifier.belowMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
         val shift = state.belowShift()
-        translationX = -towardsEnd * distance * shift
-        alpha = 1f - shift
+        // Settles back a touch as the cover unfolds over it; alpha still
+        // reaches 0 in, so the covered layer is never drawn (see above).
+        val scale = 1f - 0.03f * shift
+        scaleX = scale
+        scaleY = scale
+        alpha = 1f - shift * shift
     }
 
 /** How far the layer below has gone out with the cover (0 to 1): its alpha is 1 less this. Read in the draw phase. */
@@ -168,11 +172,7 @@ internal fun CoveringPanesState.belowShift(): Float =
  * The cover's part: shared axis X's incoming half, or with a back gesture its scale, opaque while the gesture is held,
  * following the gesture and then leaving from where it was released.
  */
-private fun Modifier.coverMotion(
-    state: CoveringPanesState,
-    distance: Float,
-    towardsEnd: Float,
-): Modifier =
+private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
         val back = state.backProgress
         if (back != null || state.leavesByGesture) {
@@ -180,10 +180,46 @@ private fun Modifier.coverMotion(
             scaleX = scale
             scaleY = scale
         } else {
-            translationX = towardsEnd * distance * (1f - state.progress.value)
+            // Unfold from the centre: clip to a rounded band that grows up
+            // and down with the progress (overshoot past 1 just unclips), the
+            // content itself undistorted and never relaid out.
+            val progress = state.progress.value
+            if (progress < 1f) {
+                clip = true
+                shape = CenterBandShape(progress.coerceIn(0f, 1f))
+            }
+            val scale = 0.98f + 0.02f * progress.coerceIn(0f, 1f)
+            scaleX = scale
+            scaleY = scale
         }
         alpha = state.coverAlpha()
     }
+
+/**
+ * The centre band the cover is clipped to while it unfolds (stage 3.3): inset
+ * from the top and bottom by half the unrevealed height, a little from the
+ * sides, with corners that square off as it fills the window.
+ */
+private class CenterBandShape(private val progress: Float) : Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: LayoutDirection,
+        density: Density,
+    ): Outline {
+        val insetY = size.height * (1f - progress) / 2f
+        val insetX = size.width * 0.04f * (1f - progress)
+        val radius = with(density) { 28.dp.toPx() } * (1f - progress)
+        return Outline.Rounded(
+            RoundRect(
+                left = insetX,
+                top = insetY,
+                right = size.width - insetX,
+                bottom = size.height - insetY,
+                cornerRadius = CornerRadius(radius),
+            ),
+        )
+    }
+}
 
 /**
  * The cover's alpha, read in the draw phase. From Back by the button it stays under [LEAVING_ALPHA], so Back's first

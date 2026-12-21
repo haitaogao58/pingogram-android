@@ -446,6 +446,14 @@ fun Modifier.glassAuroraBackground(): Modifier {
 @Composable
 private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
     val colors = MaterialTheme.colorScheme
+    // Stage 3.3 pull perf: drawWithCache re-runs whenever the size changes,
+    // and a pull-down header used to shrink the recorded list box every
+    // frame — re-rasterising ten full-screen gradients into a fresh bitmap
+    // per frame. Keep the bitmap in a holder and reuse it while the width,
+    // theme and strength hold and it is at least as tall as asked: the
+    // aurora is soft glows, drawing its top crop at a shorter height is the
+    // same picture. It is rebuilt only when it must grow or its inputs change.
+    val holder = remember { AuroraBitmapHolder() }
     return drawWithCache {
         val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
         val bgBlur = GlassSettings.params.backgroundBlur
@@ -454,13 +462,45 @@ private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
         } else {
             val w = size.width.toInt().coerceAtLeast(1)
             val h = size.height.toInt().coerceAtLeast(1)
-            val bitmap = ImageBitmap(w, h)
-            CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), size) {
-                drawAurora(colors, strength, null, bgBlur)
+            val cached = holder.bitmap
+            val bitmap =
+                if (
+                    cached != null && holder.width == w && holder.height >= h &&
+                    holder.colors == colors && holder.strength == strength && holder.bgBlur == bgBlur
+                ) {
+                    cached
+                } else {
+                    ImageBitmap(w, h).also { fresh ->
+                        CanvasDrawScope().draw(this, layoutDirection, Canvas(fresh), size) {
+                            drawAurora(colors, strength, null, bgBlur)
+                        }
+                        holder.bitmap = fresh
+                        holder.width = w
+                        holder.height = h
+                        holder.colors = colors
+                        holder.strength = strength
+                        holder.bgBlur = bgBlur
+                    }
+                }
+            onDrawBehind {
+                drawImage(
+                    image = bitmap,
+                    srcSize = IntSize(size.width.toInt().coerceAtMost(bitmap.width), size.height.toInt().coerceAtMost(bitmap.height)),
+                    dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+                )
             }
-            onDrawBehind { drawImage(bitmap) }
         }
     }
+}
+
+/** The aurora bitmap [cachedAuroraBackground] reuses across size changes (stage 3.3). */
+private class AuroraBitmapHolder {
+    var bitmap: ImageBitmap? = null
+    var width: Int = 0
+    var height: Int = 0
+    var colors: ColorScheme? = null
+    var strength: Float = Float.NaN
+    var bgBlur: Float = Float.NaN
 }
 
 private fun DrawScope.drawAurora(
@@ -802,6 +842,10 @@ fun GlassIconButton(
     shape: Shape = CircleShape,
     sampleBackdrop: Boolean = true,
     refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+    // Stage 3.3: a button gated by a reveal animation (the pull shortcuts)
+    // is disabled until it has mostly appeared but must not dim while it
+    // fades in; it passes 1f and lets the reveal's own alpha speak.
+    disabledAlpha: Float = 0.45f,
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -817,7 +861,7 @@ fun GlassIconButton(
         Box(
             modifier = modifier
                 .size(size)
-                .alpha(if (enabled) 1f else 0.45f)
+                .alpha(if (enabled) 1f else disabledAlpha)
                 .clip(shape)
                 .liquidGlass(
                     shape = shape,

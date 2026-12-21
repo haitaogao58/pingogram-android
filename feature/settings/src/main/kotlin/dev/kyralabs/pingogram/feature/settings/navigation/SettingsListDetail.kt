@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.settings.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -29,7 +31,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
@@ -46,11 +47,10 @@ import dev.kyralabs.pingogram.core.ui.component.showInDetailPane
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXEnter
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXExit
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.SettingsPage
 import dev.kyralabs.pingogram.feature.settings.ui.SettingsPageSelection
@@ -276,14 +276,13 @@ private fun SettingsPagePane(
     ) {
         val navController = rememberNavController()
         val motionScheme = MaterialTheme.motionScheme
-        val axisDistance = with(LocalDensity.current) { SharedAxisDistance.roundToPx() }
-        NavHost(
+            NavHost(
             navController = navController,
             startDestination = page.route,
-            enterTransition = { sharedAxisXEnter(motionScheme, axisDistance, forward = true) },
-            exitTransition = { sharedAxisXExit(motionScheme, axisDistance, forward = true) },
-            popEnterTransition = { sharedAxisXEnter(motionScheme, axisDistance, forward = false) },
-            popExitTransition = { sharedAxisXExit(motionScheme, axisDistance, forward = false) },
+            enterTransition = { centerExpandEnter(motionScheme) },
+            exitTransition = { fadeOut(motionScheme.fastEffectsSpec()) },
+            popEnterTransition = { fadeIn(motionScheme.defaultEffectsSpec()) },
+            popExitTransition = { centerExpandExit(motionScheme) },
             predictivePopEnterTransition = { predictiveBackPopEnter() },
             predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
         ) {

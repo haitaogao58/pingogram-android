@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.union
@@ -67,9 +68,12 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
+import dev.kyralabs.pingogram.core.ui.component.PullRevealState
+import dev.kyralabs.pingogram.core.ui.component.rememberCollapsedPadding
 import dev.kyralabs.pingogram.core.ui.component.rememberPullRevealState
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
@@ -245,12 +249,19 @@ internal fun ChatListScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = insets,
         ) { innerPadding ->
+          // Stage 3.3 pull perf: the body takes the collapsed padding, one
+          // stable instance through the pull, so it skips recomposing while
+          // the header grows; it offsets the list by the reveal distance in
+          // the layout phase instead of the list's viewport shrinking and
+          // relayouting every row (and resizing its backdrop recording and
+          // aurora bitmap) on every pull frame.
+          val bodyPadding = rememberCollapsedPadding(innerPadding) { pullReveal.revealPx }
           Box(Modifier.fillMaxSize().glassAuroraBackground()) {
             ChatListBody(
                 state,
                 onEvent,
                 listStates,
-                innerPadding,
+                bodyPadding,
                 openChatId,
                 folderSwitch,
                 neighbours,
@@ -258,6 +269,7 @@ internal fun ChatListScreen(
                 stories,
                 onEditFolder,
                 listBackdrop,
+                pullReveal,
             )
           }
         }
@@ -321,6 +333,7 @@ private fun ChatListBody(
     stories: (@Composable (Modifier) -> Unit)?,
     onEditFolder: ((folderId: Int?) -> Unit)?,
     listBackdrop: dev.kyralabs.pingogram.core.ui.glass.GlassBackdrop,
+    pullReveal: PullRevealState,
 ) {
     val state = rememberShownList(uiState, listStates, folderSwitch)
     val hasStories = stories != null
@@ -347,9 +360,18 @@ private fun ChatListBody(
                     .plusBottom(0.dp)
             }
         Column(Modifier.fillMaxSize()) {
-            // Takes no room while it shows nothing.
-            Box(Modifier.fillMaxWidth().padding(sheetPadding.sidesOnly()).padding(top = innerPadding.calculateTopPadding()), Alignment.TopCenter) { header() }
-            Box(Modifier.weight(1f)) {
+            // Takes no room while it shows nothing. It and the list below
+            // offset by the pull's reveal in the layout phase (stage 3.3):
+            // placement only, the list's size and rows never relayout.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .offset { IntOffset(0, pullReveal.revealPx.toInt()) }
+                    .padding(sheetPadding.sidesOnly())
+                    .padding(top = innerPadding.calculateTopPadding()),
+                Alignment.TopCenter,
+            ) { header() }
+            Box(Modifier.weight(1f).offset { IntOffset(0, pullReveal.revealPx.toInt()) }) {
                 // Stage 2.6: the list is recorded; the folder bar floats over
                 // it as a sibling sampling that recording, so rows bend at
                 // its rim while scrolling (the floating bar's relationship).

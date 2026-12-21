@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCenterAlignedTopAppBar as CenterAlignedTopAppBar
@@ -101,9 +103,10 @@ internal fun ChatTopBar(
     containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     style: ChatHeaderStyle = MaterialTheme.chatStyle.headerStyle,
 ) {
-    // Liquid glass (stage 2): the bar itself is a glass sheet over the messages, rounded at the
-    // bottom; Material paints no container of its own over the refraction.
-    val barShape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp)
+    // Stage 3.3 (owner direction): no glass sheet behind the whole bar any
+    // more — the title is one horizontal rounded glass bar of its own and
+    // the back/action buttons are glass circles, all floating over the
+    // messages and sampling them. Material paints no container.
     val barColors =
         TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
@@ -117,11 +120,7 @@ internal fun ChatTopBar(
     // The two bars crossfade in place, the same height; a new count changes the selection bar's title, not the bar.
     StateCrossfade(
         targetState = selectedCount,
-        modifier =
-            modifier.chatGlass(
-                shape = barShape,
-                tint = containerColor.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
-            ),
+        modifier = modifier,
         contentKey = { it != null },
         label = "ChatTopBar",
     ) { count ->
@@ -136,31 +135,33 @@ internal fun ChatTopBar(
             val more = moreItems(header, onSearch, openInfo, barActions, onOpenWallpaper)
             val title = @Composable { ChatTitle(header, connection.labelRes(), onOpenProfile, onOpenChatInfo, compact) }
             val navigation = @Composable { ChatNavigationIcon(selectedCount = null, onClearSelection = {}, onBack) }
-            if (compact) {
-                TopAppBar(
-                    title = title,
-                    navigationIcon = navigation,
-                    actions = { MoreMenu(more) },
-                    expandedHeight = height,
-                    colors = barColors,
-                    contentPadding = edgePadding,
-                )
-            } else {
-                CenterAlignedTopAppBar(
-                    title = title,
-                    navigationIcon = navigation,
-                    actions = {
+            TopAppBar(
+                title = title,
+                navigationIcon = navigation,
+                actions = {
+                    if (!compact) {
                         DetailedActions(header, onSecretChatEvent, onSetMuted, topicAction)
-                        MoreMenu(more)
-                    },
-                    expandedHeight = height,
-                    colors = barColors,
-                    contentPadding = edgePadding,
-                )
-            }
+                    }
+                    MoreMenu(more)
+                },
+                expandedHeight = height,
+                colors = barColors,
+                contentPadding = edgePadding,
+            )
         } else {
             TopAppBar(
-                title = { count?.let { SelectionTitle(it) } },
+                title = {
+                    count?.let {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .chatGlass(
+                                    shape = RoundedCornerShape(50),
+                                    tint = containerColor.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                                ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
+                        ) { SelectionTitle(it) }
+                    }
+                },
                 navigationIcon = { ChatNavigationIcon(count, onClearSelection, onBack) },
                 // The same height in selection mode, so entering it moves nothing.
                 expandedHeight = height,

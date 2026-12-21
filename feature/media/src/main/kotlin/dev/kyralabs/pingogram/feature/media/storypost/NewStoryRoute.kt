@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.media.storypost
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -23,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,9 +32,8 @@ import dev.kyralabs.pingogram.core.ui.file.PhotoCapture
 import dev.kyralabs.pingogram.core.ui.file.rememberPhotoCapture
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXEnter
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXExit
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
 import dev.kyralabs.pingogram.feature.media.R
 import kotlinx.coroutines.launch
@@ -57,7 +57,6 @@ internal fun NewStoryRoute(
     StoryEffects(viewModel, launchers, snackbarHostState, onClose)
     // The two steps move on the shared axis X (Q-18): composing comes in from the end, picking again from the start.
     val motionScheme = MaterialTheme.motionScheme
-    val distance = with(LocalDensity.current) { SharedAxisDistance.roundToPx() }
     // Back from composing to picking follows the predictive back gesture (docs/DESIGN_SYSTEM.md §5.1, Q-08).
     val steps =
         rememberSeekableSteps(
@@ -70,8 +69,11 @@ internal fun NewStoryRoute(
         modifier = modifier,
         transitionSpec = {
             val forward = targetState == NewStoryStep.Compose
-            sharedAxisXEnter(motionScheme, distance, forward) togetherWith
-                sharedAxisXExit(motionScheme, distance, forward) using
+            (if (forward) {
+                centerExpandEnter(motionScheme) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+            } else {
+                fadeIn(motionScheme.defaultEffectsSpec()) togetherWith centerExpandExit(motionScheme)
+            }) using
                 SizeTransform(clip = false) { _, _ -> motionScheme.defaultSpatialSpec() }
         },
     ) { step ->

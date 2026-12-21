@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.takeOrElse
 import dev.kyralabs.pingogram.core.navigation.ContactsRoute
@@ -79,6 +81,8 @@ import dev.kyralabs.pingogram.core.ui.component.ScrollToTopOnReselect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import dev.kyralabs.pingogram.core.ui.component.TabHeader
+import dev.kyralabs.pingogram.core.ui.component.PullRevealState
+import dev.kyralabs.pingogram.core.ui.component.rememberCollapsedPadding
 import dev.kyralabs.pingogram.core.ui.component.rememberPullRevealState
 import dev.kyralabs.pingogram.core.ui.component.TabHeaderTitle
 import dev.kyralabs.pingogram.core.ui.component.animateItem
@@ -165,6 +169,10 @@ internal fun ContactsScreen(
     // Stage 2.6 floating layer: body recorded, header/action group sample it.
     // Stage 3.2 perf: one recording (the list's), header samples it too.
     val listBackdrop = rememberGlassBackdrop()
+    // Stage 3.3 pull perf: the action group's full height, reported from its
+    // layout, so the body's collapsed padding and offset can include the
+    // part of the header growth the group adds beyond the title morph.
+    val actionGroupHeightPx = remember { floatArrayOf(0f) }
     Scaffold(
         modifier = modifier.nestedScroll(pullReveal.connection).nestedScroll(scrollBehavior.nestedScrollConnection),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
@@ -173,7 +181,15 @@ internal fun ContactsScreen(
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
             CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
-                ContactsTopBar(state.content, scrollBehavior, pullReveal.fraction, searchFocus, onOpenMyQrCode, onScanQrCode) {
+                ContactsTopBar(
+                    state.content,
+                    scrollBehavior,
+                    pullReveal,
+                    { actionGroupHeightPx[0] = it.toFloat() },
+                    searchFocus,
+                    onOpenMyQrCode,
+                    onScanQrCode,
+                ) {
                     onEvent(ContactsEvent.Invite)
                 }
             }
@@ -181,9 +197,26 @@ internal fun ContactsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = screenContentWindowInsets(),
     ) { innerPadding ->
+        // Stage 3.3 pull perf, as Chats: stable collapsed padding so the body
+        // skips through the pull, and the body offsets by the header's extra
+        // height (title morph + action group) in the layout phase instead of
+        // its list viewport shrinking and relayouting every pull frame.
+        val bodyPadding =
+            rememberCollapsedPadding(innerPadding) {
+                pullReveal.revealPx + actionGroupHeightPx[0] * pullReveal.fraction
+            }
         Box(Modifier.fillMaxSize().glassAuroraBackground()) {
-            ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
-                ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding), listBackdrop)
+            ContentSheet(bodyPadding.withTop(0.dp), Modifier.consumeWindowInsets(bodyPadding)) { contentPadding ->
+                Box(
+                    Modifier.offset {
+                        IntOffset(
+                            0,
+                            (pullReveal.revealPx + actionGroupHeightPx[0] * pullReveal.fraction).toInt(),
+                        )
+                    },
+                ) {
+                    ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(bodyPadding), listBackdrop)
+                }
             }
         }
     }
@@ -207,7 +240,8 @@ internal fun ContactsScreen(
 private fun ContactsTopBar(
     content: ContactsContent,
     scrollBehavior: TopAppBarScrollBehavior,
-    revealFraction: Float,
+    pullReveal: PullRevealState,
+    onActionGroupHeight: (Int) -> Unit,
     searchFocus: FocusRequester,
     onOpenMyQrCode: () -> Unit,
     onScanQrCode: () -> Unit,
@@ -241,7 +275,7 @@ private fun ContactsTopBar(
                 }
             },
         )
-        ContactActionGroup(revealFraction, onInvite, onOpenMyQrCode, onScanQrCode)
+        ContactActionGroup(pullReveal, onActionGroupHeight, onInvite, onOpenMyQrCode, onScanQrCode)
     }
 }
 

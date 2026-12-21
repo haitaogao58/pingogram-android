@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -12,7 +13,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
@@ -34,14 +34,13 @@ import dev.kyralabs.pingogram.core.navigation.NewChatRoute
 import dev.kyralabs.pingogram.core.navigation.ProxyRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetChatPickerRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetReplyRoute
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
 import dev.kyralabs.pingogram.core.ui.theme.effectsExit
 import dev.kyralabs.pingogram.core.ui.theme.fadeThroughEnter
 import dev.kyralabs.pingogram.core.ui.theme.fadeThroughExit
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXEnter
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXExit
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.ProvideSharedTransitionScope
 import dev.kyralabs.pingogram.feature.auth.navigation.authScreen
@@ -70,8 +69,9 @@ import dev.kyralabs.pingogram.widget.widgetReply
  * back stack whenever the two disagree (`REQUIREMENTS.md` FR-A8).
  *
  * Transitions follow `docs/DESIGN_SYSTEM.md` §5, built from the theme's expressive motion scheme:
- * - **Pushed screens** ([isPushed]: the conversation, the archive, search, settings pages) come in and go back with
- *   Material's shared axis on X ([sharedAxisXEnter], [sharedAxisXExit]), the screen below sliding the same way.
+ * - **Pushed screens** ([isPushed]: the conversation, the archive, search, settings pages) unfold from the centre
+ *   of the window up and down until they fill it ([centerExpandEnter], stage 3.3 owner direction) and fold back
+ *   into the centre on Back ([centerExpandExit]); the screen below stays put and only fades.
  * - **Tabs** switch with Material's fade-through, and so do the two graphs.
  * - **Full-screen destinations** ([isFullScreen]: the stories viewer, the QR code scanner) fade in and out on the
  *   default effects spring over the screen below, which stays as it is meanwhile.
@@ -121,7 +121,6 @@ internal fun PingogramNavHost(
     chatComing: () -> Boolean = { false },
 ) {
     val motionScheme = MaterialTheme.motionScheme
-    val axisDistance = with(LocalDensity.current) { SharedAxisDistance.roundToPx() }
     // Saved with the back stack, so after rotation or process death the restored back stack finds the same graph.
     val startSignedIn = rememberSaveable { uiState == MainActivityUiState.SignedIn }
     // Read by the callbacks when they run, so the graph is not built again as the window changes.
@@ -130,10 +129,10 @@ internal fun PingogramNavHost(
         navController = navController,
         startDestination = if (startSignedIn) MainGraph else AuthRoute,
         modifier = modifier,
-        enterTransition = { enter(motionScheme, axisDistance) },
-        exitTransition = { exit(motionScheme, axisDistance) },
-        popEnterTransition = { popEnter(motionScheme, axisDistance) },
-        popExitTransition = { popExit(motionScheme, axisDistance) },
+        enterTransition = { enter(motionScheme) },
+        exitTransition = { exit(motionScheme) },
+        popEnterTransition = { popEnter(motionScheme) },
+        popExitTransition = { popExit(motionScheme) },
         predictivePopEnterTransition = { predictiveBackPopEnter() },
         // Full-screen pages too (the QR code scanner, New story's picking): the gesture shrinks them as it does others.
         predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
@@ -155,11 +154,11 @@ internal fun PingogramNavHost(
  */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
     motionScheme: MotionScheme,
-    axisDistance: Int,
 ): EnterTransition =
     when {
         targetState.destination.isFullScreen() -> fadeIn(motionScheme.defaultEffectsSpec())
-        isPush() -> sharedAxisXEnter(motionScheme, axisDistance, forward = true)
+        // Stage 3.3 (owner direction): pushed screens unfold from the centre.
+        isPush() -> centerExpandEnter(motionScheme)
         else -> fadeThroughEnter(motionScheme)
     }
 
@@ -169,11 +168,12 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
  */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(
     motionScheme: MotionScheme,
-    axisDistance: Int,
 ): ExitTransition =
     when {
         targetState.destination.isFullScreen() -> ExitTransition.KeepUntilTransitionsFinished
-        isPush() -> sharedAxisXExit(motionScheme, axisDistance, forward = true)
+        // Below a pushed screen unfolding over it: stays put and fades, so
+        // only one screen moves and neither relayouts.
+        isPush() -> fadeOut(motionScheme.fastEffectsSpec())
         else -> fadeThroughExit(motionScheme)
     }
 
@@ -183,22 +183,21 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(
  */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
     motionScheme: MotionScheme,
-    axisDistance: Int,
 ): EnterTransition =
     when {
         initialState.destination.isFullScreen() -> EnterTransition.None
-        isPop() -> sharedAxisXEnter(motionScheme, axisDistance, forward = false)
+        isPop() -> fadeIn(motionScheme.defaultEffectsSpec())
         else -> fadeThroughEnter(motionScheme)
     }
 
 /** A destination is popped: a full-screen one fades out over the screen below, a pushed one slides back. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
     motionScheme: MotionScheme,
-    axisDistance: Int,
 ): ExitTransition =
     when {
         initialState.destination.isFullScreen() -> effectsExit(motionScheme)
-        isPop() -> sharedAxisXExit(motionScheme, axisDistance, forward = false)
+        // Back: folds back into the centre it unfolded from.
+        isPop() -> centerExpandExit(motionScheme)
         else -> fadeThroughExit(motionScheme)
     }
 

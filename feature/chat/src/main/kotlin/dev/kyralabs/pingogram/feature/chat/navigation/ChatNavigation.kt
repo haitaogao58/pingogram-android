@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MaterialTheme
@@ -12,16 +14,14 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXEnter
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXExit
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
@@ -151,12 +151,14 @@ fun ChatPane(
                 onBack = { threads = threads.popped() },
             )
         val motionScheme = MaterialTheme.motionScheme
-        val distance = with(LocalDensity.current) { SharedAxisDistance.roundToPx() }
         steps.transition.AnimatedContent(
             transitionSpec = {
                 val forward = targetState.size >= initialState.size
-                sharedAxisXEnter(motionScheme, distance, forward) togetherWith
-                    sharedAxisXExit(motionScheme, distance, forward)
+                if (forward) {
+                    centerExpandEnter(motionScheme) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                } else {
+                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith centerExpandExit(motionScheme)
+                }
             },
             contentKey = { it.lastOrNull() },
         ) { shown ->

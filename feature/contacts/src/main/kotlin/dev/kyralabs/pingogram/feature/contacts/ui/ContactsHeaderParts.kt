@@ -34,6 +34,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
+import dev.kyralabs.pingogram.core.ui.component.PullRevealState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -118,7 +119,8 @@ internal fun ContactsStatusLine(
  */
 @Composable
 internal fun ContactActionGroup(
-    revealFraction: Float,
+    pullReveal: PullRevealState,
+    onFullHeight: (Int) -> Unit,
     onInvite: () -> Unit,
     onOpenMyQrCode: () -> Unit,
     onScanQrCode: () -> Unit,
@@ -128,7 +130,7 @@ internal fun ContactActionGroup(
     Row(
         modifier =
             modifier
-                .revealingWith(revealFraction)
+                .revealingWith(pullReveal, onFullHeight)
                 .fillMaxWidth()
                 .wrapContentWidth()
                 .padding(horizontal = windowMargin())
@@ -199,14 +201,24 @@ private fun GroupButton(
     }
 }
 
-/** Stage 3: reveals as the pull opens (fraction 0..1), height/alpha follow. */
-private fun Modifier.revealingWith(fraction: Float): Modifier =
+/**
+ * Stage 3: reveals as the pull opens (fraction 0..1), height/alpha follow.
+ * Stage 3.3 pull perf: the fraction is read in the layout and layer phases
+ * only — before, it was a composition parameter and every pull frame
+ * recomposed the whole top bar and these three glass buttons. [onFullHeight]
+ * reports the unrevealed height from layout so the body can offset by it.
+ */
+private fun Modifier.revealingWith(
+    pullReveal: PullRevealState,
+    onFullHeight: (Int) -> Unit,
+): Modifier =
     clipToBounds()
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val height = (placeable.height * fraction.coerceIn(0f, 1f)).toInt()
+            onFullHeight(placeable.height)
+            val height = (placeable.height * pullReveal.fraction).toInt()
             layout(placeable.width, height) { placeable.place(0, 0) }
-        }.graphicsLayer { alpha = fraction.coerceIn(0f, 1f) }
+        }.graphicsLayer { alpha = pullReveal.fraction }
 
 /**
  * "Online now": the contacts TDLib reports online, in the list's order, under a heading with their count; each their

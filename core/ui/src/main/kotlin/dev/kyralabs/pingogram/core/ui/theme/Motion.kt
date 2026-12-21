@@ -10,11 +10,14 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.PathEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
@@ -59,6 +62,30 @@ fun AnimatedContentTransitionScope<*>.sharedAxisXExit(
         towards = if (forward) SlideDirection.Start else SlideDirection.End,
         animationSpec = motionScheme.defaultSpatialSpec(),
         targetOffset = { fullOffset -> fullOffset.sign * distance },
+    ) + fadeOut(motionScheme.fastEffectsSpec())
+
+/**
+ * Stage 3.3 (owner direction): a pushed screen unfolds from the centre of the
+ * window, growing up and down until it fills it, instead of sliding in from
+ * the end edge; leaving, it folds back into the centre. [expandVertically]
+ * from the centre reveals the already-measured screen through a growing
+ * centre band: the content is measured once at full size and only its
+ * placement and clip move, so no frame relayouts the screen or resizes its
+ * backdrop recording.
+ */
+fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
+    expandVertically(
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        expandFrom = Alignment.CenterVertically,
+        clip = true,
+    ) + fadeIn(motionScheme.defaultEffectsSpec())
+
+/** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades. */
+fun centerExpandExit(motionScheme: MotionScheme): ExitTransition =
+    shrinkVertically(
+        animationSpec = motionScheme.defaultSpatialSpec(),
+        shrinkTowards = Alignment.CenterVertically,
+        clip = true,
     ) + fadeOut(motionScheme.fastEffectsSpec())
 
 /**

@@ -1,11 +1,12 @@
 package dev.kyralabs.pingogram.ui
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import androidx.navigation.NavController
@@ -15,11 +16,10 @@ import dev.kyralabs.pingogram.core.navigation.ChatInfoRoute
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.navigation.ProfileRoute
 import dev.kyralabs.pingogram.core.ui.component.PaneAsWindow
-import dev.kyralabs.pingogram.core.ui.theme.SharedAxisDistance
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXEnter
-import dev.kyralabs.pingogram.core.ui.theme.sharedAxisXExit
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.transition.LocalSharedTransitionScope
 import dev.kyralabs.pingogram.feature.chat.navigation.chatExportScreen
 import dev.kyralabs.pingogram.feature.chat.navigation.navigateToChatExport
@@ -92,16 +92,15 @@ private fun ExtraPaneNavHost(
 ) {
     val navController = rememberNavController()
     val motionScheme = MaterialTheme.motionScheme
-    val axisDistance = with(LocalDensity.current) { SharedAxisDistance.roundToPx() }
     val back = { navController.popOrElse(navigation.onClose) }
     val openProfile = { userId: Long -> navController.navigate(ProfileRoute(userId)) { launchSingleTop = true } }
     NavHost(
         navController = navController,
         startDestination = start,
-        enterTransition = { sharedAxisXEnter(motionScheme, axisDistance, forward = true) },
-        exitTransition = { sharedAxisXExit(motionScheme, axisDistance, forward = true) },
-        popEnterTransition = { sharedAxisXEnter(motionScheme, axisDistance, forward = false) },
-        popExitTransition = { sharedAxisXExit(motionScheme, axisDistance, forward = false) },
+        enterTransition = { centerExpandEnter(motionScheme) },
+        exitTransition = { fadeOut(motionScheme.fastEffectsSpec()) },
+        popEnterTransition = { fadeIn(motionScheme.defaultEffectsSpec()) },
+        popExitTransition = { centerExpandExit(motionScheme) },
         predictivePopEnterTransition = { predictiveBackPopEnter() },
         predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
     ) {

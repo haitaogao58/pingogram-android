@@ -5,8 +5,10 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
@@ -78,13 +80,17 @@ internal fun ChatTitle(
     val infoLabel = stringResource(R.string.chat_open_info)
     val openInfo = onOpenChatInfo.takeIf { header.opensChatInfo }
     val spacing = MaterialTheme.spacing
-    // Liquid glass (stage 2): the avatar and name sit in a glass pill of their own on the bar,
-    // clipped before the click so its ripple keeps the pill's shape.
+    // Stage 3.3 (owner direction): one horizontal rounded glass bar across
+    // the header — avatar, then name over the member/online line — sampling
+    // the messages behind it. No more centred vertical card with the avatar
+    // over the name, in either header style; clipped before the click so
+    // its ripple keeps the bar's shape.
     val modifier =
         Modifier
             .testTag(CHAT_TITLE_TEST_TAG)
+            .fillMaxWidth()
             .chatGlass(
-                shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(28.dp),
+                shape = RoundedCornerShape(50),
                 tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             ).titleClick(
                 when {
@@ -96,31 +102,18 @@ internal fun ChatTitle(
                 heading()
                 if (isAction || connecting != null) liveRegion = LiveRegionMode.Polite
             }.padding(
-                horizontal = if (compact) spacing.small else spacing.medium,
-                vertical = if (compact) spacing.extraSmall else spacing.small,
+                horizontal = spacing.small,
+                vertical = spacing.extraSmall,
             )
-    val avatar =
-        @Composable {
-            val transformKey = avatarTransformKey(userId.takeIf { onOpenProfile != null }, openInfo, header)
-            TitleAvatar(header, title, cluster = !compact, transformKey)
-        }
-    if (compact) {
-        Row(
-            modifier = modifier,
-            horizontalArrangement = Arrangement.spacedBy(spacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            avatar()
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(spacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val transformKey = avatarTransformKey(userId.takeIf { onOpenProfile != null }, openInfo, header)
+        TitleAvatar(header, title, cluster = false, transformKey)
+        Box(Modifier.weight(1f)) {
             TitleLines(header, title, connecting, Alignment.Start)
-        }
-    } else {
-        Column(
-            modifier = modifier,
-            verticalArrangement = Arrangement.spacedBy(spacing.extraSmall),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            avatar()
-            TitleLines(header, title, connecting, Alignment.CenterHorizontally)
         }
     }
 }
@@ -275,11 +268,10 @@ internal fun titleHeight(style: ChatHeaderStyle = MaterialTheme.chatStyle.header
         with(LocalDensity.current) {
             typography.titleMediumEmphasized.lineHeight.toDp() + typography.bodySmall.lineHeight.toDp()
         }
-    val content =
-        when (style) {
-            ChatHeaderStyle.Compact -> max(MaterialTheme.sizes.avatarSmall, lines) + spacing.large
-            ChatHeaderStyle.Detailed -> MaterialTheme.sizes.avatarSmall + lines + spacing.extraSmall + spacing.large
-        }
+    // Stage 3.3: both styles are the same horizontal bar now, so both take
+    // the compact height — the detailed style only keeps its extra action
+    // button beside the bar.
+    val content = max(MaterialTheme.sizes.avatarSmall, lines) + spacing.large
     return max(TopAppBarDefaults.TopAppBarExpandedHeight, content)
 }
 

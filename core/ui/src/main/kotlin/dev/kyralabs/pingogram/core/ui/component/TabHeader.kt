@@ -217,19 +217,21 @@ private fun MorphTabHeader(
                         .padding(start = titleMargin),
                 ) { subtitle(false) }
             }
-            // The one morphing title.
+            // The one morphing title. Stage 3.3 pull perf: it is measured and
+            // placed once (at its expanded spot); the pull only moves its
+            // graphics layer — scale and translation read in the layer phase
+            // — so no pull frame remeasures the title text or relayouts the
+            // header around it. The measured height is kept in a plain
+            // holder for the layer math.
+            val titleHeightPx = remember { floatArrayOf(0f) }
             Box(
                 Modifier
                     .layout { measurable, constraints ->
                         val placeable = measurable.measure(constraints.copy(minHeight = 0, minWidth = 0))
-                        val expand = 1f - state.collapsedFraction
-                        val scale = collapsedScale + (1f - collapsedScale) * expand
-                        val scaledHeight = placeable.height * scale
-                        val yCollapsed = (collapsedHeight.toPx() - scaledHeight) / 2f
+                        titleHeightPx[0] = placeable.height.toFloat()
                         val yExpanded = collapsedHeight.toPx() - spacing.small.toPx()
-                        val y = yCollapsed + (yExpanded - yCollapsed) * expand
                         layout(placeable.width, placeable.height) {
-                            placeable.place(titleMargin.roundToPx(), y.toInt())
+                            placeable.place(titleMargin.roundToPx(), yExpanded.toInt())
                         }
                     }
                     .graphicsLayer {
@@ -238,6 +240,13 @@ private fun MorphTabHeader(
                         scaleX = scale
                         scaleY = scale
                         transformOrigin = TransformOrigin(0f, 0f)
+                        // From centred in the dense row (collapsed) to the
+                        // expanded spot it is placed at: translation is the
+                        // difference, following the same expand fraction.
+                        val scaledHeight = titleHeightPx[0] * scale
+                        val yCollapsed = (collapsedHeight.toPx() - scaledHeight) / 2f
+                        val yExpanded = collapsedHeight.toPx() - spacing.small.toPx()
+                        translationY = (yCollapsed - yExpanded) * (1f - expand)
                     },
             ) { title(expandedStyle) }
         }

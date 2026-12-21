@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -21,7 +22,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -75,22 +75,31 @@ internal fun PullRevealRow(
     onOpenBookmarks: (() -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
-    val fraction = state.fraction
-    if (fraction <= 0f) return
+    // Stage 3.3 pull perf: the fraction is read only inside the graphics
+    // layer below. Composition sees two booleans — shown at all, and mostly
+    // open (tappable, in the semantics tree) — so a pull frame recomposes
+    // nothing here; before, every fraction change recomposed the row and
+    // both glass buttons. The row still leaves the composition at rest, so
+    // scrolling the list pays for no extra lens surfaces.
+    val shown by remember(state) { derivedStateOf { state.fraction > 0f } }
+    if (!shown) return
+    val interactive by remember(state) { derivedStateOf { state.fraction >= 0.9f } }
     val spacing = MaterialTheme.spacing
     Box(
         modifier
             .fillMaxWidth()
             .height(44.dp)
-            .alpha(fraction)
-            // Q-elastic pop-in as the title morphs large (stage 1.2).
+            // Q-elastic pop-in as the title morphs large (stage 1.2), alpha
+            // and scale from the same fraction in the layer phase.
             .graphicsLayer {
+                val fraction = state.fraction
+                alpha = fraction
                 val scale = 0.6f + 0.4f * fraction
                 scaleX = scale
                 scaleY = scale
                 transformOrigin = TransformOrigin(1f, 1f)
             }
-            .then(if (fraction < 0.9f) Modifier.clearAndSetSemantics {} else Modifier),
+            .then(if (!interactive) Modifier.clearAndSetSemantics {} else Modifier),
         contentAlignment = Alignment.BottomCenter,
     ) {
         Row(
@@ -109,6 +118,8 @@ internal fun PullRevealRow(
                     state.close()
                     onOpenDownloads()
                 },
+                enabled = interactive,
+                disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = downloadsLabel },
             ) {
@@ -124,7 +135,8 @@ internal fun PullRevealRow(
                     state.close()
                     onOpenBookmarks?.invoke()
                 },
-                enabled = onOpenBookmarks != null,
+                enabled = interactive && onOpenBookmarks != null,
+                disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = bookmarksLabel },
             ) {
