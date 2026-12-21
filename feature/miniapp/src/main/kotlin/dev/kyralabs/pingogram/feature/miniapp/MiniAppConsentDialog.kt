@@ -77,8 +77,7 @@ internal fun MiniAppConsentDialog(
             TextButton(onClick = onCancel, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.miniapp_consent_cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** What Telegram gives the Mini App, and where it says what it does with it. */

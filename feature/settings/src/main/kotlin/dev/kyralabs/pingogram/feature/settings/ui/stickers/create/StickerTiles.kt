@@ -68,6 +68,10 @@ import kotlinx.collections.immutable.ImmutableList
 import java.io.File
 import java.text.NumberFormat
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The stickers of the set: "Step 2 of 2 · 5 stickers" and how to change them, then three tiles to a row, each sticker
@@ -224,7 +228,7 @@ private fun TileMenu(
     val groups = actions.partition { !it.isDestructive }.toList().filter { it.isNotEmpty() }
     DropdownMenuPopup(expanded = true, onDismissRequest = onDismiss) {
         groups.forEachIndexed { groupIndex, group ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 group.forEachIndexed { index, action ->
                     DropdownMenuItem(
                         onClick = action.run,

@@ -89,8 +89,7 @@ private fun RestorePasswordDialog(
             TextButton(
                 onClick = { onEvent(BackupEvent.DismissRestore) },
             ) { Text(stringResource(android.R.string.cancel)) }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -124,8 +123,7 @@ private fun RestoreSummaryDialog(
             TextButton(onClick = { onEvent(BackupEvent.DismissRestore) }, enabled = !step.restoring) {
                 Text(stringResource(android.R.string.cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** "Ada: 42 bookmarks, 5 reminders, 3 keyword alerts, 2 snippets", or what stays in the backup for another account. */

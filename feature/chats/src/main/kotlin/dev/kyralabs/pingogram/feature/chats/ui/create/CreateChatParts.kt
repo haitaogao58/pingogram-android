@@ -343,8 +343,7 @@ internal fun NotAddedAlert(
                 )
                 if (dialog.isSharing) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** Opens Android's share sheet with [text], e.g. an invite link. */

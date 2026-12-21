@@ -100,8 +100,7 @@ internal fun BotButtonDialogHost(
                         modifier = Modifier.verticalScroll(rememberScrollState()),
                         style = MaterialTheme.typography.bodyMedium.userContent,
                     )
-                },
-            )
+                }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
         }
 
         is BotButtonDialog.OpenLink -> {
@@ -168,8 +167,7 @@ private fun LoginDialog(
                 }
                 if (dialog.isLoggingIn) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** A checkbox with its [text], the whole row toggling it, at least 48 dp tall. */

@@ -36,8 +36,7 @@ internal fun BotCommandConfirmDialog(
             }
         },
         title = { Text(stringResource(R.string.bot_command_confirm_title, command.bidiIsolated())) },
-        text = { Text(stringResource(R.string.bot_command_confirm_body)) },
-    )
+        text = { Text(stringResource(R.string.bot_command_confirm_body)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @PingogramPreviews

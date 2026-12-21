@@ -40,7 +40,7 @@ internal fun profilePageColor(): Color =
 @Composable
 internal fun profileRowColors(contentColor: Color = Color.Unspecified): ListItemColors =
     ListItemDefaults.segmentedColors(
-        containerColor = profileRowContainerColor(),
+        containerColor = profileRowContainerColor().copy(alpha = 0.55f),
         contentColor = contentColor,
     )
 

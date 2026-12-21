@@ -501,4 +501,999 @@
     <plurals name="thread_replies">
         <item quantity="other">%d 条回复</item>
     </plurals>
+
+    <!-- 补译：其余条目 -->
+    <string name="chat_subtitle_separator">" · "</string>
+    <string name="chat_forwarded_name_signed">%1$s（%2$s）</string>
+    <string name="preview_sender_label">%1$s：</string>
+    <plurals name="chat_next_channel_unread">
+        <item quantity="other">%d 个未读</item>
+    </plurals>
+    <string name="chat_unread_badge">%1$d</string>
+    <string name="chat_unread_badge_overflow">%1$d+</string>
+    <string name="chat_reactions_more">+%1$d</string>
+    <string name="chat_bubble_description">%1$s，%2$s：%3$s，%4$s</string>
+    <string name="chat_bubble_description_incoming">%1$s，%2$s：%3$s</string>
+    <string name="chat_bubble_reaction">%1$s %2$d</string>
+    <string name="bot_command_confirm_title">发送 %1$s？</string>
+    <string name="bot_command_confirm_body">该命令将作为消息发送到对话，机器人会作出回应。</string>
+    <string name="bot_command_confirm_send">发送</string>
+    <string name="bot_command_confirm_cancel">取消</string>
+    <plurals name="composer_message_channel_paid_description">
+        <item quantity="other">给频道发消息，每条 %d 颗 Telegram 星星</item>
+    </plurals>
+    <plurals name="composer_channel_charges">
+        <item quantity="other">此频道每条消息收费 %d ★。Pingogram 尚无法付款。</item>
+    </plurals>
+    <string name="composer_join_refused">你无法通过 Pingogram 加入此对话。</string>
+    <string name="bot_mini_app_button">%1$s，Mini App</string>
+    <string name="bot_mini_apps_unsupported">Mini App 无法在此打开</string>
+    <string name="bot_mini_apps_off">Mini App 已关闭</string>
+    <string name="bot_mini_apps_settings">设置</string>
+    <string name="bot_mini_apps_webview_outdated">更新 Android System WebView 以打开 Mini App</string>
+    <string name="bot_mini_apps_update_webview">更新</string>
+    <string name="bot_command_insert">插入 %1$s</string>
+    <plurals name="bot_command_suggestions">
+        <item quantity="other">%d 个命令</item>
+    </plurals>
+    <string name="snippets_sheet_title">快捷短语</string>
+    <plurals name="snippet_suggestions">
+        <item quantity="other">%d 个片段</item>
+    </plurals>
+    <string name="inline_result_send">发送</string>
+    <string name="inline_result_article">文章</string>
+    <string name="inline_result_venue">地点</string>
+    <string name="inline_results_empty">无结果</string>
+    <string name="inline_results_failed">结果加载失败</string>
+    <string name="inline_results_retry">重试</string>
+    <plurals name="inline_results_title">
+        <item quantity="other">%1$s，%2$d 个结果</item>
+    </plurals>
+    <string name="inline_games_unsupported">Pingogram 尚无法玩游戏</string>
+    <string name="inline_location_title">与 %1$s 分享你的位置？</string>
+    <string name="inline_location_body">%1$s 询问你的位置以显示附近的结果。你的位置会随你输入的内容发送给此机器人，不会发送给其他任何人。Pingogram 重启后会再次询问。</string>
+    <string name="inline_location_share">分享位置</string>
+    <string name="chat_gif_caption_note">你的文本将作为 GIF 的说明一同发送</string>
+    <string name="chat_gif_caption_below_description">说明在 GIF 下方</string>
+    <string name="chat_gif_caption_above_description">说明在 GIF 上方</string>
+    <string name="chat_gif_caption_below">下方</string>
+    <string name="chat_gif_caption_above">上方</string>
+    <string name="panel_gifs_remove">从已保存的 GIF 中移除</string>
+    <string name="voice_trim_description">修剪：保留 %3$s 中的 %1$s 至 %2$s</string>
+    <string name="voice_trim_start_later">开始时间推迟一秒</string>
+    <string name="voice_trim_start_earlier">开始时间提前一秒</string>
+    <string name="voice_trim_end_earlier">结束时间提前一秒</string>
+    <string name="voice_trim_end_later">结束时间推迟一秒</string>
+    <string name="transcription_transcribe">转写语音消息</string>
+    <string name="transcription_transcribe_video">转写视频消息</string>
+    <string name="transcription_hide">隐藏文本</string>
+    <string name="transcription_transcribing">正在此手机上转写…</string>
+    <string name="transcription_on_this_phone">在此手机上</string>
+    <string name="transcription_automatic">已自动转写</string>
+    <string name="transcription_show_more">显示更多</string>
+    <string name="transcription_no_words">未听到任何词语</string>
+    <string name="transcription_unavailable">此设备不支持。</string>
+    <string name="transcription_language_settings">Android 语言设置</string>
+    <string name="transcription_failed">无法转写此消息。</string>
+    <string name="transcription_try_again">重试</string>
+    <string name="transcription_a11y_text">文本，在此手机上转写：%1$s</string>
+    <string name="transcription_permission_rationale">Android 仅在获得麦克风权限时才允许应用使用其语音识别。Pingogram 不会为此录音。</string>
+    <string name="transcription_permission_allow">允许</string>
+    <string name="transcription_permission_denied">请在设置中允许使用麦克风，以转写语音消息</string>
+    <string name="transcription_permission_settings">设置</string>
+    <string name="transcription_no_settings">此手机没有语音语言设置页面</string>
+    <string name="voice_permission_rationale">语音消息需要访问你的麦克风</string>
+    <string name="voice_permission_denied">请在设置中允许使用麦克风，以录制语音消息</string>
+    <string name="voice_recording_failed">无法录音。其他应用可能正在使用麦克风。</string>
+    <string name="attach_no_camera_app">未找到相机应用</string>
+    <string name="attach_no_picker_app">未找到可选择该内容的应用</string>
+    <plurals name="attach_preview_photos">
+        <item quantity="other">%d 张照片</item>
+    </plurals>
+    <plurals name="attach_preview_videos">
+        <item quantity="other">%d 个视频</item>
+    </plurals>
+    <plurals name="attach_preview_items">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <plurals name="attach_preview_files">
+        <item quantity="other">%d 个文件</item>
+    </plurals>
+    <string name="attach_original_summary">以文件形式发送，保持完整大小和质量。位置和相机信息将被移除。</string>
+    <string name="attach_item_photo">照片第 %1$d 张，共 %2$d 张</string>
+    <string name="attach_item_video">视频第 %1$d 个，共 %2$d 个，%3$s</string>
+    <string name="attach_item_gif">GIF 第 %1$d 个，共 %2$d 个</string>
+    <string name="attach_item_preparing">正在准备第 %1$d 项，共 %2$d 项</string>
+    <string name="attach_item_file">文件 %1$s</string>
+    <string name="attach_remove">移除 %1$s</string>
+    <string name="location_title">发送位置</string>
+    <string name="location_permission_body">Pingogram 仅在发送位置到此对话时使用你的位置，且仅在此面板打开期间。</string>
+    <string name="location_permission_continue">继续</string>
+    <string name="location_permission_denied_body">要发送你的位置，请在应用设置中允许 Pingogram 使用位置。</string>
+    <string name="location_permission_settings">打开设置</string>
+    <string name="location_not_now">暂不</string>
+    <string name="location_searching">正在查找你的位置…</string>
+    <string name="location_refining">正在提高精度…</string>
+    <string name="location_accuracy">精度 %1$s</string>
+    <string name="location_found_description">%1$s。%2$s</string>
+    <string name="location_approximate">大致位置</string>
+    <string name="location_use_precise">使用精确位置</string>
+    <string name="location_open_in_maps">在地图中打开</string>
+    <string name="location_not_found_title">未找到你的位置</string>
+    <string name="location_not_found_body">请确保位置功能已开启，或靠近窗户，然后重试。</string>
+    <string name="location_try_again">重试</string>
+    <string name="location_north">北纬 %1$s°</string>
+    <string name="location_south">南纬 %1$s°</string>
+    <string name="location_east">东经 %1$s°</string>
+    <string name="location_west">西经 %1$s°</string>
+    <string name="location_coordinates">%1$s，%2$s</string>
+    <string name="location_north_spoken">北纬 %1$s 度</string>
+    <string name="location_south_spoken">南纬 %1$s 度</string>
+    <string name="location_east_spoken">东经 %1$s 度</string>
+    <string name="location_west_spoken">西经 %1$s 度</string>
+    <string name="location_off">位置功能已关闭</string>
+    <string name="location_off_settings">设置</string>
+    <string name="poll_title">新建投票</string>
+    <string name="poll_question">问题</string>
+    <string name="poll_options">选项</string>
+    <string name="poll_option">选项 %1$d</string>
+    <string name="poll_option_repeated">此选项已存在</string>
+    <string name="poll_add_option">添加选项</string>
+    <string name="poll_remove_option">移除选项 %1$d</string>
+    <string name="poll_correct_option">选项 %1$d 是正确答案</string>
+    <string name="poll_choose_correct">选择正确答案</string>
+    <string name="poll_settings">设置</string>
+    <string name="poll_anonymous">匿名投票</string>
+    <string name="poll_anonymous_channel">频道中的投票始终匿名</string>
+    <string name="poll_multiple">多选</string>
+    <string name="poll_quiz">测验模式</string>
+    <string name="poll_quiz_note">部分答案是正确答案，投票后无法更改</string>
+    <string name="reminder_next_week_at">下周 · %1$s</string>
+    <string name="chat_bubble_reminder">提醒 %1$s</string>
+    <string name="reminder_chip_open">更改提醒</string>
+    <string name="drop_title">放开以发送到 %1$s</string>
+    <string name="drop_media">照片和视频。发送前可以添加说明。</string>
+    <string name="drop_files">文件。发送前可以添加说明。</string>
+    <string name="bookmark_on_this_phone">书签保留在此手机上，永远不会发送到 Telegram。Telegram 自身的“收藏”标签是独立的，需要 Telegram Premium。</string>
+    <plurals name="bookmarks_saved">
+        <item quantity="other">此手机上已保存 %d 条</item>
+    </plurals>
+    <string name="bookmarks_empty_body">长按一条消息并选择“书签”，即可在此保留它并添加标签和备注。书签保留在此手机上。</string>
+    <plurals name="saved_bookmarks_card">
+        <item quantity="other">书签 · %d</item>
+    </plurals>
+    <string name="saved_bookmarks_on_this_phone">来自你的所有对话，保存在此手机上</string>
+    <string name="bookmarks_edit_tags">编辑标签</string>
+    <string name="bookmark_tags_title">编辑标签</string>
+    <string name="bookmark_tags_footer">标签在你为消息添加书签时和书签页面上按此顺序显示。它们保留在此手机上。</string>
+    <plurals name="bookmark_tag_count">
+        <item quantity="other">%d 个书签</item>
+    </plurals>
+    <string name="bookmark_tag_rename">重命名 %1$s</string>
+    <string name="bookmark_tag_delete">删除 %1$s</string>
+    <string name="bookmark_tag_move_up">上移</string>
+    <string name="bookmark_tag_move_down">下移</string>
+    <string name="bookmark_tag_color_red">颜色：红色</string>
+    <string name="bookmark_tag_color_orange">颜色：橙色</string>
+    <string name="bookmark_tag_color_violet">颜色：紫罗兰色</string>
+    <string name="bookmark_tag_color_green">颜色：绿色</string>
+    <string name="bookmark_tag_color_teal">颜色：青色</string>
+    <string name="bookmark_tag_color_blue">颜色：蓝色</string>
+    <string name="bookmark_tag_color_pink">颜色：粉色</string>
+    <string name="bookmark_tag_color_gold">颜色：金色</string>
+    <string name="bookmark_tag_delete_title">删除“%1$s”？</string>
+    <plurals name="bookmark_tag_delete_others">
+        <item quantity="other">%d 个书签会保留其其他标签。</item>
+    </plurals>
+    <plurals name="bookmark_tag_delete_alone">
+        <item quantity="other">%d 个仅有此标签的书签将没有标签。</item>
+    </plurals>
+    <string name="bookmark_tag_delete_kept">不会移除任何书签。</string>
+    <string name="bookmark_tag_delete_unused">没有书签使用此标签。</string>
+    <string name="bookmark_tag_delete_confirm">删除标签</string>
+    <string name="bookmark_tag_deleted">“%1$s”已删除</string>
+    <string name="bookmark_tags_empty_title">尚无标签</string>
+    <string name="bookmark_tags_empty_body">标签可对书签分类。在此添加，或在为消息添加书签时添加。</string>
+    <plurals name="forward_failed_some">
+        <item quantity="other">未能转发到 %1$d 个对话。%2$s</item>
+    </plurals>
+    <plurals name="share_media">
+        <item quantity="other">%d 张照片和视频</item>
+    </plurals>
+    <plurals name="share_files">
+        <item quantity="other">%d 个文件</item>
+    </plurals>
+    <string name="share_story">1 条动态</string>
+    <string name="share_voice_title">录制语音消息</string>
+    <string name="share_voice_hint">点按一个对话，在其中开始录制</string>
+    <string name="share_text_description">分享的文本：%1$s</string>
+    <string name="share_open_chat_hint">发送前你可以查看并补充内容</string>
+    <string name="prepared_message_via">通过 %1$s</string>
+    <string name="prepared_message_hint">机器人编写要发送的消息</string>
+    <plurals name="share_done">
+        <item quantity="other">已发送到 %d 个对话</item>
+    </plurals>
+    <plurals name="share_failed_some">
+        <item quantity="other">未能发送到 %2$d 个对话中的 %1$d 个。%3$s</item>
+    </plurals>
+    <string name="chat_call_status_and_time">%1$s · %2$s</string>
+    <string name="chat_muted_message">来自 %1$s 的消息 · 已屏蔽词 · 点按显示</string>
+    <string name="chat_muted_show">查看消息</string>
+    <string name="bot_button_link_action">%1$s，打开链接</string>
+    <string name="bot_button_inline_action">%1$s，开始内联查询</string>
+    <plurals name="bot_buttons_count">
+        <item quantity="other">%d 个按钮</item>
+    </plurals>
+    <string name="bot_unsupported_game">Pingogram 尚无法打开游戏</string>
+    <string name="bot_unsupported_payment">Pingogram 尚无法付款</string>
+    <string name="bot_unsupported_inline_link">Pingogram 尚无法打开此按钮</string>
+    <string name="bot_alert_ok">确定</string>
+    <string name="bot_link_title">打开此链接？</string>
+    <string name="bot_link_open">打开</string>
+    <string name="link_dialog_close">关闭</string>
+    <string name="bot_dialog_cancel">取消</string>
+    <string name="bot_login_title">打开 %1$s？</string>
+    <string name="bot_login_text">%1$s 可以使用你的 Telegram 账号让你登录 %2$s：你的名字、用户名和照片。</string>
+    <string name="bot_login_as">以 %1$s 身份登录</string>
+    <string name="bot_login_write">允许 %1$s 给我发送消息</string>
+    <string name="bot_password_title">输入你的密码</string>
+    <string name="bot_password_text">%1$s 需要你的两步验证密码来确认此操作。</string>
+    <string name="bot_password_label">密码</string>
+    <string name="bot_password_confirm">确认</string>
+    <string name="bot_chats_title">选择对话</string>
+    <string name="bot_chats_query">%1$s 会进入你选择的对话。在你发送之前不会发送任何内容。</string>
+    <string name="bot_chats_none">没有可以使用此机器人的对话</string>
+    <string name="search_sender_error">无法加载成员</string>
+    <string name="chat_bubble_search_match">与你的搜索匹配</string>
+    <string name="chat_bubble_keyword_match">包含你关键词提醒中的词</string>
+    <string name="bot_unsupported_managed_bot">Pingogram 尚无法创建机器人</string>
+    <string name="bot_keyboard_show">显示机器人键盘</string>
+    <string name="bot_keyboard_hide">显示键盘</string>
+    <string name="bot_keyboard_pane">机器人键盘</string>
+    <string name="bot_phone_title">与 %1$s 分享你的电话号码？</string>
+    <string name="bot_phone_text">%1$s 将获得你的电话号码 %2$s，以及你在此对话中的联系人名字。</string>
+    <string name="bot_phone_share">分享</string>
+    <plurals name="bot_share_users_title">
+        <item quantity="other">最多选择 %1$d 人</item>
+    </plurals>
+    <string name="bot_share_group_title">选择一个群组</string>
+    <string name="bot_share_channel_title">选择一个频道</string>
+    <string name="bot_share_users_note">%1$s 将获得你选择的人，包括他们公开的名字、用户名和照片。</string>
+    <string name="bot_share_chat_note">%1$s 将获得你选择的对话，包括其标题、用户名和照片。</string>
+    <string name="bot_share_rights_note">仅显示你是管理员的对话。分享时，Telegram 会检查机器人要求的管理员权限。</string>
+    <string name="bot_share_bot_admin_note">如果 %1$s 在那里不是管理员，分享会将其设为管理员，并赋予它要求的权限。</string>
+    <string name="bot_share_bot_member_note">如果 %1$s 不在对话中，分享会将其添加进去。</string>
+    <string name="bot_share_no_users">这里没有符合机器人要求的人</string>
+    <string name="bot_share_no_chats">你的对话中没有符合机器人要求的</string>
+    <string name="bot_share">分享</string>
+    <string name="poll_quiz_required">机器人要求创建测验</string>
+    <string name="poll_regular_required">机器人要求创建没有正确答案的投票</string>
+    <string name="scheduled_bar_next">下一条：%1$s</string>
+    <string name="scheduled_bar_open_label">显示定时消息</string>
+    <string name="scheduled_empty_body">你在此对话中定时的消息会在发送前显示在这里。要定时发送一条消息，请长按发送按钮。</string>
+    <string name="scheduled_error_title">无法加载定时消息</string>
+    <string name="scheduled_when_user_online">%1$s 上线时</string>
+    <string name="scheduled_meta_when_online">对方上线时</string>
+    <string name="scheduled_sends_at">将于 %1$s 发送</string>
+    <string name="scheduled_sends_when_user_online">将在 %1$s 上线时发送</string>
+    <string name="scheduled_sends_when_online">将在对方上线时发送</string>
+    <string name="scheduled_day_time">%1$s，%2$s</string>
+    <string name="scheduled_repeat_daily">每天</string>
+    <string name="scheduled_repeat_weekly">每周</string>
+    <string name="scheduled_repeat_two_weeks">每 2 周</string>
+    <string name="scheduled_repeat_monthly">每月</string>
+    <string name="scheduled_repeat_three_months">每 3 个月</string>
+    <string name="scheduled_repeat_six_months">每 6 个月</string>
+    <string name="scheduled_repeat_yearly">每年</string>
+    <plurals name="scheduled_repeat_days">
+        <item quantity="other">每 %d 天</item>
+    </plurals>
+    <plurals name="scheduled_repeat_minutes">
+        <item quantity="other">每 %d 分钟</item>
+    </plurals>
+    <string name="scheduled_bubble_repeats">重复：%1$s</string>
+    <string name="scheduled_delete_title">删除定时消息？</string>
+    <string name="scheduled_delete_body">它将不会被发送。</string>
+    <string name="scheduled_delete_confirm">删除</string>
+    <string name="scheduled_delete_cancel">取消</string>
+    <string name="scheduled_rescheduled">消息已重新定时为 %1$s</string>
+    <string name="scheduled_message_gone">此消息已发送或已删除</string>
+    <string name="panel_sticker_suggestions">贴纸建议</string>
+    <string name="panel_emoji_suggestions">表情建议</string>
+    <string name="welcome_pack_label">欢迎消息 · 仅你可见</string>
+    <string name="welcome_pack_title">欢迎消息</string>
+    <string name="welcome_pack_got_it">知道了</string>
+    <string name="welcome_pack_open">打开欢迎消息</string>
+    <string name="ai_editor_menu">使用 AI 编辑</string>
+    <string name="ai_editor_title">使用 AI 编辑</string>
+    <string name="ai_editor_consent_text">Telegram 的 AI 可以修正、改写或翻译你写的内容。只有当你点按“修正”“改写”或“翻译”时，你的文本才会发送给 Telegram 的 AI。在你亲自发送之前，不会向对话发送任何内容。</string>
+    <string name="ai_editor_not_now">暂不</string>
+    <string name="ai_editor_continue">继续</string>
+    <string name="ai_editor_mode_fix">修正</string>
+    <string name="ai_editor_mode_rewrite">改写</string>
+    <string name="ai_editor_mode_translate">翻译</string>
+    <string name="ai_editor_action_fix">修正文本</string>
+    <string name="ai_editor_action_rewrite">改写</string>
+    <string name="ai_editor_action_translate">翻译</string>
+    <string name="ai_editor_style">风格</string>
+    <string name="ai_editor_keep_style">保持其风格</string>
+    <string name="ai_editor_custom_style">%1$s · 自定义</string>
+    <string name="ai_editor_no_styles">Telegram 尚未发送其风格。</string>
+    <string name="ai_editor_language">翻译为</string>
+    <string name="ai_editor_add_emoji">添加表情</string>
+    <string name="ai_editor_working">Telegram 的 AI 正在处理…</string>
+    <string name="ai_editor_note">在你发送之前，不会向对话发送任何内容。“使用”会将结果放入消息输入框。</string>
+    <string name="ai_editor_cancel">取消</string>
+    <string name="ai_editor_use">使用</string>
+    <string name="ai_editor_result_description">结果：%1$s</string>
+    <plurals name="ai_editor_changes">
+        <item quantity="other">%d 处更改</item>
+    </plurals>
+    <string name="ai_editor_used">文本已替换</string>
+    <string name="ai_editor_undo">撤销</string>
+    <string name="ai_style_custom">自定义风格</string>
+    <plurals name="ai_style_used_by">
+        <item quantity="other">自定义风格 · %1$s 人使用</item>
+    </plurals>
+    <plurals name="ai_style_limit">
+        <item quantity="other">你最多可添加 %d 种自定义风格。Telegram Premium 允许添加更多。</item>
+    </plurals>
+    <string name="ai_style_before">之前</string>
+    <string name="ai_style_after">之后</string>
+    <string name="ai_style_add">添加风格</string>
+    <string name="ai_style_remove">移除风格</string>
+    <string name="ai_style_close">关闭</string>
+    <string name="ai_style_not_found">未找到风格</string>
+    <string name="ai_style_try_again">重试</string>
+    <string name="action_bar_not_contact_named">%1$s 不在你的联系人中</string>
+    <string name="action_bar_not_contact">不在你的联系人中</string>
+    <string name="action_bar_spam">你不认识的人把你添加到了这里</string>
+    <string name="action_bar_share_phone_title_named">%1$s 看不到你的电话号码</string>
+    <string name="action_bar_share_phone_title">此联系人看不到你的电话号码</string>
+    <string name="action_bar_join_group_named">%1$s 于 %3$s 申请加入 %2$s</string>
+    <string name="action_bar_join_channel_named">%1$s 于 %3$s 申请加入你的频道 %2$s</string>
+    <string name="action_bar_join_group">于 %2$s 申请加入 %1$s</string>
+    <string name="action_bar_join_channel">于 %2$s 申请加入你的频道 %1$s</string>
+    <string name="action_bar_registered">于 %1$s 加入 Telegram</string>
+    <string name="action_bar_phone_country">电话号码来自 %1$s</string>
+    <string name="action_bar_name_changed">于 %1$s 更改了名字</string>
+    <string name="action_bar_photo_changed">于 %1$s 更改了照片</string>
+    <string name="action_bar_block">拉黑</string>
+    <string name="action_bar_report">举报</string>
+    <string name="action_bar_add_contact">添加联系人</string>
+    <string name="action_bar_share_phone">分享我的电话号码</string>
+    <string name="action_bar_close">关闭</string>
+    <string name="action_bar_cancel">取消</string>
+    <string name="action_bar_block_title_named">拉黑 %1$s？</string>
+    <string name="action_bar_block_title">拉黑此人？</string>
+    <string name="action_bar_block_text">对方将无法给你发消息或打电话。你可以在“隐私与安全”中取消拉黑。</string>
+    <string name="action_bar_blocked">已拉黑</string>
+    <string name="action_bar_contact_added">已添加到你的联系人</string>
+    <string name="action_bar_phone_shared">电话号码已分享</string>
+    <string name="drag_out_photo">照片</string>
+    <string name="drag_out_video">视频</string>
+    <string name="drag_out_file">文件</string>
+    <plurals name="drag_out_items">
+        <item quantity="other">%d 项</item>
+    </plurals>
+    <string name="keyword_match_word">"关键词：%1$s · "</string>
+    <string name="keyword_match_position">第 %1$d 个，共 %2$d 个</string>
+    <string name="keyword_match_position_spoken">第 %1$d 个匹配，共 %2$d 个</string>
+    <string name="keyword_match_pane">关键词匹配</string>
+    <string name="listen_position">正在朗读 · 第 %1$d 条，共 %2$d 条</string>
+    <string name="listen_position_spoken">帖子第 %1$d 条，共 %2$d 条</string>
+    <string name="listen_no_offline_voice">此手机上没有可离线朗读此语言的语音</string>
+    <string name="listen_unavailable">此手机目前无法朗读</string>
+    <string name="listen_not_loaded">无法加载帖子</string>
+    <string name="keyword_match_older">更早的匹配</string>
+    <string name="keyword_match_newer">更新的匹配</string>
+    <string name="keyword_match_close">关闭关键词匹配</string>
+    <string name="chat_privacy_hidden">来自 %1$s 的消息，已被隐私屏幕隐藏</string>
+    <string name="playback_channel">语音消息和音乐</string>
+
+    <!-- stage3 补齐：以下为原缺失条目的简体中文翻译 -->
+    <!-- 收藏标签颜色数组（arrays.xml） -->
+    <string-array name="bookmark_tag_colors">
+        <item>@string/bookmark_tag_color_red</item>
+        <item>@string/bookmark_tag_color_orange</item>
+        <item>@string/bookmark_tag_color_violet</item>
+        <item>@string/bookmark_tag_color_green</item>
+        <item>@string/bookmark_tag_color_teal</item>
+        <item>@string/bookmark_tag_color_blue</item>
+        <item>@string/bookmark_tag_color_pink</item>
+        <item>@string/bookmark_tag_color_gold</item>
+    </string-array>
+    <!-- 生日隐私（strings_birthdays.xml） -->
+    <string name="chat_birthday_privacy_everybody">所有人</string>
+    <string name="chat_birthday_privacy_contacts">我的联系人</string>
+    <string name="chat_birthday_privacy_nobody">没有人</string>
+    <!-- 清单（strings_checklists.xml） -->
+    <string name="checklist_kicker">清单</string>
+    <plurals name="checklist_progress">
+        <item quantity="other">已完成 %1$d / %2$d</item>
+    </plurals>
+    <string name="checklist_add_task">添加任务</string>
+    <string name="checklist_new_task">新任务</string>
+    <string name="checklist_add">添加</string>
+    <string name="checklist_cancel_add">取消</string>
+    <string name="checklist_task_done">已完成</string>
+    <string name="checklist_task_done_by">由 %1$s 完成</string>
+    <string name="checklist_task_not_done">未完成</string>
+    <string name="checklist_task_sending">正在保存</string>
+    <string name="checklist_mark_done">将 %1$s 标记为已完成</string>
+    <string name="checklist_mark_not_done">将 %1$s 标记为未完成</string>
+    <string name="checklist_form_title">新建清单</string>
+    <string name="checklist_form_name">标题</string>
+    <string name="checklist_form_tasks">任务</string>
+    <string name="checklist_form_task">任务 %1$d</string>
+    <string name="checklist_form_remove_task">删除任务 %1$d</string>
+    <string name="checklist_form_add_task">添加任务</string>
+    <string name="checklist_form_task_repeated">此任务与上方某项重复</string>
+    <string name="checklist_form_settings">设置</string>
+    <string name="checklist_form_others_mark">他人可以标记任务为已完成</string>
+    <string name="checklist_form_others_mark_note">对话中的任何人都可以勾选和取消勾选任务</string>
+    <string name="checklist_form_others_add">他人可以添加任务</string>
+    <string name="checklist_form_others_add_note">对话中的任何人都可以向清单添加任务</string>
+    <!-- 日期时间（strings_dates.xml） -->
+    <string name="date_time_zone">你的时区：%1$s</string>
+    <string name="date_time_add_to_calendar">添加到日历</string>
+    <string name="date_time_copy">复制</string>
+    <string name="date_time_no_calendar">此设备上没有日历应用</string>
+    <!-- 频道私信（strings_direct_messages.xml） -->
+    <plurals name="direct_subtitle_people">
+        <item quantity="other">%1$d 人发来消息</item>
+    </plurals>
+    <plurals name="direct_subtitle_unread">
+        <item quantity="other">%1$s · %2$d 条未读</item>
+    </plurals>
+    <string name="direct_search">搜索姓名</string>
+    <string name="direct_filter_all">全部</string>
+    <string name="direct_filter_unread">未读</string>
+    <string name="direct_filter_paid">付费</string>
+    <string name="direct_filter_count">%1$s · %2$d</string>
+    <string name="direct_sender_unknown">未知发送者</string>
+    <string name="direct_menu">打开选项</string>
+    <string name="direct_mark_read">标为已读</string>
+    <string name="direct_mark_unread">标为未读</string>
+    <string name="direct_paid">按消息付费</string>
+    <string name="direct_marked_unread">已标为未读</string>
+    <plurals name="direct_unread">
+        <item quantity="other">%1$d 条未读消息</item>
+    </plurals>
+    <string name="direct_empty_title">暂无消息</string>
+    <string name="direct_empty_body">有人向频道发消息时，他们的对话会显示在这里。</string>
+    <string name="direct_empty_filtered_title">这里没有人</string>
+    <string name="direct_empty_filtered_body">没有符合此筛选条件或搜索的对话。</string>
+    <string name="direct_error_title">无法加载消息</string>
+    <!-- 导出对话（strings_export.xml） -->
+    <string name="chat_export_title">导出对话</string>
+    <string name="chat_export_back">返回</string>
+    <string name="chat_export_intro">导出内容只会存入你选择的文件夹，不会上传任何内容。</string>
+    <string name="chat_export_section_format">格式</string>
+    <string name="chat_export_format_html">HTML</string>
+    <string name="chat_export_format_json">JSON</string>
+    <string name="chat_export_format_html_summary">一个可在任何浏览器中阅读的页面</string>
+    <string name="chat_export_format_json_summary">每条消息及其详情，供程序使用</string>
+    <string name="chat_export_section_media">媒体</string>
+    <string name="chat_export_media_photos">照片</string>
+    <string name="chat_export_media_videos">视频</string>
+    <string name="chat_export_media_videos_summary">视频、GIF 和视频消息</string>
+    <string name="chat_export_media_voice">语音消息</string>
+    <string name="chat_export_media_files">文件</string>
+    <string name="chat_export_media_files_summary">文档和音乐</string>
+    <string name="chat_export_size_limit">文件大小上限</string>
+    <string name="chat_export_size_up_to">不超过 %1$s</string>
+    <string name="chat_export_size_any">不限大小</string>
+    <string name="chat_export_media_footer">你排除的媒体会在导出中列出名称，但不包含文件本身。</string>
+    <string name="chat_export_section_messages">消息</string>
+    <string name="chat_export_all_messages">全部消息</string>
+    <string name="chat_export_since">从某个日期起</string>
+    <string name="chat_export_since_date">从 %1$s 起</string>
+    <string name="chat_export_since_choose">选择日期</string>
+    <string name="chat_export_since_dialog">导出此日期起的消息</string>
+    <string name="chat_export_date_cancel">取消</string>
+    <string name="chat_export_date_ok">确定</string>
+    <string name="chat_export_section_folder">文件夹</string>
+    <string name="chat_export_folder_none">尚未选择文件夹</string>
+    <string name="chat_export_folder_checking">正在检查文件夹…</string>
+    <string name="chat_export_folder_summary">会在其中为本次导出新建一个文件夹</string>
+    <string name="chat_export_folder_choose">选择</string>
+    <string name="chat_export_folder_change">更改</string>
+    <string name="chat_export_folder_choose_description">选择文件夹</string>
+    <string name="chat_export_folder_change_description">更改文件夹</string>
+    <string name="chat_export_start">导出</string>
+    <string name="chat_export_running">正在导出 %1$s</string>
+    <plurals name="chat_export_messages_read">
+        <item quantity="other">已读取 %s 条消息</item>
+    </plurals>
+    <string name="chat_export_flood_wait">Telegram 要求等待 %d 秒</string>
+    <string name="chat_export_running_note">你可以离开此页：导出会在后台继续，并有通知提示。取消会删除已写入的内容。</string>
+    <string name="chat_export_cancel">取消导出</string>
+    <string name="chat_export_cancelled">导出已取消</string>
+    <string name="chat_export_done_title">对话已导出</string>
+    <plurals name="chat_export_done_messages">
+        <item quantity="other">%s 条消息</item>
+    </plurals>
+    <plurals name="chat_export_done_media">
+        <item quantity="other">已复制 %s 个文件</item>
+    </plurals>
+    <plurals name="chat_export_done_skipped">
+        <item quantity="other">%s 个文件已排除，并在导出中列出名称</item>
+    </plurals>
+    <string name="chat_export_open_folder">打开文件夹</string>
+    <string name="chat_export_no_folder_app">此手机上没有可打开文件夹的应用</string>
+    <string name="chat_export_again">再次导出</string>
+    <string name="chat_export_failed_title">无法导出对话</string>
+    <string name="chat_export_folder_unavailable">该文件夹已不存在，或 Pingogram 已无权写入。请选择其他文件夹。</string>
+    <string name="chat_export_storage_full">存储空间已满。请释放一些空间，或排除部分媒体。</string>
+    <string name="chat_export_try_again">重试</string>
+    <string name="chat_export_folder_unusable">此文件夹无法使用。请选择其他文件夹。</string>
+    <string name="chat_export_not_allowed_title">此对话无法导出</string>
+    <string name="chat_export_secret_chat">私密对话的消息只保留在此设备和对话中：不能转发或导出。</string>
+    <string name="chat_export_protected">此对话的拥有者已关闭保存内容功能。</string>
+    <string name="chat_export_error_title">无法打开对话</string>
+    <!-- 抽奖（strings_giveaways.xml） -->
+    <string name="giveaway_prize_kicker">抽奖奖品</string>
+    <string name="giveaway_prize_times">%1$d ×</string>
+    <string name="giveaway_prize_premium">Telegram Premium</string>
+    <string name="giveaway_prize_stars">Telegram Stars</string>
+    <plurals name="giveaway_premium_months">
+        <item quantity="other">为期 %1$d 个月</item>
+    </plurals>
+    <plurals name="giveaway_stars_among">
+        <item quantity="other">由 %1$d 名获奖者分享</item>
+    </plurals>
+    <string name="giveaway_channels">参与频道</string>
+    <string name="giveaway_channel_unknown">频道</string>
+    <string name="giveaway_winners_date">获奖者抽取日期</string>
+    <plurals name="giveaway_who_all">
+        <item quantity="other">在参与频道的全部订阅者中抽取</item>
+    </plurals>
+    <plurals name="giveaway_who_new">
+        <item quantity="other">在参与频道的新订阅者中抽取</item>
+    </plurals>
+    <string name="giveaway_countries">来自 %1$s</string>
+    <string name="giveaway_also">另有：%1$s</string>
+    <string name="giveaway_learn_more">了解详情</string>
+    <string name="giveaway_winners_title">抽奖获奖者</string>
+    <plurals name="giveaway_winners_won">
+        <item quantity="other">%1$d 人赢得了 %2$s</item>
+    </plurals>
+    <string name="giveaway_premium_for">Telegram Premium %1$s</string>
+    <plurals name="giveaway_stars_amount">
+        <item quantity="other">%1$s Telegram Stars</item>
+    </plurals>
+    <string name="giveaway_refunded">抽奖已取消，其助力已退还。</string>
+    <plurals name="giveaway_unclaimed">
+        <item quantity="other">%1$d 份奖品未被领取。</item>
+    </plurals>
+    <string name="giveaway_winners_private">获奖者已收到私下通知。</string>
+    <string name="giveaway_winner_unknown">获奖者</string>
+    <string name="giveaway_open_channel">打开 %1$s</string>
+    <string name="giveaway_open_winner">打开 %1$s 的资料</string>
+    <string name="giveaway_info_title">关于本次抽奖</string>
+    <string name="giveaway_info_ended">抽奖已结束。Telegram 正在抽取获奖者。</string>
+    <string name="giveaway_info_eligible">加入参与频道即可参加。</string>
+    <string name="giveaway_info_participating">你正在参加。</string>
+    <string name="giveaway_info_was_member">你在抽奖开始前已于 %1$s 加入，因此不参加本次抽奖。</string>
+    <string name="giveaway_info_admin">%1$s 的管理员不参加本次抽奖。</string>
+    <string name="giveaway_info_country">来自 %1$s 的用户不参加本次抽奖。</string>
+    <string name="giveaway_info_completed_date">获奖者已于 %1$s 抽出。</string>
+    <string name="giveaway_info_won_premium">你赢得了 Telegram Premium。你的礼品码是 %1$s；请在其他 Telegram 应用中激活。</string>
+    <string name="giveaway_info_won_stars">你赢得了 %1$s Telegram Stars。</string>
+    <string name="giveaway_info_lost">这次你没有获奖。</string>
+    <plurals name="giveaway_info_activated">
+        <item quantity="other">%2$d 名获奖者中已有 %1$d 人领取了奖品。</item>
+    </plurals>
+    <string name="giveaway_info_note">Pingogram 仅展示抽奖，绝不会替你参加或购买任何东西。</string>
+    <string name="giveaway_info_error">Telegram 无法提供本次抽奖的信息。</string>
+    <string name="giveaway_info_retry">重试</string>
+    <string name="giveaway_info_close">关闭</string>
+    <!-- 已看与回应（strings_interactions.xml） -->
+    <string name="interactions_title_seen">已看过</string>
+    <string name="interactions_title_reactions">回应</string>
+    <string name="interactions_tab_seen">已看</string>
+    <string name="interactions_tab_all">全部</string>
+    <plurals name="interactions_tab_seen_count">
+        <item quantity="other">%1$d 人已看过</item>
+    </plurals>
+    <plurals name="interactions_tab_all_count">
+        <item quantity="other">全部回应，%1$d</item>
+    </plurals>
+    <plurals name="interactions_tab_reaction_count">
+        <item quantity="other">%1$s，%2$d 个回应</item>
+    </plurals>
+    <string name="interactions_seen_today">于 %1$s 看过</string>
+    <string name="interactions_seen_yesterday">昨天 %1$s 看过</string>
+    <string name="interactions_seen_on">于 %1$s %2$s 看过</string>
+    <string name="interactions_reacted_today">于 %1$s 作出回应</string>
+    <string name="interactions_reacted_yesterday">昨天 %1$s 作出回应</string>
+    <string name="interactions_reacted_on">于 %1$s %2$s 作出回应</string>
+    <string name="interactions_reacted_with">回应了 %1$s</string>
+    <string name="interactions_empty_seen_title">还没有人看过</string>
+    <string name="interactions_empty_seen_body">读过此消息的成员会显示在这里（在 Telegram 保留该记录期间）。</string>
+    <string name="interactions_empty_reactions_title">暂无回应</string>
+    <string name="interactions_empty_reactions_body">已撤回的回应不会显示在这里。</string>
+    <string name="interactions_error_title">无法加载列表</string>
+    <string name="interactions_retry">重试</string>
+    <string name="interactions_loading">正在加载</string>
+    <string name="interactions_options_for">%1$s 的选项</string>
+    <string name="interactions_remove_one">删除回应</string>
+    <string name="interactions_remove_all">删除全部近期回应</string>
+    <string name="interactions_remove_one_title">删除 %1$s 的回应？</string>
+    <string name="interactions_remove_all_title">删除 %1$s 的全部近期回应？</string>
+    <string name="interactions_remove_one_text">此回应将从这条消息中对所有人删除。</string>
+    <string name="interactions_remove_all_text">其近期回应将从此对话的每条消息中对所有人删除。</string>
+    <string name="interactions_remove">删除</string>
+    <string name="interactions_remove_cancel">取消</string>
+    <string name="interactions_removed_one">回应已删除</string>
+    <string name="interactions_removed_all">近期回应已删除</string>
+    <!-- 消息内容（strings_message_content.xml） -->
+    <string name="content_duration_and_size">%1$s · %2$s</string>
+    <string name="content_kind_and_details">%1$s，%2$s</string>
+    <string name="content_live_label">LIVE</string>
+    <string name="content_live_photo">实况照片</string>
+    <string name="content_progress_of">%1$s / %2$s</string>
+    <string name="content_round_video_message">圆形视频消息</string>
+    <string name="content_speed_value">%1$s×</string>
+    <string name="content_speed">播放速度，%1$s 倍</string>
+    <string name="content_speed_normal">播放速度，正常</string>
+    <string name="content_change_speed">更改速度</string>
+    <string name="content_not_played">尚未播放</string>
+    <string name="content_progress_paused">%1$s / %2$s · 已暂停</string>
+    <string name="content_no_app_for_file">没有应用可打开此文件</string>
+    <string name="content_file_unavailable">此文件不可用</string>
+    <string name="content_no_maps_app">此设备上没有可显示此位置的应用</string>
+    <string name="content_unsupported_body">此版本的 Pingogram 还无法显示这条消息。</string>
+    <string name="content_update_app">更新 Pingogram</string>
+    <string name="content_playback_failed">无法播放</string>
+    <plurals name="content_album_photos">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <plurals name="content_album_videos">
+        <item quantity="other">%1$d 个视频</item>
+    </plurals>
+    <plurals name="content_album_media">
+        <item quantity="other">%1$d 张照片和视频</item>
+    </plurals>
+    <string name="content_size_bytes">%1$s B</string>
+    <string name="content_size_kilobytes">%1$s kB</string>
+    <string name="content_size_megabytes">%1$s MB</string>
+    <string name="content_size_gigabytes">%1$s GB</string>
+    <string name="content_coordinates">%1$s，%2$s</string>
+    <string name="content_latitude_north">北纬 %1$s°</string>
+    <string name="content_latitude_south">南纬 %1$s°</string>
+    <string name="content_longitude_east">东经 %1$s°</string>
+    <string name="content_longitude_west">西经 %1$s°</string>
+    <string name="content_poll_anonymous">匿名投票</string>
+    <string name="content_poll_public">公开投票</string>
+    <string name="content_quiz_anonymous">匿名测验</string>
+    <string name="content_quiz_public">公开测验</string>
+    <string name="content_poll_closed">最终结果</string>
+    <string name="content_poll_percentage">%1$d%%</string>
+    <string name="content_poll_chosen">你的答案</string>
+    <string name="content_quiz_correct">正确答案</string>
+    <string name="content_quiz_wrong">错误答案</string>
+    <string name="content_poll_no_votes">暂无投票</string>
+    <string name="content_quiz_no_answers">暂无回答</string>
+    <plurals name="content_poll_votes">
+        <item quantity="other">%1$s 票</item>
+    </plurals>
+    <plurals name="content_quiz_answers">
+        <item quantity="other">%1$s 个回答</item>
+    </plurals>
+    <!-- 付费媒体（strings_paid_media.xml） -->
+    <string name="paid_media_price">%1$s</string>
+    <plurals name="paid_media_stars">
+        <item quantity="other">%1$s Telegram Stars</item>
+    </plurals>
+    <plurals name="paid_media_photos">
+        <item quantity="other">%1$d 张照片</item>
+    </plurals>
+    <plurals name="paid_media_videos">
+        <item quantity="other">%1$d 个视频</item>
+    </plurals>
+    <plurals name="paid_media_items">
+        <item quantity="other">%1$d 张照片和视频</item>
+    </plurals>
+    <string name="paid_media_note">Pingogram 还无法付款。请在其他 Telegram 应用中打开此帖子以解锁。</string>
+    <string name="paid_media_bought">已购买 · %1$s</string>
+    <string name="paid_media_bought_description">以 %1$s 购买</string>
+    <string name="paid_media_locked_description">付费媒体，%1$s，%2$s</string>
+    <!-- 置顶（strings_pinned.xml） -->
+    <string name="pinned_hidden">置顶消息已隐藏。有新消息置顶时它们会重新出现。</string>
+    <!-- 投票表单（strings_poll_form.xml） -->
+    <string name="poll_description">说明（可选）</string>
+    <string name="poll_add_media">添加媒体</string>
+    <string name="poll_change_media">更换媒体</string>
+    <string name="poll_remove_media">删除照片</string>
+    <string name="poll_media_photo">照片</string>
+    <string name="poll_media_preparing">正在准备照片…</string>
+    <string name="poll_photo_only">投票只能添加照片</string>
+    <string name="poll_option_count">%1$d / %2$d</string>
+    <string name="poll_option_link">选项 %1$d 的链接</string>
+    <string name="poll_option_link_field">链接</string>
+    <string name="poll_reorder_option">重新排列选项 %1$d</string>
+    <string name="poll_move_up">上移</string>
+    <string name="poll_move_down">下移</string>
+    <string name="poll_explanation_field">解析（可选）</string>
+    <string name="poll_explanation_note">有人回答后显示</string>
+    <string name="poll_revoting">允许更改投票</string>
+    <string name="poll_hide_results">隐藏结果</string>
+    <string name="poll_hide_results_note">投票者将在投票结束后看到结果</string>
+    <string name="poll_shuffle">随机排列选项</string>
+    <string name="poll_adding_options">允许成员添加选项</string>
+    <string name="poll_adding_options_note">仅限频道外的公开投票</string>
+    <string name="poll_closes">结束时间</string>
+    <string name="poll_closes_never">永不</string>
+    <string name="poll_closes_hour">1 小时</string>
+    <string name="poll_closes_day">1 天</string>
+    <string name="poll_closes_custom">自定义</string>
+    <!-- 投票（strings_polls.xml） -->
+    <string name="poll_vote">投票</string>
+    <string name="poll_view_votes">查看投票</string>
+    <string name="poll_vote_for">投给 %1$s</string>
+    <string name="poll_check">选择 %1$s</string>
+    <string name="poll_uncheck">取消选择 %1$s</string>
+    <plurals name="poll_option_share">
+        <item quantity="other">%1$d%%，%2$s 票</item>
+    </plurals>
+    <string name="poll_option_checked">已选</string>
+    <string name="poll_option_sending">正在发送你的投票</string>
+    <string name="poll_restricted_members">只有成员和订阅者可以投票</string>
+    <string name="poll_restricted_country">你所在的国家或地区无法投票</string>
+    <string name="poll_restricted_scheduled">消息发送后即可投票</string>
+    <string name="poll_restricted_other">你无法参加此投票</string>
+    <string name="poll_explanation">解析</string>
+    <string name="poll_stop_title">停止投票？</string>
+    <string name="poll_stop_text">之后将无人能再投票，所有人都会看到最终结果。且无法重新开启。</string>
+    <string name="poll_stop_confirm">停止投票</string>
+    <string name="poll_stop_cancel">取消</string>
+    <string name="poll_voters_title">投票</string>
+    <string name="poll_voters_more">显示更多</string>
+    <string name="poll_voters_error">无法加载这些投票</string>
+    <string name="poll_voters_retry">重试</string>
+    <string name="content_poll_kicker">%1$s · %2$s</string>
+    <string name="content_poll_kind">投票</string>
+    <string name="content_quiz_kind">测验</string>
+    <string name="content_poll_tag_closed">已结束</string>
+    <string name="content_poll_tag_multiple">多选</string>
+    <string name="content_poll_tag_anonymous">匿名</string>
+    <string name="content_poll_tag_public">公开</string>
+    <plurals name="content_quiz_tag_correct">
+        <item quantity="other">%1$d 个正确答案</item>
+    </plurals>
+    <plurals name="poll_ends_in_minutes">
+        <item quantity="other">%1$d 分钟后结束</item>
+    </plurals>
+    <plurals name="poll_ends_in_hours">
+        <item quantity="other">%1$d 小时后结束</item>
+    </plurals>
+    <plurals name="poll_ends_in_days">
+        <item quantity="other">%1$d 天后结束</item>
+    </plurals>
+    <string name="poll_results_hidden">结果将在结束后显示</string>
+    <string name="content_quiz_your_correct">你的答案 · 正确</string>
+    <string name="content_quiz_your_wrong">你的答案 · 错误</string>
+    <string name="content_quiz_missed">正确 · 你漏选了</string>
+    <string name="content_quiz_score">你答对了 %2$d 题中的 %1$d 题</string>
+    <string name="poll_open_photo">打开投票的照片</string>
+    <string name="poll_open_link">打开链接 %1$s</string>
+    <string name="poll_link_named">链接：%1$s</string>
+    <string name="poll_new_option">新选项</string>
+    <string name="poll_add_option_confirm">添加选项</string>
+    <string name="poll_add_option_cancel">取消添加选项</string>
+    <string name="poll_voters">谁可以投票</string>
+    <string name="poll_voters_everyone">所有人</string>
+    <string name="poll_voters_subscribers">仅订阅者</string>
+    <string name="poll_voters_countries">仅限部分国家</string>
+    <string name="poll_country_add">添加国家</string>
+    <string name="poll_country_remove">删除 %1$s</string>
+    <string name="poll_country_none">请至少选择一个国家或地区。</string>
+    <!-- 回复与替换附件（strings_replies.xml） -->
+    <string name="message_no_calendar_app">此手机上没有日历应用</string>
+    <string name="message_no_maps_app">此手机上没有地图应用</string>
+    <string name="message_link_copied">链接已复制</string>
+    <string name="reply_chats_title">在其他对话中回复</string>
+    <string name="reply_chats_message">回复：%1$s</string>
+    <string name="reply_chats_none">没有可回复的对话</string>
+    <string name="attach_replace_title_media">用此内容替换</string>
+    <string name="attach_replace_title_file">用此文件替换</string>
+    <string name="attach_replace_note">说明文字将保留为你在消息中编辑的样子。</string>
+    <string name="attach_replace_choose">选择其他</string>
+    <string name="attach_replace_confirm">替换</string>
+    <!-- 富文本（strings_rich.xml） -->
+    <string name="rich_unsupported_block">此部分还无法显示</string>
+    <string name="rich_show_more">显示更多</string>
+    <string name="rich_show_full">显示完整消息</string>
+    <string name="rich_section_expanded">已展开</string>
+    <string name="rich_section_collapsed">已折叠</string>
+    <string name="rich_section_expand">展开 %1$s</string>
+    <string name="rich_section_collapse">折叠 %1$s</string>
+    <string name="rich_open_media">打开 %1$s</string>
+    <string name="rich_open_media_of">打开 %1$s，第 %2$d 个，共 %3$d 个</string>
+    <string name="rich_section_description">章节 %1$s，%2$s</string>
+    <string name="rich_item_checked">已完成：%1$s</string>
+    <string name="rich_item_unchecked">未完成：%1$s</string>
+    <plurals name="rich_table_rows">
+        <item quantity="other">表格，%1$d 行</item>
+    </plurals>
+    <!-- 收藏与标签（strings_saved.xml） -->
+    <string name="saved_tab_all">全部</string>
+    <string name="saved_tab_my_notes">我的笔记</string>
+    <string name="saved_tab_author_hidden">作者已隐藏</string>
+    <string name="saved_tab_unknown_chat">已删除的对话</string>
+    <string name="composer_saved_topic">新消息将发送到“我的笔记”</string>
+    <string name="forum_tab_all">全部</string>
+    <string name="saved_tags_title">收藏的消息</string>
+    <plurals name="saved_tags_tagged">
+        <item quantity="other">%1$d 条已标记为“%2$s”</item>
+    </plurals>
+    <string name="saved_tags_show_all">显示全部收藏消息</string>
+    <string name="saved_tags_rename">重命名标签</string>
+    <string name="saved_tags_rename_title">重命名标签</string>
+    <string name="saved_tags_label">标签</string>
+    <string name="saved_tags_save">保存</string>
+    <string name="saved_tags_cancel">取消</string>
+    <string name="saved_tags_retry">重试</string>
+    <string name="saved_tags_empty">已没有收藏消息带有此标签。</string>
+    <string name="saved_tags_renamed">标签已重命名</string>
+    <string name="saved_tags_custom_emoji">自定义表情</string>
+    <!-- 私密对话（strings_secret.xml） -->
+    <string name="composer_secret_pending">私密对话建立后即可发送消息</string>
+    <string name="composer_secret_closed">此私密对话已结束</string>
+    <string name="secret_intro_encrypted">只有你和 %1$s 能阅读这些消息。</string>
+    <string name="secret_intro_device">消息仅保存在此设备上，不会存入 Telegram 云端，也不能转发。</string>
+    <string name="secret_intro_timer">设置自毁计时器，消息被读后会自动删除。</string>
+    <string name="secret_intro_screenshots">Pingogram 会在此设备上阻止截取此对话的屏幕截图。</string>
+    <string name="secret_timer_body">新消息被读后经过此时长，将在两台设备上删除。</string>
+    <string name="secret_timer_short_seconds">%1$d秒</string>
+    <string name="secret_timer_short_minutes">%1$d分</string>
+    <string name="secret_timer_short_hours">%1$d时</string>
+    <string name="secret_timer_short_days">%1$d天</string>
+    <string name="secret_timer_short_weeks">%1$d周</string>
+    <plurals name="secret_timer_days">
+        <item quantity="other">%d 天</item>
+    </plurals>
+    <plurals name="secret_timer_weeks">
+        <item quantity="other">%d 周</item>
+    </plurals>
+    <string name="chat_bubble_self_destruct">被读后 %1$s 自行删除</string>
+    <string name="secret_key_image">加密密钥图片</string>
+    <string name="secret_key_compare">如果此图片和这些字符在 %1$s 的屏幕上看起来相同，就没有其他人能阅读你们的消息。</string>
+    <string name="secret_key_pending">%1$s 的应用加入对话后，密钥会显示在这里。</string>
+    <string name="secret_end_title">结束此私密对话？</string>
+    <string name="secret_end_body">你们双方都将无法再在此对话中发送消息。消息会保留在此设备上，直到你删除此对话。</string>
+    <!-- 多选与保存（strings_selection.xml） -->
+    <string name="selection_copy_header">%1$s，[%2$s]</string>
+    <string name="report_comment_body">管理员会看到你在此写的内容以及相关消息。</string>
+    <string name="save_downloading">正在下载以保存…</string>
+    <string name="save_done">已保存到下载</string>
+    <plurals name="save_done_many">
+        <item quantity="other">%d 个文件已保存到下载</item>
+    </plurals>
+    <string name="save_open">打开</string>
+    <string name="save_failed">无法保存到下载</string>
+    <plurals name="save_done_partial">
+        <item quantity="other">%2$d 个文件中的 %1$d 个已保存到下载</item>
+    </plurals>
+    <string name="save_fell_back">无法访问 %1$s；已保存到 Download/Pingogram</string>
+    <plurals name="save_fell_back_many">
+        <item quantity="other">无法访问 %1$s；%2$d 个文件已保存到 Download/Pingogram</item>
+    </plurals>
+    <plurals name="save_fell_back_partial">
+        <item quantity="other">无法访问 %1$s；%3$d 个文件中的 %2$d 个已保存到 Download/Pingogram</item>
+    </plurals>
+    <plurals name="save_gallery_done">
+        <item quantity="other">%d 张照片和视频已保存到相册</item>
+    </plurals>
+    <plurals name="save_gallery_partial">
+        <item quantity="other">%2$d 张照片和视频中的 %1$d 张已保存到相册</item>
+    </plurals>
+    <string name="save_gallery_failed">无法保存到相册</string>
+    <string name="save_storage_rationale">要将文件保存到下载，Pingogram 需要访问你的存储空间</string>
+    <string name="save_storage_continue">继续</string>
+    <string name="save_storage_denied">保存到下载需要访问你的存储空间</string>
+    <string name="save_storage_settings">设置</string>
+    <!-- 建议帖子（strings_suggested_posts.xml） -->
+    <string name="suggested_post_title">建议帖子</string>
+    <string name="suggested_post_publishes_at">将于 %1$s 发布。</string>
+    <string name="suggested_post_any_time">将由频道管理员选择发布时间。</string>
+    <string name="suggested_post_approved">已批准。</string>
+    <string name="suggested_post_declined">已拒绝。</string>
+    <plurals name="suggested_post_offers_stars">
+        <item quantity="other">出价 %1$d Telegram Stars。</item>
+    </plurals>
+    <string name="suggested_post_offers_toncoin">出价 %1$s TON。</string>
+    <string name="suggested_post_answer_elsewhere">Pingogram 无法处理付款：请在其他 Telegram 应用中回复。</string>
+    <string name="suggested_post_approve">批准</string>
+    <string name="suggested_post_decline">拒绝</string>
+    <string name="suggested_post_approve_action">批准建议帖子</string>
+    <string name="suggested_post_decline_action">拒绝建议帖子</string>
+    <string name="suggested_post_approve_title">发布此帖子？</string>
+    <string name="suggested_post_approve_text">帖子将在作者要求的时间发布在频道中，或立即发布。</string>
+    <string name="suggested_post_decline_title">拒绝此帖子？</string>
+    <string name="suggested_post_decline_text">作者会收到通知。你可以说明原因。</string>
+    <string name="suggested_post_comment">评论（可选）</string>
+    <string name="suggested_post_publish">发布</string>
+    <string name="suggested_post_cancel">取消</string>
+    <!-- 话题（strings_topics.xml） -->
+    <plurals name="topics_subtitle">
+        <item quantity="other">%d 个话题</item>
+    </plurals>
+    <string name="topics_subtitle_forum">话题</string>
+    <string name="topics_empty_title">暂无话题</string>
+    <string name="topics_empty_body">有人创建话题后会显示在这里。</string>
+    <string name="topics_error_title">无法加载话题</string>
+    <string name="topics_more_error">无法加载更多话题</string>
+    <string name="topic_closed">已关闭</string>
+    <string name="topic_pinned">已置顶</string>
+    <string name="topic_muted">已静音</string>
+    <plurals name="topic_unread">
+        <item quantity="other">%1$d 条未读消息</item>
+    </plurals>
+    <plurals name="topic_mentions">
+        <item quantity="other">%1$d 条提及</item>
+    </plurals>
+    <string name="composer_topic_closed">只有管理员可以在此已关闭话题中发言</string>
+    <string name="topics_new">新建话题</string>
+    <string name="topic_manage">管理话题</string>
+    <string name="topic_menu">话题选项</string>
+    <string name="topic_edit">编辑名称</string>
+    <string name="topic_close">关闭话题</string>
+    <string name="topic_reopen">重新打开话题</string>
+    <string name="topic_pin">置顶</string>
+    <string name="topic_unpin">取消置顶</string>
+    <string name="topic_hide_general">隐藏“综合”</string>
+    <string name="topic_show_general">显示“综合”</string>
+    <string name="topic_delete">删除话题</string>
+    <string name="topic_hidden">已隐藏</string>
+    <string name="topic_move_up">上移</string>
+    <string name="topic_move_down">下移</string>
+    <string name="topic_editor_new_title">新建话题</string>
+    <string name="topic_editor_edit_title">编辑话题</string>
+    <string name="topic_editor_name">话题名称</string>
+    <string name="topic_editor_counter">%1$d / %2$d</string>
+    <string name="topic_editor_too_long">名称太长</string>
+    <string name="topic_editor_color">颜色</string>
+    <string name="topic_editor_color_note">话题颜色在此处按你的主题颜色显示。其他 Telegram 应用显示 Telegram 自身的颜色。</string>
+    <string name="topic_editor_color_fixed">话题会保留其创建时的颜色。</string>
+    <string name="topic_editor_create">创建</string>
+    <string name="topic_editor_save">保存</string>
+    <string name="topic_editor_cancel">取消</string>
+    <string name="topic_editor_preview">话题图标，%1$s</string>
+    <string name="topic_color_blue">蓝色</string>
+    <string name="topic_color_yellow">黄色</string>
+    <string name="topic_color_violet">紫罗兰色</string>
+    <string name="topic_color_green">绿色</string>
+    <string name="topic_color_rose">玫瑰色</string>
+    <string name="topic_color_red">红色</string>
+    <string name="topic_delete_title">删除话题？</string>
+    <string name="topic_delete_body">“%1$s”及其全部消息将对群组中的所有人删除。</string>
+    <string name="topic_delete_confirm">删除</string>
+    <string name="topic_deleted">话题已删除</string>
+    <!-- 翻译与摘要（strings_translation.xml） -->
+    <string name="translation_from">翻译自 %1$s</string>
+    <string name="translation_translated">已翻译</string>
+    <string name="translation_translating">正在翻译…</string>
+    <string name="translation_bar_translate">翻译为 %1$s</string>
+    <string name="translation_bar_show_original">显示原文</string>
+    <string name="translation_bar_from">以 %1$s 对话</string>
+    <string name="translation_bar_translated">消息由 Telegram 翻译</string>
+    <string name="translation_bar_close">关闭翻译栏</string>
+    <string name="translation_failed">Telegram 无法翻译此消息</string>
+    <string name="translation_bar_hidden">翻译栏已关闭。你仍可从消息菜单中翻译单条消息。</string>
+    <string name="summary_by_telegram">Telegram 生成的摘要</string>
+    <string name="summary_summarizing">正在生成摘要…</string>
+    <string name="summary_failed">Telegram 无法为此消息生成摘要</string>
+    <!-- 视频消息（strings_video_notes.xml） -->
+    <string name="video_note_preview">视频消息，%1$s / %2$s</string>
+    <string name="video_note_permission_title">录制视频消息</string>
+    <string name="video_note_permission_body">视频消息需要使用你的相机和麦克风。Pingogram 仅在你录制时使用它们，视频只会进入你发送的消息。</string>
+    <string name="video_note_permission_denied_body">请在设置中允许使用相机和麦克风，以录制视频消息。</string>
+    <string name="video_note_permission_not_now">暂不</string>
+    <string name="video_note_permission_continue">继续</string>
+    <string name="video_note_permission_settings">打开设置</string>
+    <string name="video_note_recording_failed">无法录制。其他应用可能正在使用相机或麦克风。</string>
+    <string name="video_note_flip_failed">无法切换相机</string>
 </resources>

@@ -49,6 +49,10 @@ import dev.kyralabs.pingogram.core.ui.text.rememberFormattedTextStyles
 import dev.kyralabs.pingogram.core.ui.text.toAnnotatedString
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.feature.profile.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -138,23 +142,20 @@ internal fun ActionPill(
             )
         }
     }
-    if (primary) {
-        Button(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            contentPadding = padding,
-        ) { content() }
-    } else {
-        FilledTonalButton(
-            onClick = onClick,
-            shapes = ButtonDefaults.shapes(),
-            modifier = modifier,
-            enabled = enabled,
-            contentPadding = padding,
-        ) { content() }
-    }
+    // Stage 3: liquid-glass pills (was solid purple FilledTonalButton).
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = RoundedCornerShape(28.dp),
+        tint =
+            if (primary) GlassCanonical.primaryTint(MaterialTheme.colorScheme)
+            else MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f),
+        contentColor =
+            if (primary) MaterialTheme.colorScheme.onPrimary
+            else MaterialTheme.colorScheme.onSecondaryContainer,
+        contentPadding = padding,
+    ) { content() }
 }
 
 /**

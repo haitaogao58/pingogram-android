@@ -205,8 +205,7 @@ private fun EndSecretChatDialog(onEvent: (ChatEvent) -> Unit) {
             TextButton(onClick = { onEvent(SecretChatEvent.DismissEnd) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.secret_end_cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** A sheet's title, a heading in `titleLargeEmphasized`. */

@@ -44,14 +44,11 @@ internal suspend fun <T : TdApi.Object> TdlibClient.requestWhenReady(
  * opened its database the answer comes at once, without suspending; before, it waits for the first step after the
  * opening, for as long as its caller's scope lasts, with no timeout of its own.
  */
-internal suspend fun TdlibClient.awaitReady(): Boolean = awaitOpened() == AuthState.Ready
-
-/**
- * The account's sign-in state once TDLib has opened its database, signed in or not: at once if it has, else at the
- * first step after the opening. Before, TDLib refuses requests, even those that need no sign-in, such as its proxies.
- */
-internal suspend fun TdlibClient.awaitOpened(): AuthState =
-    authState.value.takeUnless { it.isOpening } ?: authState.first { !it.isOpening }
+internal suspend fun TdlibClient.awaitReady(): Boolean {
+    val state = authState.value
+    if (!state.isOpening) return state == AuthState.Ready
+    return authState.first { !it.isOpening } == AuthState.Ready
+}
 
 /** TDLib is starting or opening its database, which it does while it still reports [AuthState.WaitTdlibParameters]. */
 private val AuthState.isOpening: Boolean

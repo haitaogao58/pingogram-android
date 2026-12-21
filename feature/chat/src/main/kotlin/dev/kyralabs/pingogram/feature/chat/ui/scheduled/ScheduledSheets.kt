@@ -180,8 +180,7 @@ internal fun ScheduledDeleteAlert(
         },
         icon = { Icon(painterResource(UiR.drawable.ic_delete), contentDescription = null) },
         title = { Text(stringResource(R.string.scheduled_delete_title)) },
-        text = { Text(stringResource(R.string.scheduled_delete_body)) },
-    )
+        text = { Text(stringResource(R.string.scheduled_delete_body)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /**

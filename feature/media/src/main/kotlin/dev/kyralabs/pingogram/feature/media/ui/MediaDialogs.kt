@@ -57,8 +57,7 @@ internal fun StorageRationaleDialog(onAnswer: (proceed: Boolean) -> Unit) {
         },
         icon = { Icon(painter = painterResource(UiR.drawable.ic_download), contentDescription = null) },
         title = { Text(stringResource(R.string.media_storage_rationale_title)) },
-        text = { Text(stringResource(R.string.media_storage_rationale_body)) },
-    )
+        text = { Text(stringResource(R.string.media_storage_rationale_body)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /**
@@ -120,8 +119,7 @@ internal fun DeleteMediaDialog(
                     ForEveryoneCheckbox(checked = forEveryone, onCheckedChange = { forEveryone = it })
                 }
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** "Delete for everyone" with its check box, toggled as one, which screen readers read as one check box. */

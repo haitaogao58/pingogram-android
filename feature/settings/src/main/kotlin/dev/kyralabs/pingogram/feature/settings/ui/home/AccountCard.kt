@@ -54,6 +54,8 @@ import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.AccountLabel
 import dev.kyralabs.pingogram.feature.settings.ui.AccountUiModel
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
 
 /**
  * The account at the top of Settings home (`docs/DESIGN_SYSTEM.md` §13.9): a card on
@@ -297,7 +299,7 @@ private fun AccountMenuItems(
 ) {
     val groups = (if (switcher.accounts.isEmpty()) 0 else 1) + (if (switcher.canAdd) 1 else 0)
     if (switcher.accounts.isNotEmpty()) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             switcher.accounts.forEachIndexed { index, account ->
                 DropdownMenuItem(
                     onClick = {
@@ -337,7 +339,7 @@ private fun AccountMenuItems(
         }
     }
     if (switcher.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = {
                     onDone()

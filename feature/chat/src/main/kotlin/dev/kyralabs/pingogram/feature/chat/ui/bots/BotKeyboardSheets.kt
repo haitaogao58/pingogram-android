@@ -108,8 +108,7 @@ internal fun BotKeyboardDialogHost(
                         )
                         if (dialog.isSharing) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
                     }
-                },
-            )
+                }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
         }
     }
 }

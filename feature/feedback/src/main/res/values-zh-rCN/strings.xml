@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护） -->
+    <string name="feedback_title">发送反馈</string>
+    <string name="feedback_back">返回</string>
+    <string name="feedback_intro">先说明发生了什么，然后用你选择的应用分享报告，或在 GitHub 上提交 issue。Pingogram 本身不会发送任何内容，你可以先阅读完整的报告。</string>
+    <string name="feedback_description">发生了什么？</string>
+    <string name="feedback_description_hint">你做了什么、你期望什么、实际发生了什么</string>
+    <string name="feedback_section_report">报告内容</string>
+    <string name="feedback_app">应用</string>
+    <string name="feedback_device">设备</string>
+    <string name="feedback_crash">最近一次崩溃</string>
+    <string name="feedback_crash_time">%1$s，位于线程 %2$s</string>
+    <string name="feedback_no_crash">此设备上没有保留记录</string>
+    <string name="feedback_log">连接日志</string>
+    <plurals name="feedback_log_lines">
+        <item quantity="other">%d 行错误</item>
+    </plurals>
+    <string name="feedback_log_empty">为空</string>
+    <string name="feedback_redacted">消息、姓名、电话号码、引用文本和令牌已从崩溃记录和日志中移除。分享前请先阅读报告。</string>
+    <string name="feedback_show_report">显示报告</string>
+    <string name="feedback_hide_report">隐藏报告</string>
+    <string name="feedback_copy">复制</string>
+    <string name="feedback_copy_label">反馈报告</string>
+    <string name="feedback_copied">报告已复制</string>
+    <string name="feedback_delete_crash">删除崩溃报告</string>
+    <string name="feedback_crash_deleted">崩溃报告已删除</string>
+    <string name="feedback_open_issue">在 GitHub 提交 issue</string>
+    <string name="feedback_share">分享报告</string>
+    <string name="feedback_share_title">分享反馈报告</string>
+    <string name="feedback_no_browser">没有应用可以打开 issue 页面</string>
+    <string name="feedback_issue_note">issue 页面只能容纳网址长度允许的日志内容；如需完整日志，请附上分享的报告。</string>
+</resources>

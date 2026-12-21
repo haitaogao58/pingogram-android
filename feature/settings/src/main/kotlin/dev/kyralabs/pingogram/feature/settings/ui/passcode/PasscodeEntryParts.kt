@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // miuix transitive Compose deprecations (stage 3)
+
 package dev.kyralabs.pingogram.feature.settings.ui.passcode
 
 // The parts of a passcode entry (PasscodeEntry): its badge, its message, the passcode as dots or a password field.

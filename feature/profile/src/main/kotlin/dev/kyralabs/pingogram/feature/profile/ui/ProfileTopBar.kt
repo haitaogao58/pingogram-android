@@ -13,6 +13,8 @@ import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -35,14 +37,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.component.HiddenTitle
-import dev.kyralabs.pingogram.core.ui.component.RoundBackButton
 import dev.kyralabs.pingogram.core.ui.component.rememberPolygon
 import dev.kyralabs.pingogram.core.ui.component.rememberTwoRowTitles
 import dev.kyralabs.pingogram.core.ui.sticker.EmojiStatus
@@ -109,11 +109,12 @@ internal fun ProfileTopBar(
         subtitle = { expanded -> header?.let { if (expanded && titles.shows(expanded = true)) ProfileSubtitle(it) } },
         navigationIcon = {
             if (onBack != null) {
-                RoundBackButton(
-                    label = stringResource(R.string.profile_back),
-                    onClick = onBack,
-                    modifier = Modifier.padding(start = profileBarEdgeInset()),
-                )
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painter = painterResource(UiR.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.profile_back),
+                    )
+                }
             }
         },
         actions = { actions(collapsing) },
@@ -144,38 +145,20 @@ private fun profileHue(profileColor: Int): SenderHue =
     MaterialTheme.pingogramColors.senderHues[LocalProfileHues.current[profileColor] ?: profileColor]
 
 /**
- * The bar's expanded height, as much as its expanded row holds in the current font scale: the collapsed row, then the
- * avatar, `spacing.medium`, the name's line, the status's line and `spacing.extraLarge` under it ([ProfileSubtitle]).
- * The lines are measured as the text lays them out (taller than their line height at large font scales), once per
- * style and density. The large flexible bar sets that row on its bottom edge, so the avatar starts right under the
- * collapsed row.
+ * The bar's expanded height: its collapsed row, then the avatar, the name's line, the status's line and the room the
+ * large flexible bar leaves around its title, in the current font scale.
  */
 @Composable
 private fun expandedHeight(): Dp {
     val typography = MaterialTheme.typography
     val spacing = MaterialTheme.spacing
-    val measurer = rememberTextMeasurer(cacheSize = 0)
-    val density = LocalDensity.current
-    val name = typography.displaySmallEmphasized.userContent
-    val status = typography.bodyLarge
     val lines =
-        remember(name, status, density) {
-            with(density) {
-                val nameLine = measurer.measure(LINE_SAMPLE, name, maxLines = 1).size.height
-                val statusLine = measurer.measure(LINE_SAMPLE, status, maxLines = 1).size.height
-                (nameLine + statusLine).toDp()
-            }
+        with(LocalDensity.current) {
+            typography.displaySmallEmphasized.lineHeight.toDp() + typography.bodyLarge.lineHeight.toDp()
         }
     return TopAppBarDefaults.LargeAppBarCollapsedHeight + MaterialTheme.sizes.avatarProfile + lines +
-        spacing.medium + spacing.extraLarge
+        spacing.medium + spacing.extraSmall + spacing.large
 }
-
-/**
- * How far in from the bar's start back's circle starts: on the window margin, past the bar's own `spacing.extraSmall`
- * (`docs/DESIGN_SYSTEM.md` §6 "Profile header", §13.10 "Top bar").
- */
-@Composable
-private fun profileBarEdgeInset(): Dp = MaterialTheme.spacing.windowMarginCompact - MaterialTheme.spacing.extraSmall
 
 /**
  * The name, a heading: on the [expanded] row under the avatar (whose shape morphs while [collapsing]), in
@@ -284,14 +267,12 @@ private fun rememberPatternInk(header: ProfileHeader): ColorProducer? {
 
 /**
  * The status under the name ("online" in `primary`, anything else in `onSurfaceVariant`) in `bodyLarge`, then the
- * account's labels: "Premium" on `tertiaryContainer` (a status, never an offer), "Scam" or "Fake" on `errorContainer`;
- * `spacing.extraLarge` under it, inside the header's tint, before its bottom edge.
+ * account's labels: "Premium" on `tertiaryContainer` (a status, never an offer), "Scam" or "Fake" on `errorContainer`.
  */
 @Composable
 private fun ProfileSubtitle(header: ProfileHeader) {
     val colors = MaterialTheme.colorScheme
     Row(
-        modifier = Modifier.padding(bottom = MaterialTheme.spacing.extraLarge),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -357,9 +338,6 @@ internal fun ProfileLabel(
 
 /** The lines the name may take on the bar's expanded row, as Material's flexible bars wrap a title. */
 private const val EXPANDED_TITLE_MAX_LINES = 2
-
-/** The text whose line [expandedHeight] measures: its height is the line's, whatever the name or status says. */
-private const val LINE_SAMPLE = " "
 
 /** How far the bar collapses before the avatar morphs. */
 private const val HALF = 0.5f

@@ -77,8 +77,7 @@ internal fun RemovalDialog(
                     ClearChoice(delete, size, onEvent)
                 }
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @Composable

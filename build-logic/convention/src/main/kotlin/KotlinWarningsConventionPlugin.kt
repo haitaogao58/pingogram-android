@@ -18,6 +18,9 @@ class KotlinWarningsConventionPlugin : Plugin<Project> {
             // warnings would fail every -Werror module. Disable until the fork fixes
             // them module by module, then remove this.
             compilerOptions.freeCompilerArgs.add("-Xreturn-value-checker=disable")
+            // Stage 3: miuix-ui brings a newer Compose; its deprecations in
+            // upstream code would fail every -Werror module. Disable until migrated.
+            compilerOptions.freeCompilerArgs.add("-Xwarning-level=DEPRECATION:disabled")
         }
     }
 }

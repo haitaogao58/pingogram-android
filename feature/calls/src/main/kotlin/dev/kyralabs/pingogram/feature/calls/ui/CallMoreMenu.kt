@@ -24,6 +24,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import dev.kyralabs.pingogram.feature.calls.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * More, the call panel's fourth button (board 27, owner decision 2026-11-15: Hold moves into More; the panel is Mute,
@@ -80,7 +84,7 @@ private fun MoreItems(
     choose: (CallEvent) -> Unit,
 ) {
     val count = if (canAddPeople) 2 else 1
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
         DropdownMenuItem(
             onClick = { choose(CallEvent.ToggleHold) },
             text = { Text(stringResource(if (isOnHold) R.string.call_resume else R.string.call_hold)) },

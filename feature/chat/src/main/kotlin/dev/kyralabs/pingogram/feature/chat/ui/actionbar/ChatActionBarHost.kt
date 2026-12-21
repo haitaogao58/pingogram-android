@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // miuix transitive Compose deprecations (stage 3)
+
 package dev.kyralabs.pingogram.feature.chat.ui.actionbar
 
 import android.text.format.DateFormat
@@ -130,8 +132,7 @@ internal fun BlockAlert(
                     ?: stringResource(R.string.action_bar_block_title),
             )
         },
-        text = { Text(stringResource(R.string.action_bar_block_text)) },
-    )
+        text = { Text(stringResource(R.string.action_bar_block_text)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /**

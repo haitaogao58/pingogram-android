@@ -103,8 +103,7 @@ internal fun DeleteMessagesAlert(
                     )
                 }
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** The check box with its label, toggled as one, which screen readers read as one check box. */

@@ -15,7 +15,6 @@ import dev.kyralabs.pingogram.core.testing.FakeProxyRepository
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
@@ -126,7 +125,6 @@ class ProxyAutoSwitchTest {
         val connection =
             object : ConnectionRepository {
                 override val connectionStatus = status
-                override val throughProxy = flowOf(false)
             }
         return AccountGraph(
             0,

@@ -104,8 +104,7 @@ internal fun TransferOwnershipDialog(
             ) {
                 Text(stringResource(R.string.profile_dialog_dismiss))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** Why the ownership cannot be transferred now, for a snackbar. */

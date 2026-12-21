@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // miuix transitive Compose deprecations (stage 3)
+
 package dev.kyralabs.pingogram.feature.settings.ui.home
 
 import androidx.compose.foundation.layout.fillMaxWidth

@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.feature.auth.R
+import androidx.compose.material3.MaterialTheme
 
 /**
  * Whether to open the demo (`docs/adr/0034-demo-mode-for-store-review.md`, `docs/DESIGN_SYSTEM.md` §6 "Demo"), after
@@ -32,8 +33,7 @@ internal fun DemoDialog(
             TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.auth_demo_cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @PingogramPreviews

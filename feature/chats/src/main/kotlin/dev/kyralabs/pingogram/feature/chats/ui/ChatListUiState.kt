@@ -21,8 +21,6 @@ import kotlinx.collections.immutable.persistentListOf
  *
  * @property kind the Chats tab or the archive.
  * @property connection [ConnectionStatus.Ready] hides the connection pill.
- * @property throughProxy a proxy the user turned on carries the connection, or is being connected through: the Chats
- *   tab's header shows the proxy button. Always false in the archive.
  * @property folderTabs the tabs above the list, "All chats" among the user's folders; empty without folders, which
  *   shows no tabs, and in the archive.
  * @property selectedFolderId the folder whose chats are shown; null for the main list ("All chats").
@@ -38,7 +36,6 @@ data class ChatListUiState(
     val kind: ChatListKind = ChatListKind.Chats,
     val content: ChatListContent = ChatListContent.Loading,
     val connection: ConnectionStatus = ConnectionStatus.Ready,
-    val throughProxy: Boolean = false,
     val folderTabs: ImmutableList<FolderTab> = persistentListOf(),
     val selectedFolderId: Int? = null,
     val archive: ArchiveEntry? = null,
@@ -58,11 +55,10 @@ internal data class ChatListTopBarState(
     val selectedCount: Int?,
     val connection: ConnectionStatus,
     val hiddenArchive: ArchiveEntry?,
-    val throughProxy: Boolean = false,
 )
 
 internal val ChatListUiState.topBar: ChatListTopBarState
-    get() = ChatListTopBarState(kind, selection?.chatIds?.size, connection, hiddenArchive, throughProxy)
+    get() = ChatListTopBarState(kind, selection?.chatIds?.size, connection, hiddenArchive)
 
 /** What the [FolderBar] shows of a [ChatListUiState]: equal while only the rows change, so the bar skips then. */
 @Immutable

@@ -6,7 +6,6 @@ import dev.kyralabs.pingogram.core.domain.repository.ConnectionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
@@ -23,7 +22,6 @@ class ChatConnectionViewModelTest {
     private val repository =
         object : ConnectionRepository {
             override val connectionStatus = connection
-            override val throughProxy = flowOf(false)
         }
 
     @BeforeEach

@@ -21,6 +21,11 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
 import dev.kyralabs.pingogram.feature.media.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * ⋮ on the user's own story (board 26, owner decision 2026-11-15: Delete is in ⋮): an `IconButton` in
@@ -47,7 +52,7 @@ internal fun OwnStoryMenu(
             expanded = own.menuOpen,
             onDismissRequest = { onEvent(StoryViewerEvent.Own.MenuOpen(false)) },
         ) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 val error = MaterialTheme.colorScheme.error
                 DropdownMenuItem(
                     onClick = { onEvent(StoryViewerEvent.Own.Delete) },
@@ -89,8 +94,7 @@ internal fun DeleteStoryDialog(
                 enabled = !isDeleting,
                 shapes = ButtonDefaults.shapes(),
             ) { Text(stringResource(R.string.story_delete_cancel)) }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @PingogramPreviews

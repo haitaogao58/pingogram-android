@@ -18,7 +18,6 @@ import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -102,31 +101,6 @@ class ChatListViewModelTest : ChatListViewModelHarness() {
             runCurrent()
 
             assertEquals(ConnectionStatus.WaitingForNetwork, viewModel.state.connection)
-        }
-
-    @Test
-    fun `the proxy shows on the Chats tab while one carries the connection, at once`() =
-        runTest {
-            val viewModel = viewModel()
-            assertFalse(viewModel.state.throughProxy)
-            assertFalse(viewModel.state.topBar.throughProxy)
-
-            connection.throughProxy.value = true
-            runCurrent()
-            assertTrue(viewModel.state.throughProxy)
-            assertTrue(viewModel.state.topBar.throughProxy)
-
-            connection.throughProxy.value = false
-            runCurrent()
-            assertFalse(viewModel.state.topBar.throughProxy)
-        }
-
-    @Test
-    fun `the archive never shows the proxy`() =
-        runTest {
-            connection.throughProxy.value = true
-
-            assertFalse(viewModel(kind = ChatListKind.Archive).state.topBar.throughProxy)
         }
 
     // Errors

@@ -178,8 +178,7 @@ private fun LeaveDialog(
             TextButton(onClick = { onEvent(CleanupEvent.DismissLeave) }, shapes = ButtonDefaults.shapes()) {
                 Text(stringResource(R.string.settings_dialog_dismiss))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** "Last opened 3 Mar 2026", or "Not opened since 1 Jan 2026" for a chat not opened since the phone kept it. */

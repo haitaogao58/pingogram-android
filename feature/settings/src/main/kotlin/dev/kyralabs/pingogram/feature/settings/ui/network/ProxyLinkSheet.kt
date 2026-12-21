@@ -146,7 +146,7 @@ private fun Question(
     onEvent: (ProxyLinkEvent) -> Unit,
     onClose: () -> Unit,
 ) {
-    StepBadge(UiR.drawable.ic_vpn_lock)
+    StepBadge(R.drawable.ic_vpn_lock)
     Text(
         text = stringResource(R.string.settings_proxy_link_title),
         modifier = Modifier.semantics { heading() },

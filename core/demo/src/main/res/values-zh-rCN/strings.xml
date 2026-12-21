@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护） -->
+    <string name="demo_me_first_name">Sam</string>
+    <string name="demo_me_last_name">示例</string>
+
+    <string name="demo_ada_first_name">Ada</string>
+    <string name="demo_ada_last_name">示例</string>
+    <string name="demo_ben_first_name">Ben</string>
+    <string name="demo_ben_last_name">样例</string>
+    <string name="demo_chloe_first_name">Chloe</string>
+    <string name="demo_chloe_last_name">占位</string>
+    <string name="demo_dev_first_name">Dev</string>
+    <string name="demo_dev_last_name">演示</string>
+    <string name="demo_finn_first_name">Finn</string>
+    <string name="demo_finn_last_name">模拟</string>
+    <string name="demo_dev_join_request">在一篇示例帖子里看到了这个频道。</string>
+    <string name="demo_finn_join_request">我想订阅每周新闻，谢谢。</string>
+    <string name="demo_link_newsletter">新闻通讯</string>
+    <string name="demo_stat_subscribers">订阅者</string>
+    <string name="demo_stat_joined">已加入</string>
+    <string name="demo_stat_left">已离开</string>
+    <string name="demo_stat_views">浏览量</string>
+    <string name="demo_stat_messages">消息</string>
+    <string name="demo_bot_name">示例机器人</string>
+    <string name="demo_story_caption">一条示例动态，在这台手机上制作。</string>
+    <string name="demo_folder_unread">未读</string>
+    <string name="demo_folder_unread_description">有未读消息的对话</string>
+    <string name="demo_folder_personal">个人</string>
+    <string name="demo_folder_personal_description">只有与个人的对话</string>
+    <string name="demo_ada_bio">为演示虚构的人物。喜欢火车和茶。</string>
+
+    <string name="demo_group_title">发布团队</string>
+    <string name="demo_channel_title">每周示例</string>
+    <string name="demo_channel_description">为演示虚构的新闻，每周一期。</string>
+    <string name="demo_folder_work">工作</string>
+
+    <string name="demo_ada_hello">你好！欢迎来到演示 👋</string>
+    <string name="demo_ada_explain">这里的一切都是保存在这台手机上的示例数据。想回复就回复吧：你的消息只会留在这台设备上。</string>
+    <string name="demo_me_reply_ada">看起来不错！</string>
+    <string name="demo_ada_photo_caption">办公室窗外的景色</string>
+    <string name="demo_ada_formatting">消息可以是 **粗体**、__斜体__ 或 `代码`，还可以带链接，比如 https://example.org</string>
+
+    <string name="demo_ben_slides">能在周五之前看看幻灯片吗？</string>
+    <string name="demo_me_reply_ben">当然，我今晚把意见发给你。</string>
+    <string name="demo_chloe_agenda">议程草案：目标、时间表、问题。</string>
+
+    <string name="demo_group_morning">早上好，团队！</string>
+    <string name="demo_group_poll_question">我们什么时候开会？</string>
+    <string name="demo_group_poll_monday">周一</string>
+    <string name="demo_group_poll_wednesday">周三</string>
+    <string name="demo_group_poll_friday">周五</string>
+    <string name="demo_group_spanish_translation">开会前有人想喝咖啡吗？</string>
+    <string name="demo_sticker_set_pings">叮咚</string>
+    <string name="demo_sticker_set_shapes">圆环形状</string>
+    <string name="demo_group_checklist">发布清单：设计完成、文案完成、测试进行中。</string>
+
+    <string name="demo_channel_welcome">欢迎来到 **每周示例**，一个发布虚构新闻的频道。</string>
+    <string name="demo_channel_colors">本周的配色。</string>
+    <string name="demo_rich_kicker">长文</string>
+    <string name="demo_rich_title">这篇帖子是怎么做出来的</string>
+    <string name="demo_rich_intro">有些频道会发布带标题、章节、列表和照片的文章。点按章节即可展开。</string>
+    <string name="demo_rich_section_inside">内容一览</string>
+    <string name="demo_rich_item_headings">标题和段落</string>
+    <string name="demo_rich_item_lists">像这样的列表</string>
+    <string name="demo_rich_item_photos">一张照片，在这台手机上制作</string>
+    <string name="demo_rich_photo_caption">本周的第二组配色。</string>
+    <string name="demo_rich_section_more">还有一件事</string>
+    <string name="demo_rich_more">阅读时，章节会保持你离开时的展开或收起状态。</string>
+    <string name="demo_channel_tip">小提示：长按一条消息，可以对它作出反应或回复它。</string>
+
+    <string name="demo_saved_ideas">周末的想法：骑车、烤面包。</string>
+    <string name="demo_saved_note">保存在这里的笔记只会留在这台手机上。</string>
+
+    <string name="demo_dev_old">谢谢你上个月的帮忙！</string>
+
+    <string name="demo_forum_title">读书会</string>
+    <string name="demo_topic_general">综合</string>
+    <string name="demo_topic_reading">阅读清单</string>
+    <string name="demo_topic_meetups">聚会</string>
+    <string name="demo_forum_welcome">欢迎！先在这里打个招呼，其他内容选个话题再聊。</string>
+    <string name="demo_forum_reading">本月读物：一部关于灯塔看守人的小说。谁在跟着读？</string>
+    <string name="demo_forum_reading_reply">我！我已经读到一半了。</string>
+    <string name="demo_forum_meetup">下次聚会：周四 7 点，还是上次那家咖啡馆。</string>
+
+    <string name="demo_discussion_title">每周示例讨论组</string>
+    <string name="demo_comment_ada">恭喜第一期发布！</string>
+    <string name="demo_comment_ben">已订阅。期待下一期。</string>
+
+    <string name="demo_photo_walks_title">摄影漫步</string>
+    <string name="demo_photo_walks_description">每周日上午带着相机散步。</string>
+    <string name="demo_photo_walks_message">周日的漫步：9 点在老港口集合。</string>
+    <string name="demo_book_swap_title">换书</string>
+    <string name="demo_book_swap_description">带一本书来，换一本书走。新成员需经管理员批准。</string>
+    <string name="demo_news_title">示例新闻</string>
+    <string name="demo_news_description">演示的公开频道。加入即可关注。</string>
+    <string name="demo_news_post">欢迎来到示例新闻：每天一篇虚构故事。</string>
+    <string name="demo_folder_hobbies">爱好</string>
+    <string name="demo_ada_links">加入我们的摄影漫步：https://t.me/+DemoPhotoWalks 换书需要先申请：https://t.me/+DemoBookSwap 还有新闻：https://t.me/sample_news 或者试试示例机器人：@sample_login_bot</string>
+    <string name="demo_ben_folder">我的爱好对话文件夹：https://t.me/addlist/DemoHobbies</string>
+
+    <string name="demo_report_title">有什么问题？</string>
+    <string name="demo_report_spam">垃圾信息</string>
+    <string name="demo_report_fake">虚假账号</string>
+    <string name="demo_report_other">其他问题</string>
+
+    <string name="demo_bot_short_description">一个展示机器人能做什么的示例机器人。</string>
+    <string name="demo_bot_description">这个示例机器人就住在这台手机上。它会回应命令、显示按钮和键盘，你在对话中输入 @sample_login_bot 时还会提供结果。</string>
+    <string name="demo_bot_command_start">启动机器人</string>
+    <string name="demo_bot_command_help">机器人能做什么</string>
+    <string name="demo_bot_command_keyboard">显示机器人的键盘</string>
+    <string name="demo_bot_welcome">你好！点按下面的按钮，或使用键盘。</string>
+    <string name="demo_bot_help">命令：/start 显示按钮，/keyboard 显示键盘。在任何对话中输入 @sample_login_bot 即可获得结果。</string>
+    <string name="demo_bot_keyboard">这是键盘。</string>
+    <string name="demo_bot_echo">你说：%1$s</string>
+    <string name="demo_bot_thanks_contact">谢谢你的号码。</string>
+    <string name="demo_bot_thanks_location">谢谢，我收到你的位置了。</string>
+    <string name="demo_bot_thanks_poll">不错的投票！</string>
+    <string name="demo_bot_thanks_shared">谢谢，我收到了 %1$s。</string>
+    <string name="demo_bot_button_hello">打个招呼</string>
+    <string name="demo_bot_button_alert">显示提醒</string>
+    <string name="demo_bot_button_login">登录 example.org</string>
+    <string name="demo_bot_button_open">打开 example.org</string>
+    <string name="demo_bot_hello_answer">示例机器人向你问好！</string>
+    <string name="demo_bot_alert_answer">这是来自示例机器人的提醒。</string>
+    <string name="demo_bot_key_hello">你好</string>
+    <string name="demo_bot_key_phone">分享我的号码</string>
+    <string name="demo_bot_key_location">分享我的位置</string>
+    <string name="demo_bot_key_poll">发起投票</string>
+    <string name="demo_bot_key_person">选择一个人</string>
+    <string name="demo_bot_key_group">选择一个群组</string>
+    <string name="demo_bot_placeholder">给机器人发消息</string>
+    <string name="demo_bot_inline_placeholder">搜索示例</string>
+    <string name="demo_bot_result_harbour">老港口</string>
+    <string name="demo_bot_result_harbour_description">日出时的船只，一篇示例文章。</string>
+    <string name="demo_bot_result_lighthouse">灯塔</string>
+    <string name="demo_bot_result_lighthouse_description">走到码头尽头的散步。</string>
+    <string name="demo_bot_result_market">集市</string>
+    <string name="demo_bot_result_market_description">周六上午的摊位。</string>
+
+    <string name="demo_voice_chat_title">阅读之夜</string>
+</resources>

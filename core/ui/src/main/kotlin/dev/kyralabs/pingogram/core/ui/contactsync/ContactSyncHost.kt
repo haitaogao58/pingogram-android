@@ -241,8 +241,7 @@ fun ContactSyncTurnOffDialog(
         },
         icon = { Icon(painter = painterResource(R.drawable.ic_contacts), contentDescription = null) },
         title = { Text(stringResource(R.string.contact_sync_turn_off_title)) },
-        text = { Text(stringResource(R.string.contact_sync_turn_off_text)) },
-    )
+        text = { Text(stringResource(R.string.contact_sync_turn_off_text)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** The contacts icon on a `Cookie9Sided` badge of `primaryContainer`, decorative. */

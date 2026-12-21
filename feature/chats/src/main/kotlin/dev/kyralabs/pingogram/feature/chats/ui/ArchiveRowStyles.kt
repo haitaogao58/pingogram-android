@@ -54,6 +54,9 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.ChatListPreviewData
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The row's menu for screen readers, as its long press offers it: "Hide from chat list". The row is always compact
@@ -90,7 +93,7 @@ internal fun ArchiveRowMenu(
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
         val items = ArchiveMenuItems
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             items.forEachIndexed { index, item ->
                 DropdownMenuItem(
                     onClick = { onStyle(item.style) },

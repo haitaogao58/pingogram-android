@@ -47,8 +47,7 @@ internal fun OpenLinkDialog(
             SelectionContainer(Modifier.verticalScroll(rememberScrollState())) {
                 Text(text = url, style = MaterialTheme.typography.bodyMedium.numericContent)
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /**

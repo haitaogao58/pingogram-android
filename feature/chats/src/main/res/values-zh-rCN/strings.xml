@@ -462,4 +462,44 @@
     <string name="catch_up_stamp_skip">跳过</string>
     <string name="catch_up_swipe_hint">滑走标记已读 · 滑回跳过</string>
     <string name="catch_up_title">补看未读</string>
+    <plurals name="catch_up_chip">
+        <item quantity="other">补看未读 · %d 个对话</item>
+    </plurals>
+    <plurals name="catch_up_chip_description">
+        <item quantity="other">补看未读，%d 个未读对话</item>
+    </plurals>
+    <plurals name="catch_up_minutes_left">
+        <item quantity="other">还剩约 %d 分钟</item>
+    </plurals>
+    <plurals name="catch_up_card">
+        <item quantity="other">%1$s，%2$d 条未读</item>
+    </plurals>
+    <plurals name="catch_up_unread">
+        <item quantity="other">%d 条未读</item>
+    </plurals>
+    <plurals name="catch_up_mentions">
+        <item quantity="other">%d 条提及</item>
+    </plurals>
+    <string name="catch_up_separator">" · "</string>
+    <plurals name="catch_up_earlier">
+        <item quantity="other">较早的 %d 条消息</item>
+    </plurals>
+    <plurals name="catch_up_done_summary">
+        <item quantity="other">%1$d 个对话，用时 %2$s。太棒了。</item>
+    </plurals>
+    <plurals name="catch_up_done_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
+    <plurals name="catch_up_done_read">
+        <item quantity="other">已读</item>
+    </plurals>
+    <plurals name="catch_up_done_replied">
+        <item quantity="other">已回复</item>
+    </plurals>
+    <plurals name="catch_up_done_skipped">
+        <item quantity="other">已跳过</item>
+    </plurals>
+    <plurals name="catch_up_review_skipped">
+        <item quantity="other">查看跳过的 %d 个对话</item>
+    </plurals>
 </resources>

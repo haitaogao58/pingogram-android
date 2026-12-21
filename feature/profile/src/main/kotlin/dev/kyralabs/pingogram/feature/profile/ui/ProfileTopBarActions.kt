@@ -4,7 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -25,16 +24,18 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.component.CallButtonMenu
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
-import dev.kyralabs.pingogram.core.ui.component.RoundMenuButton
-import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.profile.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The profile's top bar actions (owner decisions 2026-11-15, board 24): "Call" once the bar collapsed past half way,
  * where the user can be called (not a bot, oneself or a deleted account; the voice and video menu where both are
- * possible, [CallButtonMenu]), fading in and out on the effects springs; then "More options" (⋮, a tonal circle,
- * [RoundMenuButton]), an expressive [DropdownMenuPopup] with "Secret chat", where the user may start one.
+ * possible, [CallButtonMenu]), fading in and out on the effects springs; then "More options" (⋮), an expressive
+ * [DropdownMenuPopup] with "Secret chat", where the user may start one.
  */
 @Composable
 internal fun ProfileTopBarActions(
@@ -72,24 +73,25 @@ private fun MoreOptions(
     onEvent: (ProfileEvent) -> Unit,
 ) {
     var open by rememberSaveable { mutableStateOf(false) }
-    // Its circle ends on the window margin, as back's starts on it: the bar's extraSmall, this and the extraSmall its
-    // 48 dp touch target leaves around the circle. The menu is anchored to the button alone.
-    Box(Modifier.padding(end = MaterialTheme.spacing.small)) {
-        Box {
-            RoundMenuButton(stringResource(R.string.profile_more_options), onClick = { open = true })
-            DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
-                    DropdownMenuItem(
-                        onClick = {
-                            open = false
-                            onEvent(ProfileEvent.StartSecretChat)
-                        },
-                        text = { Text(stringResource(R.string.profile_action_secret_chat)) },
-                        leadingIcon = { Icon(painterResource(UiR.drawable.ic_lock), contentDescription = null) },
-                        enabled = !actions.isStartingSecretChat,
-                        shape = MenuDefaults.itemShape(0, 1).shape,
-                    )
-                }
+    Box {
+        IconButton(onClick = { open = true }, shapes = IconButtonDefaults.shapes()) {
+            Icon(
+                painter = painterResource(UiR.drawable.ic_more_vert),
+                contentDescription = stringResource(R.string.profile_more_options),
+            )
+        }
+        DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+                DropdownMenuItem(
+                    onClick = {
+                        open = false
+                        onEvent(ProfileEvent.StartSecretChat)
+                    },
+                    text = { Text(stringResource(R.string.profile_action_secret_chat)) },
+                    leadingIcon = { Icon(painterResource(UiR.drawable.ic_lock), contentDescription = null) },
+                    enabled = !actions.isStartingSecretChat,
+                    shape = MenuDefaults.itemShape(0, 1).shape,
+                )
             }
         }
     }

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护） -->
+    <string name="miniapp_close">关闭</string>
+    <string name="miniapp_more_options">更多选项</string>
+    <string name="miniapp_reload">重新加载</string>
+    <string name="miniapp_settings">设置</string>
+    <string name="miniapp_location">位置</string>
+    <string name="miniapp_failed_title">无法打开此应用</string>
+    <string name="miniapp_failed_body">请检查你的网络连接后重试。</string>
+    <string name="miniapp_try_again">重试</string>
+    <string name="miniapp_insecure_title">页面不安全</string>
+    <string name="miniapp_insecure_body">此小程序的地址不安全（非 HTTPS），因此 Pingogram 不会打开它。</string>
+    <string name="miniapp_popup_ok">确定</string>
+    <string name="miniapp_popup_close">关闭</string>
+    <string name="miniapp_popup_cancel">取消</string>
+    <string name="miniapp_close_title">关闭 %1$s？</string>
+    <string name="miniapp_close_body">你在其中所做的更改可能尚未保存。</string>
+    <string name="miniapp_close_confirm">关闭</string>
+    <string name="miniapp_close_keep">取消</string>
+    <string name="miniapp_write_access_title">允许 %1$s 给你发消息吗？</string>
+    <string name="miniapp_write_access_body">%1$s 将能在它与你的对话中给你发消息。你可以随时在那里屏蔽它。</string>
+    <string name="miniapp_allow">允许</string>
+    <string name="miniapp_phone_title">与 %1$s 分享你的电话号码吗？</string>
+    <string name="miniapp_phone_body">%1$s 将在它与你的对话中以消息形式收到你的号码和姓名。</string>
+    <string name="miniapp_share_phone">分享</string>
+    <string name="miniapp_cancel">取消</string>
+    <string name="miniapp_no_inline_mode">此机器人没有内联模式，因此没有向对话添加任何内容。</string>
+    <string name="miniapp_prepared_message_unsupported">Pingogram 还无法显示此消息，因此没有发送。</string>
+    <string name="miniapp_location_title">让 %1$s 知道你的位置吗？</string>
+    <string name="miniapp_location_body">%1$s 的小程序在打开期间每次请求时都会获取你的位置，绝不会在后台获取。</string>
+    <string name="miniapp_dont_allow">不允许</string>
+    <string name="miniapp_location_off">你设备的定位已关闭，因此小程序没有获取到你的位置。</string>
+    <string name="miniapp_no_location_fix">Pingogram 无法确定你的位置，因此小程序没有获取到它。</string>
+    <string name="miniapp_no_payments">Pingogram 不处理付款，因此此付款已取消。</string>
+    <string name="miniapp_link_unavailable">Pingogram 无法打开此链接。</string>
+    <string name="miniapp_no_privacy_policy">此机器人没有隐私政策。向机器人发送 /privacy，以了解它如何使用你的数据。</string>
+    <string name="miniapp_consent_title">打开 %1$s？</string>
+    <string name="miniapp_consent_site">它会打开 %1$s，这是机器人自己的网站，由其开发者制作，而非 Telegram 或 Pingogram。</string>
+    <string name="miniapp_consent_data">Telegram 会向它提供你的姓名、用户名、照片、语言和 Telegram ID。它如何使用这些信息，取决于该机器人及其隐私政策。</string>
+    <string name="miniapp_consent_data_no_policy">Telegram 会向它提供你的姓名、用户名、照片、语言和 Telegram ID。它如何使用这些信息取决于该机器人：向机器人发送 /privacy，以了解它如何使用这些信息。</string>
+    <string name="miniapp_consent_attachment_menu">打开它还会将 %1$s 添加到你的 Telegram 账号的附件菜单中，Telegram 的其他应用会显示该菜单，这也意味着你接受小程序条款。</string>
+    <string name="miniapp_consent_policy">隐私政策</string>
+    <string name="miniapp_consent_terms">小程序条款</string>
+    <string name="miniapp_consent_write_access">允许 %1$s 给我发消息</string>
+    <string name="miniapp_consent_cancel">取消</string>
+    <string name="miniapp_consent_open">打开</string>
+</resources>

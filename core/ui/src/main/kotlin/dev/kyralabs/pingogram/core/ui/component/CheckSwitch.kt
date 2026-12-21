@@ -3,7 +3,7 @@ package dev.kyralabs.pingogram.core.ui.component
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
+import top.yukonga.miuix.kmp.basic.Switch
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.runtime.Composable
@@ -31,22 +31,13 @@ fun CheckSwitch(
     onCheckedChange: ((Boolean) -> Unit)? = null,
     colors: SwitchColors = SwitchDefaults.colors(checkedIconColor = MaterialTheme.colorScheme.primary),
 ) {
+    // Stage 3: miuix (HyperOS) switch, the global switch outlet; glass rows
+    // around it provide the liquid-glass surface.
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
         modifier = modifier,
-        thumbContent = {
-            Icon(
-                painter = painterResource(if (checked) R.drawable.ic_check else R.drawable.ic_close),
-                contentDescription = null,
-                modifier =
-                    Modifier
-                        .size(SwitchDefaults.IconSize)
-                        .testTag(if (checked) CHECK_SWITCH_CHECK_TAG else CHECK_SWITCH_CLOSE_TAG),
-            )
-        },
         enabled = enabled,
-        colors = colors,
     )
 }
 

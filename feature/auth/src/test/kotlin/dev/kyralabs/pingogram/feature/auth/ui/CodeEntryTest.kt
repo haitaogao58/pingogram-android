@@ -23,7 +23,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.data.repository.TdlibAuthRepository
 import dev.kyralabs.pingogram.core.data.repository.TdlibConnectionRepository
 import dev.kyralabs.pingogram.core.data.repository.TdlibCountryRepository
-import dev.kyralabs.pingogram.core.data.repository.TdlibProxyRepository
 import dev.kyralabs.pingogram.core.tdlib.AuthState
 import dev.kyralabs.pingogram.core.tdlib.ConnectionState
 import dev.kyralabs.pingogram.core.tdlib.TdError
@@ -155,7 +154,7 @@ class CodeEntryTest {
                 savedStateHandle = SavedStateHandle(),
                 authRepository = TdlibAuthRepository(client, accountScope, Dispatchers.Main.immediate),
                 countryRepository = TdlibCountryRepository(client),
-                connectionRepository = TdlibConnectionRepository(client, TdlibProxyRepository(client)),
+                connectionRepository = TdlibConnectionRepository(client),
                 deviceAccounts = FakeDeviceAccountsRepository(),
                 demo = FakeDemoRepository(),
                 timeSource = ElapsedRealtimeTimeSource,

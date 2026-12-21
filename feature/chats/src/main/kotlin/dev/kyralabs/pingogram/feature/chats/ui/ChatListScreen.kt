@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
+import dev.kyralabs.pingogram.core.ui.component.rememberPullRevealState
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.DeleteChatDialog
@@ -378,6 +379,22 @@ private fun ChatListBody(
                         )
                     }
                 }
+                // Stage 3: the folder bar was defined but never called after
+                // the stage 2.6 floating rework, so the tabs vanished. It
+                // floats as a sibling over the recorded list, sampling it.
+                if (showsTabs) {
+                    CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
+                        ChatsFolderBar(
+                            state = uiState.folderBar,
+                            onEvent = onEvent,
+                            onEditFolder = onEditFolder,
+                            space = folderBar,
+                            sheetPadding = sheetPadding,
+                            atBottom = tabsAtBottom,
+                            topInset = innerPadding.calculateTopPadding(),
+                        )
+                    }
+                }
             }
         }
     }
@@ -391,17 +408,18 @@ private fun BoxScope.ChatsFolderBar(
     space: FolderBarSpace,
     sheetPadding: PaddingValues,
     atBottom: Boolean = false,
+    topInset: Dp = 0.dp,
 ) {
     // The same modifier while the padding is: the bar then skips when only the rows change.
     val barModifier =
-        remember(sheetPadding, atBottom) {
+        remember(sheetPadding, atBottom, topInset) {
             if (atBottom) {
                 Modifier
                     .align(Alignment.BottomCenter)
                     .padding(sheetPadding.sidesOnly())
                     .padding(bottom = sheetPadding.calculateBottomPadding())
             } else {
-                Modifier.padding(sheetPadding.sidesOnly()).padding(sheetPadding.topOnly())
+                Modifier.padding(sheetPadding.sidesOnly()).padding(top = topInset)
             }
         }
     FolderBar(state, onEvent, onEditFolder, space, barModifier, atBottom = atBottom)

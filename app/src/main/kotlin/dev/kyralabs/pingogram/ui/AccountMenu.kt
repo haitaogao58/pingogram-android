@@ -54,6 +54,10 @@ import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import kotlinx.collections.immutable.persistentListOf
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The Settings tab's account menu (`docs/adr/0031-multiple-accounts.md`, `docs/DESIGN_SYSTEM.md` §6 "Account
@@ -199,7 +203,7 @@ private fun AccountMenuGroups(
     onDismiss: () -> Unit,
 ) {
     val groups = if (menu.canAdd) 2 else 1
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups)) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
         menu.accounts.forEachIndexed { index, account ->
             AccountMenuEntry(
                 account = account,
@@ -209,7 +213,7 @@ private fun AccountMenuGroups(
         }
     }
     if (menu.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = onAdd,
                 text = { Text(stringResource(R.string.account_menu_add)) },

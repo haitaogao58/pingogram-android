@@ -23,7 +23,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.theme.growInVertically
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import dev.kyralabs.pingogram.core.ui.theme.isAmoledBlack
 import dev.kyralabs.pingogram.core.ui.theme.shrinkOutVertically
 
@@ -261,13 +264,24 @@ internal fun PageItem(
     @DrawableRes icon: Int? = null,
     selected: Boolean? = null,
 ) {
-    SettingsRow(
+    // Stage 3: miuix ArrowPreference on liquid glass (Settings home rows).
+    ArrowPreference(
         title = title,
-        shapes = shapes,
-        icon = icon,
-        supportingContent = { Text(summary) },
+        summary = summary,
+        modifier =
+            Modifier
+                .clip(shapes.shape)
+                .liquidGlass(
+                    shape = shapes.shape,
+                    tint =
+                        if (selected == true) {
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
+                        } else {
+                            MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
+                        },
+                ),
+        startAction = icon?.let { { SettingsItemIcon(it, selected = selected == true) } },
         onClick = onClick,
-        selected = selected,
     )
 }
 

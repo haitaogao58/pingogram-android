@@ -118,7 +118,7 @@ internal fun ContactsStatusLine(
  */
 @Composable
 internal fun ContactActionGroup(
-    headerState: TopAppBarState,
+    revealFraction: Float,
     onInvite: () -> Unit,
     onOpenMyQrCode: () -> Unit,
     onScanQrCode: () -> Unit,
@@ -128,7 +128,7 @@ internal fun ContactActionGroup(
     Row(
         modifier =
             modifier
-                .collapsingWith(headerState)
+                .revealingWith(revealFraction)
                 .fillMaxWidth()
                 .wrapContentWidth()
                 .padding(horizontal = windowMargin())
@@ -199,14 +199,14 @@ private fun GroupButton(
     }
 }
 
-/** Folds this content away as [state] collapses: its height and opacity follow, read in the layout and draw phases. */
-private fun Modifier.collapsingWith(state: TopAppBarState): Modifier =
+/** Stage 3: reveals as the pull opens (fraction 0..1), height/alpha follow. */
+private fun Modifier.revealingWith(fraction: Float): Modifier =
     clipToBounds()
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val height = (placeable.height * (1f - state.collapsedFraction)).toInt()
+            val height = (placeable.height * fraction.coerceIn(0f, 1f)).toInt()
             layout(placeable.width, height) { placeable.place(0, 0) }
-        }.graphicsLayer { alpha = 1f - state.collapsedFraction }
+        }.graphicsLayer { alpha = fraction.coerceIn(0f, 1f) }
 
 /**
  * "Online now": the contacts TDLib reports online, in the list's order, under a heading with their count; each their
@@ -221,28 +221,8 @@ internal fun OnlineNow(
     modifier: Modifier = Modifier,
 ) {
     val spacing = MaterialTheme.spacing
+    // Stage 3 (owner): no "当前在线" heading text; the green dot says online.
     Column(modifier.padding(bottom = spacing.small)) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = spacing.large)
-                    .padding(top = spacing.large, bottom = spacing.small),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            Text(
-                text = stringResource(R.string.contacts_online_now),
-                modifier = Modifier.weight(1f).semantics { heading() },
-                color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-            )
-            Text(
-                text = contacts.size.toString(),
-                modifier = Modifier.clearAndSetSemantics {},
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.labelMedium,
-            )
-        }
         LazyRow(
             contentPadding = PaddingValues(horizontal = spacing.small),
             horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),

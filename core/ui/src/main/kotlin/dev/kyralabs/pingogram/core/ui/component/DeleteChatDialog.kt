@@ -26,6 +26,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.kyralabs.pingogram.core.ui.R
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -56,10 +57,11 @@ fun DeleteChatDialog(
     AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(
+            GlassButton(
                 onClick = { onConfirm(forEveryone) },
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                contentColor = MaterialTheme.colorScheme.error,
+                sampleBackdrop = false,
             ) {
                 Text(
                     text =
@@ -77,7 +79,7 @@ fun DeleteChatDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
+            GlassButton(onClick = onDismiss, sampleBackdrop = false) {
                 Text(
                     text = stringResource(R.string.delete_chat_cancel),
                     style = MaterialTheme.typography.labelLarge,
@@ -85,6 +87,7 @@ fun DeleteChatDialog(
             }
         },
         icon = { Icon(painter = painterResource(R.drawable.ic_delete), contentDescription = null) },
+        containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
         title = { Text(texts.title) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {

@@ -1,3 +1,5 @@
+@file:Suppress("DEPRECATION") // miuix transitive Compose deprecations (stage 3)
+
 package dev.kyralabs.pingogram.feature.chat.ui.attach
 
 import androidx.activity.compose.rememberLauncherForActivityResult

@@ -24,6 +24,9 @@ import dev.kyralabs.pingogram.core.domain.model.Contrast
 import dev.kyralabs.pingogram.core.domain.model.ThemeMode
 import dev.kyralabs.pingogram.core.domain.model.ThemePalette
 import dev.kyralabs.pingogram.core.ui.component.LocalScreenTopInset
+import top.yukonga.miuix.kmp.theme.ColorSchemeMode
+import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.theme.ThemeController
 
 /**
  * Root theme of every Pingogram screen (`docs/DESIGN_SYSTEM.md` §1): Material 3 Expressive with the
@@ -109,6 +112,12 @@ fun PingogramTheme(
         shapes = PingogramShapes,
         typography = typographies.of(tracking),
     ) {
+        // Stage 3: miuix (HyperOS) components live beside Material; each
+        // reads its own theme locals, so screens can migrate row by row.
+        val miuixController = remember(dark) {
+            ThemeController(if (dark) ColorSchemeMode.Dark else ColorSchemeMode.Light)
+        }
+        MiuixTheme(controller = miuixController) {
         CompositionLocalProvider(
             LocalPingogramColors provides pingogramColors,
             LocalPingogramSpacing provides DefaultSpacing,
@@ -121,6 +130,7 @@ fun PingogramTheme(
             LocalScreenTopInset provides screenTopInset,
             content = content,
         )
+        }
     }
 }
 

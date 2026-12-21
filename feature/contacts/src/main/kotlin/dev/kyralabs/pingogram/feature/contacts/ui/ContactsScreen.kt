@@ -75,7 +75,10 @@ import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.EmptyState
 import dev.kyralabs.pingogram.core.ui.component.LocalRecentCallsLauncher
 import dev.kyralabs.pingogram.core.ui.component.ScrollToTopOnReselect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import dev.kyralabs.pingogram.core.ui.component.TabHeader
+import dev.kyralabs.pingogram.core.ui.component.rememberPullRevealState
 import dev.kyralabs.pingogram.core.ui.component.TabHeaderTitle
 import dev.kyralabs.pingogram.core.ui.component.animateItem
 import dev.kyralabs.pingogram.core.ui.component.listRowInset
@@ -141,18 +144,34 @@ internal fun ContactsScreen(
             ContactsCallbacks(onEvent, onAddContact, onEditContact, onSyncEvent, onOpenBirthdays)
         }
     val searchFocus = callbacks.searchFocus
-    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // Stage 3 (owner): same as Chats — small title at rest, pull down and the
+    // same title morphs large, revealing Invite/My QR/Scan only then.
+    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
+    val pullReveal =
+        rememberPullRevealState(
+            titleRangePx = { -scrollBehavior.state.heightOffsetLimit },
+            canReveal = { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 },
+            onFraction = { fraction ->
+                val limit = scrollBehavior.state.heightOffsetLimit
+                scrollBehavior.state.heightOffset = limit * (1f - fraction)
+            },
+        )
+    LaunchedEffect(Unit) {
+        snapshotFlow { scrollBehavior.state.heightOffsetLimit }.collect { limit ->
+            if (pullReveal.revealPx == 0f) scrollBehavior.state.heightOffset = limit
+        }
+    }
     // Stage 2.6 floating layer: body recorded, header/action group sample it.
     val screenBackdrop = rememberGlassBackdrop()
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = modifier.nestedScroll(pullReveal.connection).nestedScroll(scrollBehavior.nestedScrollConnection),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
             CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
-                ContactsTopBar(state.content, scrollBehavior, searchFocus, onOpenMyQrCode, onScanQrCode) {
+                ContactsTopBar(state.content, scrollBehavior, pullReveal.fraction, searchFocus, onOpenMyQrCode, onScanQrCode) {
                     onEvent(ContactsEvent.Invite)
                 }
             }
@@ -186,6 +205,7 @@ internal fun ContactsScreen(
 private fun ContactsTopBar(
     content: ContactsContent,
     scrollBehavior: TopAppBarScrollBehavior,
+    revealFraction: Float,
     searchFocus: FocusRequester,
     onOpenMyQrCode: () -> Unit,
     onScanQrCode: () -> Unit,
@@ -196,6 +216,7 @@ private fun ContactsTopBar(
     val onOpenRecentCalls = LocalRecentCallsLauncher.current
     Column {
         TabHeader(
+            morphTitle = true,
             scrollBehavior = scrollBehavior,
             title = { style -> TabHeaderTitle(stringResource(R.string.contacts_title), style) },
             subtitle =
@@ -218,7 +239,7 @@ private fun ContactsTopBar(
                 }
             },
         )
-        ContactActionGroup(scrollBehavior.state, onInvite, onOpenMyQrCode, onScanQrCode)
+        ContactActionGroup(revealFraction, onInvite, onOpenMyQrCode, onScanQrCode)
     }
 }
 

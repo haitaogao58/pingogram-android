@@ -141,3 +141,13 @@
   chats/app screenshot test 被既有 stale 测试编译错误挡住
   （ChatListProxyButtonTest openProxies、PingogramNavigationBarTest
   BarNewChatButton），待清理后才能全量自检。
+
+## Stage 3 更新（2026-12-21）
+中央收口已玻璃：PingogramBottomSheet（全部 sheet，独立窗口半透明兜底）、
+ConfirmationDialog/DeleteChatDialog、AlertDialog 容器半透明 47 处、
+DropdownMenuGroup 玻璃面板 43 处（独立窗口兜底）、CheckSwitch→miuix Switch、
+设置行（SettingsListItem/SwitchPreference/ArrowPreference 玻璃）、profile
+ActionPill/信息行、投票按钮、回到底部钮、三点菜单单块面板。
+仍存量：各 feature 直用 Material Button/TextButton/IconButton/Chip/TextField
+调用点（长尾），后续阶段逐模块收口；独立窗口（菜单/面板/对话框）均为
+sampleBackdrop=false 半透明玻璃兜底，已逐类标注。

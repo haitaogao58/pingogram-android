@@ -41,8 +41,7 @@ internal fun StopPollAlert(onEvent: (ChatEvent) -> Unit) {
         },
         icon = { Icon(painter = painterResource(R.drawable.ic_block), contentDescription = null) },
         title = { Text(stringResource(R.string.poll_stop_title)) },
-        text = { Text(stringResource(R.string.poll_stop_text)) },
-    )
+        text = { Text(stringResource(R.string.poll_stop_text)) }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 @PingogramPreviews

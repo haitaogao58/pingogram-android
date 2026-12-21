@@ -23,6 +23,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.feature.media.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * "More options" in the top bar of the user's own album: an [IconButton] opening an expressive menu, one group of the
@@ -38,7 +43,7 @@ internal fun AlbumMenuButton(onAction: (AlbumAction) -> Unit) {
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
             val actions = AlbumAction.entries
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 actions.forEachIndexed { index, action ->
                     DropdownMenuItem(
                         onClick = {
@@ -109,8 +114,7 @@ internal fun AlbumActionDialog(
                     TextButton(onClick = onDismiss, shapes = ButtonDefaults.shapes()) {
                         Text(stringResource(R.string.story_album_cancel))
                     }
-                },
-            )
+                }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
         }
 
         AlbumAction.AddStories, AlbumAction.RemoveStories -> {}

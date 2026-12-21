@@ -56,6 +56,7 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.contacts.R
 import dev.kyralabs.pingogram.feature.contacts.ui.preview.ContactsPreviewData
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.ui.graphics.Color
 
 /**
  * A contact in the list (`REQUIREMENTS.md` FR-P1, `docs/DESIGN_SYSTEM.md` §6), as the chat list's rows: an M3
@@ -191,7 +192,7 @@ private fun ContactMenu(
     onDelete: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = onEdit,
                 text = { Text(stringResource(R.string.contacts_edit)) },
@@ -199,7 +200,7 @@ private fun ContactMenu(
                 leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_edit), contentDescription = null) },
             )
         }
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2)) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             val error = MaterialTheme.colorScheme.error
             DropdownMenuItem(
                 onClick = onDelete,

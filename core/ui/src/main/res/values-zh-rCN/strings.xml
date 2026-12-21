@@ -357,4 +357,29 @@
     <string name="sponsored_report_back">返回</string>
     <string name="sponsored_report_failed">无法举报此广告</string>
     <string name="sponsored_reported">谢谢，广告已举报</string>
+    <plurals name="preview_marked_tasks_done">
+        <item quantity="other">%1$s 将 %2$d 项任务标记为已完成</item>
+    </plurals>
+    <plurals name="preview_you_marked_tasks_done">
+        <item quantity="other">你将 %1$d 项任务标记为已完成</item>
+    </plurals>
+    <plurals name="preview_marked_tasks_not_done">
+        <item quantity="other">%1$s 将 %2$d 项任务标记为未完成</item>
+    </plurals>
+    <plurals name="preview_you_marked_tasks_not_done">
+        <item quantity="other">你将 %1$d 项任务标记为未完成</item>
+    </plurals>
+    <plurals name="preview_changed_tasks">
+        <item quantity="other">%1$s 更改了清单中的 %2$d 项任务</item>
+    </plurals>
+    <plurals name="preview_you_changed_tasks">
+        <item quantity="other">你更改了清单中的 %1$d 项任务</item>
+    </plurals>
+    <plurals name="preview_added_tasks">
+        <item quantity="other">%1$s 向清单添加了 %2$d 项任务</item>
+    </plurals>
+    <plurals name="preview_you_added_tasks">
+        <item quantity="other">你向清单添加了 %1$d 项任务</item>
+    </plurals>
+    <string name="list_separator">"，"</string>
 </resources>

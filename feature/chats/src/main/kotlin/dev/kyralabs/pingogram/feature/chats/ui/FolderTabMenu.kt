@@ -41,6 +41,11 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * What a folder tab's menu offers (`docs/DESIGN_SYSTEM.md` §6 "Folder tabs"): editing the folder (or the folders, on
@@ -146,7 +151,7 @@ internal fun FolderTabMenuAnchor(
     val actions = tab.actions(canEditFolders)
     Box(Modifier.overTab(state, index)) {
         DropdownMenuPopup(expanded = actions.isNotEmpty(), onDismissRequest = { state.openIndex = null }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 actions.forEachIndexed { position, action ->
                     DropdownMenuItem(
                         onClick = {

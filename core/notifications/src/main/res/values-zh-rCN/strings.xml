@@ -1,0 +1,109 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护） -->
+    <string name="notification_channel_private_chats">私聊</string>
+    <string name="notification_channel_private_chats_description">一对一对话和秘密对话中的新消息</string>
+    <string name="notification_channel_groups">群组</string>
+    <string name="notification_channel_groups_description">群组中的新消息</string>
+    <string name="notification_channel_channels">频道</string>
+    <string name="notification_channel_channels_description">频道中的新帖子</string>
+    <string name="notification_channel_calls">通话</string>
+    <string name="notification_channel_calls_description">来电，使用你的铃声</string>
+    <string name="notification_channel_ongoing_calls">进行中的通话</string>
+    <string name="notification_channel_ongoing_calls_description">你正在进行的通话</string>
+    <string name="call_notification_incoming">语音来电</string>
+    <string name="call_notification_incoming_focus">来电 · 专注模式已开启</string>
+    <string name="call_notification_incoming_video">视频来电</string>
+    <string name="call_notification_incoming_video_focus">视频来电 · 专注模式已开启</string>
+    <string name="call_notification_voice_chat">语音聊天</string>
+    <string name="call_notification_stop_sharing">停止共享</string>
+    <string name="notification_channel_other">其他</string>
+    <string name="notification_channel_other_description">其余一切，例如正在发送的回复</string>
+    <string name="notification_channel_transfers">传输</string>
+    <string name="notification_channel_transfers_description">你发送和下载的文件以及对话导出的进度</string>
+    <string name="notification_channel_reminders">提醒</string>
+    <string name="notification_channel_reminders_description">你设置的消息提醒，保存在这台手机上。即使对话已静音，它们也会响铃。</string>
+    <string name="reminder_notification_title">提醒 · %1$s</string>
+    <string name="reminder_notification_deleted">该消息已被删除</string>
+    <string name="reminder_notification_title_locked">提醒</string>
+    <string name="reminder_notification_locked">已锁定对话中的一条消息</string>
+    <string name="reminder_action_open">打开</string>
+    <string name="reminder_action_snooze">稍后提醒（1 小时）</string>
+    <string name="birthday_notification_title">%1$s 的生日</string>
+    <string name="birthday_notification_title_unnamed">今天有人过生日</string>
+    <string name="birthday_notification_text">今天是 TA 的生日。给 TA 发条消息吧？</string>
+    <string name="notification_channel_keyword_alerts">关键词提醒</string>
+    <string name="notification_channel_keyword_alerts_description">来自已静音对话、包含你的关键词提醒词的消息，在这台手机上匹配。</string>
+    <string name="notification_channel_daily_digest">每日摘要</string>
+    <string name="notification_channel_daily_digest_description">每天早上安静地汇总你的未读对话、提及和提醒。</string>
+    <plurals name="daily_digest_unread">
+        <item quantity="other">%d 个未读对话</item>
+    </plurals>
+    <plurals name="daily_digest_mentions">
+        <item quantity="other">%d 条提及你的消息</item>
+    </plurals>
+    <plurals name="daily_digest_reminders">
+        <item quantity="other">今天有 %d 个提醒</item>
+    </plurals>
+    <string name="daily_digest_text">点按补看未读</string>
+    <plurals name="daily_digest_more">
+        <item quantity="other">%1$s 等另外 %2$d 个</item>
+    </plurals>
+    <string name="keyword_alert_subtext">关键词：%1$s · 已静音</string>
+    <string name="keyword_alert_open">打开</string>
+    <string name="keyword_alert_mark_as_read">标记已读</string>
+    <string name="keyword_alert_group">关键词提醒</string>
+    <plurals name="keyword_alert_group_count">
+        <item quantity="other">%1$d 条包含你的关键词的消息</item>
+    </plurals>
+
+    <string name="notification_new_message">新消息</string>
+    <string name="notification_spoiler">剧透</string>
+    <string name="notification_new_secret_chat">秘密对话已开始</string>
+    <string name="notification_incoming_call">来电</string>
+    <string name="notification_someone">某人</string>
+    <string name="notification_unknown_chat">对话</string>
+    <string name="notification_you">你</string>
+    <plurals name="notification_new_messages">
+        <item quantity="other">%d 条新消息</item>
+    </plurals>
+    <string name="notification_reply">回复</string>
+    <string name="notification_reply_label">消息</string>
+    <string name="notification_mark_as_read">标记已读</string>
+    <string name="notification_working">正在更新你的对话…</string>
+
+    <plurals name="transfer_sending">
+        <item quantity="other">正在发送 %d 个文件</item>
+    </plurals>
+    <plurals name="transfer_downloading">
+        <item quantity="other">正在下载 %d 个文件</item>
+    </plurals>
+    <plurals name="transfer_sending_and_downloading">
+        <item quantity="other">正在发送和下载 %d 个文件</item>
+    </plurals>
+    <string name="transfer_progress">%1$s / %2$s</string>
+    <string name="transfer_percent">%d%%</string>
+    <string name="transfer_cancel">取消</string>
+    <string name="chat_export_notification_title">正在导出 %1$s</string>
+    <plurals name="chat_export_notification_messages">
+        <item quantity="other">%s 条消息</item>
+    </plurals>
+    <string name="chat_export_notification_waiting">正在等待 Telegram，还需 %d 秒</string>
+    <string name="chat_export_notification_cancel">取消</string>
+    <string name="chat_export_notification_done">%1$s 已导出</string>
+    <string name="chat_export_notification_failed">无法导出 %1$s</string>
+
+    <string name="chat_export_file_exported_on">于 %1$s 从 Pingogram 导出</string>
+    <plurals name="chat_export_file_messages">
+        <item quantity="other">%s 条消息</item>
+    </plurals>
+    <string name="chat_export_file_forwarded_from">转发自 %1$s</string>
+    <string name="chat_export_file_in_reply_to">回复此消息</string>
+    <string name="chat_export_file_reply_not_exported">回复一条未包含在此导出中的消息</string>
+    <string name="chat_export_file_edited">已编辑</string>
+    <string name="chat_export_file_not_exported">%1$s 未导出</string>
+    <string name="chat_export_file_too_large">%1$s 未导出：超过大小限制</string>
+    <string name="chat_export_file_self_destructing">%1$s 未导出：查看后即自毁</string>
+    <string name="chat_export_file_unavailable">%1$s 未导出：已不可用</string>
+    <string name="chat_export_file_no_messages">没有消息</string>
+</resources>

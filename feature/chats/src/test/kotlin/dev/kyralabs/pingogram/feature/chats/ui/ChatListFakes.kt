@@ -321,7 +321,6 @@ class FakeChatActionRepository : ChatActionRepository {
 
 class FakeConnectionRepository : ConnectionRepository {
     override val connectionStatus = MutableStateFlow(ConnectionStatus.Ready)
-    override val throughProxy = MutableStateFlow(false)
 }
 
 /** A wall clock at [now] in UTC; [setTime] moves it and emits the new time as the minute. */

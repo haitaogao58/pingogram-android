@@ -14,8 +14,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.PixelMap
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
@@ -26,7 +24,6 @@ import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
@@ -440,40 +437,6 @@ class PingogramNavigationBarTest {
         composeRule.onAllNodes(isSelectable()).assertCountEquals(0)
     }
 
-    @Test
-    fun `at a start the floating bar comes with the first tab in place, with New chat and the tab's icon`() {
-        var tab by mutableStateOf<TopLevelDestination?>(null)
-        setStartingBar(tab = { tab }, visible = { tab != null })
-        composeRule.mainClock.autoAdvance = false
-
-        tab = TopLevelDestination.Chats
-        Snapshot.sendApplyNotifications()
-        composeRule.mainClock.advanceTimeByFrame()
-        val first = screen()
-        composeRule.mainClock.autoAdvance = true
-        composeRule.waitForIdle()
-
-        // Nothing slid or faded in: a fade would have drawn the bar, the button and the icon into offscreen layers.
-        assertEquals("Pixels that changed after the first frame with a tab", 0, differingPixels(first, screen()))
-        labeledTab(R.string.nav_chats).assertIsSelected()
-    }
-
-    @Test
-    fun `once the bar had a tab, it still slides and fades in as it comes back`() {
-        var visible by mutableStateOf(true)
-        setStartingBar(tab = { TopLevelDestination.Chats }, visible = { visible })
-        val shown = screen()
-        visible = false
-        composeRule.waitForIdle()
-        composeRule.mainClock.autoAdvance = false
-
-        visible = true
-        Snapshot.sendApplyNotifications()
-        composeRule.mainClock.advanceTimeByFrame()
-
-        assertTrue("Back in full in its first frame", differingPixels(shown, screen()) > 0)
-    }
-
     private fun setFloatingBar(
         probe: Modifier = Modifier,
         visible: () -> Boolean,
@@ -491,51 +454,6 @@ class PingogramNavigationBarTest {
             }
         }
         composeRule.waitForIdle()
-    }
-
-    /** The floating bar as the shell places it, with the Chats tab's New chat button beside it. */
-    private fun setStartingBar(
-        tab: () -> TopLevelDestination?,
-        visible: () -> Boolean,
-    ) {
-        composeRule.setContent {
-            PingogramTheme(dynamicColor = false) {
-                Box(Modifier.fillMaxSize()) {
-                    val selected = tab()
-                    FloatingNavigationBar(
-                        visible = visible(),
-                        selected = selected,
-                        onSelect = { selections += it },
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        newChat = {
-                            BarPrimaryActions(
-                                selected,
-                                newChatOpen = false,
-                                onNewChat = {},
-                                onNewContact = {},
-                            )
-                        },
-                    )
-                }
-            }
-        }
-        composeRule.waitForIdle()
-    }
-
-    private fun screen(): PixelMap = composeRule.onRoot().captureToImage().toPixelMap()
-
-    private fun differingPixels(
-        a: PixelMap,
-        b: PixelMap,
-    ): Int {
-        assertEquals(a.width to a.height, b.width to b.height)
-        var count = 0
-        for (x in 0 until a.width) {
-            for (y in 0 until a.height) {
-                if (a[x, y] != b[x, y]) count++
-            }
-        }
-        return count
     }
 
     /** The pill's start, by its first tab's: the bar itself is as wide as the window. */

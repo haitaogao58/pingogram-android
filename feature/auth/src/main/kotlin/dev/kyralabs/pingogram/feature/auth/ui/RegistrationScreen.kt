@@ -211,8 +211,7 @@ private fun TermsOfServiceDialog(
                     style = MaterialTheme.typography.labelLargeEmphasized,
                 )
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 private const val TERMS_LINK_TAG = "terms"

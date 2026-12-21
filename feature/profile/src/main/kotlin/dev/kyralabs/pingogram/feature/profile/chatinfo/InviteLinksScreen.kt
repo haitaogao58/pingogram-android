@@ -54,6 +54,10 @@ import dev.kyralabs.pingogram.feature.profile.ui.profileRowContainerColor
 import dev.kyralabs.pingogram.feature.profile.ui.shareText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The invite links page of the route's group or channel: hoists its [InviteLinksViewModel] and handles its effects.
@@ -294,7 +298,7 @@ private fun LinkRow(
                     (R.string.chat_info_qr_code to InviteLinksEvent.ShowQrCode(link.link)).takeIf { link.isActive },
                     (R.string.chat_info_link_edit to InviteLinksEvent.Edit(link.link)).takeIf { link.canEdit },
                 )
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 everyday.forEachIndexed { index, (label, event) ->
                     DropdownMenuItem(
                         onClick = {
@@ -306,7 +310,7 @@ private fun LinkRow(
                     )
                 }
             }
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2)) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 DropdownMenuItem(
                     onClick = {
                         menuOpen = false

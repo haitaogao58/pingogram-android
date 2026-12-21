@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 简体中文（本 fork 维护） -->
+    <string name="scanner_title">扫描二维码</string>
+    <string name="scanner_close">关闭</string>
+    <string name="scanner_torch">手电筒</string>
+    <string name="scanner_from_image">从图片扫描</string>
+    <string name="scanner_hint_any">将相机对准 Telegram 二维码</string>
+    <string name="scanner_hint_device">将相机对准 Telegram 在你的电脑上显示的二维码</string>
+    <string name="scanner_rationale_title">扫描二维码</string>
+    <string name="scanner_rationale_body">Pingogram 使用相机仅用于读取二维码。相机看到的任何内容都不会离开你的手机。</string>
+    <string name="scanner_denied_body">如需用相机扫描，请在应用设置中允许 Pingogram 使用相机。你也可以从图片扫描二维码。</string>
+    <string name="scanner_continue">继续</string>
+    <string name="scanner_open_settings">打开设置</string>
+    <string name="scanner_no_camera_title">没有相机</string>
+    <string name="scanner_no_camera_body">此设备没有 Pingogram 可以使用的相机。你可以从图片扫描二维码。</string>
+    <string name="scanner_resolving">正在打开链接…</string>
+    <string name="scanner_not_telegram">此二维码不是 Telegram 链接</string>
+    <string name="scanner_not_login">这不是登录码</string>
+    <string name="scanner_not_login_body">在电脑上打开 Telegram，选择用二维码登录，然后扫描它显示的代码。</string>
+    <string name="scanner_login_code">这是登录码</string>
+    <string name="scanner_login_code_body">切勿分享它：可能有人正试图登录你的账号。</string>
+    <string name="scanner_not_found">此链接指向你看不到的任何内容</string>
+    <string name="scanner_unsupported">Pingogram 还无法打开这种链接</string>
+    <string name="scanner_no_code">未找到二维码</string>
+    <string name="scanner_no_code_body">请选择二维码清晰、且在图片中占比更大的图片。</string>
+    <string name="scanner_image_unreadable">无法读取此图片</string>
+    <string name="scanner_failed">无法打开此链接</string>
+    <string name="scanner_copy">复制</string>
+    <string name="scanner_scan_again">重新扫描</string>
+</resources>

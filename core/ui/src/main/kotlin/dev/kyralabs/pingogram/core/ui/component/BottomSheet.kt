@@ -15,7 +15,12 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * Material's [ModalBottomSheet], which never rises behind the status bar: every sheet of the app goes through it.
@@ -61,7 +66,16 @@ internal fun PingogramBottomSheet(
         onDismissRequest = onDismissRequest,
         // Outside Material's own modifiers: its anchors count from below the inset, so expanded the sheet stops there
         // and hidden it is still off screen; the content's top inset is consumed here.
-        modifier = Modifier.windowInsetsPadding(topInset).then(modifier),
+        // Stage 3 global glass: sheets are a separate window and cannot
+        // sample the backdrop, so translucent glass fallback (sampleBackdrop
+        // = false) over a transparent container; every sheet inherits it.
+        modifier = Modifier.windowInsetsPadding(topInset).then(modifier)
+            .liquidGlass(
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
+                sampleBackdrop = false,
+            ),
+        containerColor = Color.Transparent,
         sheetState = sheetState,
         properties = properties,
         content = content,

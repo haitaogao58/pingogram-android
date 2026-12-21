@@ -91,8 +91,7 @@ internal fun SuggestedPostAnswerDialog(
             TextButton(onClick = { onEvent(SuggestedPostEvent.Dismiss) }, enabled = !dialog.isWorking) {
                 Text(stringResource(R.string.suggested_post_cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 private const val COMMENT_LINES = 4

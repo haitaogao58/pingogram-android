@@ -82,10 +82,10 @@ import java.util.Locale
  * come in through [onEvent]; snackbars and navigation go out through [effects].
  *
  * - **State**: one `combine` of the shown list's chats, the users, supergroups, secret chats and actions that rows
- *   show, the current user, the minute ([WallClock.minutes], for times and online dots that expire), the connection
- *   (and on the Chats tab whether it goes through a proxy), the folders with their unread counts, the archive row,
- *   the selection and the delete dialog. Rows are mapped on [dispatcher] by a [ChatListItemMapper], which reuses rows
- *   whose chat did not change. It runs while the screen collects, and 5 s after, so a rotation does not restart it.
+ *   show, the current user, the minute ([WallClock.minutes], for times and online dots that expire), the connection,
+ *   the folders with their unread counts, the archive row, the selection and the delete dialog. Rows are mapped on
+ *   [dispatcher] by a [ChatListItemMapper], which reuses rows whose chat did not change. It runs while the screen
+ *   collects, and 5 s after, so a rotation does not restart it.
  * - **Folders** (Chats tab only): the selected folder is kept in the [SavedStateHandle]. A folder that does not exist
  *   (deleted, or not reported by TDLib yet after a restart) shows the main list, without forgetting the selection.
  *   The main list has the archive row while the archive has chats; the archive itself has neither.
@@ -416,20 +416,14 @@ class ChatListViewModel internal constructor(
     val uiState: StateFlow<ChatListUiState> =
         combine(
             listState,
-            // The connection's state and, on the Chats tab, whether it goes through a proxy: one slot, so the first
-            // state waits for nothing more than before (the proxy reads as off until TDLib has said).
-            combine(
-                connectionRepository.connectionStatus.pacedForPill(),
-                if (kind == ChatListKind.Chats) connectionRepository.throughProxy else flowOf(false),
-                ::Pair,
-            ),
+            connectionRepository.connectionStatus.pacedForPill(),
             // The tabs' counts at the counts' pace, the tabs themselves at once; the rows follow every change.
             folderTabs.distinctUntilChanged().atCountPace(shapeOf = ::tabsShape),
             archive,
             overlays,
         ) {
             list,
-            (connection, throughProxy),
+            connection,
             tabs,
             archive,
             overlays,
@@ -438,7 +432,6 @@ class ChatListViewModel internal constructor(
                 kind = kind,
                 content = list.content,
                 connection = connection,
-                throughProxy = throughProxy,
                 folderTabs = tabs,
                 selectedFolderId = (list.list as? ChatListType.Folder)?.id,
                 archive = archive.row.takeIf { list.list == ChatListType.Main },

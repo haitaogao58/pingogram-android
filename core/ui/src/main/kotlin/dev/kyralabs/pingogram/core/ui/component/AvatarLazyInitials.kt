@@ -1,3 +1,7 @@
+// Stage 3: miuix-ui brings a newer Compose where these APIs are deprecated;
+// migration is upstream work, suppress so -Werror does not block the fork.
+@file:Suppress("DEPRECATION")
+
 package dev.kyralabs.pingogram.core.ui.component
 
 import androidx.compose.animation.core.Animatable

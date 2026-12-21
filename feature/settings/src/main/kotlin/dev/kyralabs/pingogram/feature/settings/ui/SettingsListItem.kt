@@ -7,6 +7,9 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 // Every settings row is Material's segmented list item with its title in `titleMedium` (owner decision 2026-11-19,
 // docs/DESIGN_SYSTEM.md §6 "Settings rows"): the list item sets its headline's style itself, so these set it again
@@ -29,13 +32,13 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         shapes = shapes,
-        modifier = modifier,
+        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors,
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
     ) { RowTitle(content) }
 }
 
@@ -57,13 +60,13 @@ internal fun SettingsListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier,
+        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors,
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
     ) { RowTitle(content) }
 }
 
@@ -87,13 +90,13 @@ internal fun SettingsListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes,
-        modifier = modifier,
+        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors,
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
     ) { RowTitle(content) }
 }
 

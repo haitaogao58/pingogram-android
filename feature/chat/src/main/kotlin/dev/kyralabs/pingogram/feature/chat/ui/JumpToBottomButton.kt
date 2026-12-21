@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.animation.AnimatedVisibility
@@ -81,27 +82,19 @@ internal fun JumpToBottomButton(
         val resources = LocalResources.current
         val height = ButtonDefaults.MediumContainerHeight
         val spacing = MaterialTheme.spacing
-        Button(
+        // Stage 3: true circle (no unread) / capsule (unread) glass button.
+        // Material Button + Expressive morph shape over a round glass clip
+        // read as an octagon in the owner's screenshot.
+        GlassButton(
             onClick = onClick,
-            shapes = ButtonDefaults.shapesFor(height),
-            // Liquid glass (stage 2): the jump pill refracts the messages it floats over;
-            // Material's container is transparent over the glass.
-            colors =
-                ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                ),
-            elevation = ButtonDefaults.elevatedButtonElevation(),
+            shape = CircleShape,
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier =
                 Modifier
                     .sizeIn(minWidth = height, minHeight = height)
-                    .chatGlass(
-                        shape = RoundedCornerShape(50),
-                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
-                    )
                     .animateContentSize(motionScheme.defaultSpatialSpec())
                     .semantics { contentDescription = spokenList(resources, listOf(label, unread)) },
-            // Round around the arrow alone; with the count, its capsule close to the pill's end.
             contentPadding =
                 PaddingValues(start = spacing.large, end = if (unreadCount > 0) spacing.small else spacing.large),
         ) {

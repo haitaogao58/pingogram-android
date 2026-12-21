@@ -318,9 +318,6 @@ internal object ChatListPreviewData {
 
     val connecting = content.copy(connection = ConnectionStatus.Connecting)
 
-    /** Connected through a proxy the user turned on: the header shows the proxy button. */
-    val throughProxy = content.copy(throughProxy = true)
-
     /** The Chats tab header's status line and avatar: 12 unread chats, 3 of them mentioning the user. */
     val summary =
         ChatListSummary(

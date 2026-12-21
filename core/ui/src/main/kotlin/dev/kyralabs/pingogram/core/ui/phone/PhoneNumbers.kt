@@ -1,3 +1,7 @@
+// Stage 3: miuix-ui brings a newer Compose where these APIs are deprecated;
+// migration is upstream work, suppress so -Werror does not block the fork.
+@file:Suppress("DEPRECATION")
+
 package dev.kyralabs.pingogram.core.ui.phone
 
 // Phone number entry, shared by sign-in and changing the number in Settings (`REQUIREMENTS.md` FR-A2, FR-S1).

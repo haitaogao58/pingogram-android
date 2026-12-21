@@ -1,7 +1,10 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -11,44 +14,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 
-/** [items], then in a group of their own at the end [destructive] ones in the error role; a tap goes to [onPick]. */
+/**
+ * Stage 3 (owner screenshot): one single glass panel for [items] and the
+ * [destructive] ones (error role, after a divider) instead of two split
+ * panels with the chat showing through between/inside them. A dropdown is
+ * its own window and cannot sample the backdrop, so translucent glass
+ * fallback (sampleBackdrop = false) with a readable surface tint.
+ */
 @Composable
 internal fun MoreMenuGroups(
     items: List<BarAction>,
     destructive: List<BarAction>,
     onPick: (BarAction) -> Unit,
 ) {
-    val groups = listOf(items, destructive).filter { it.isNotEmpty() }
-    groups.forEachIndexed { groupIndex, group ->
-        val colors =
-            if (group === destructive) {
-                val error = MaterialTheme.colorScheme.error
-                MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
-            } else {
-                MenuDefaults.itemColors()
-            }
-        // A dropdown popup is its own window and cannot sample the backdrop: translucent tint +
-        // highlight fallback glass (sampleBackdrop = false), no container of Material's over it.
-        DropdownMenuGroup(
-            shapes = MenuDefaults.groupShape(groupIndex, groups.size),
-            modifier =
-                Modifier.chatGlass(
-                    shape = MenuDefaults.groupShape(groupIndex, groups.size).shape,
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                    sampleBackdrop = false,
-                ),
-            containerColor = Color.Transparent,
-        ) {
-            group.forEachIndexed { index, item ->
-                DropdownMenuItem(
-                    text = { Text(stringResource(item.label)) },
-                    onClick = { onPick(item) },
-                    shape = MenuDefaults.itemShape(index, group.size).shape,
-                    leadingIcon = { Icon(painterResource(item.icon), contentDescription = null) },
-                    colors = colors,
-                )
-            }
+    val error = MaterialTheme.colorScheme.error
+    DropdownMenuGroup(
+        shapes = MenuDefaults.groupShape(0, 1),
+        modifier =
+            Modifier.chatGlass(
+                shape = RoundedCornerShape(24.dp),
+                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
+                sampleBackdrop = false,
+            ),
+        containerColor = Color.Transparent,
+    ) {
+        items.forEach { item ->
+            DropdownMenuItem(
+                text = { Text(stringResource(item.label)) },
+                onClick = { onPick(item) },
+                leadingIcon = { Icon(painterResource(item.icon), contentDescription = null) },
+                colors = MenuDefaults.itemColors(),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        if (items.isNotEmpty() && destructive.isNotEmpty()) {
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        }
+        destructive.forEach { item ->
+            DropdownMenuItem(
+                text = { Text(stringResource(item.label)) },
+                onClick = { onPick(item) },
+                leadingIcon = { Icon(painterResource(item.icon), contentDescription = null) },
+                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
         }
     }
 }

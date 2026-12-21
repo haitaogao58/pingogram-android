@@ -46,7 +46,10 @@ import dev.kyralabs.pingogram.core.ui.component.CheckSwitch
 import dev.kyralabs.pingogram.core.ui.component.performToggle
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.feature.settings.R
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 
@@ -275,34 +278,27 @@ internal fun SwitchItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    SettingsListItem(
-        onClick = {
-            haptics.performToggle(!checked)
-            onCheckedChange(!checked)
+    // Stage 3: miuix SwitchPreference (HyperOS row + switch) on a liquid-glass
+    // surface sampling the page behind, same GlassParams sliders as the bar.
+    SwitchPreference(
+        checked = checked,
+        onCheckedChange = {
+            haptics.performToggle(it)
+            onCheckedChange(it)
         },
-        shapes = shapes,
-        enabled = enabled,
+        title = title,
+        summary = summary,
         modifier =
-            modifier.semantics {
-                role = Role.Switch
-                toggleableState = ToggleableState(checked)
-            },
-        leadingContent = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
-        trailingContent = { CheckSwitch(checked = checked, enabled = enabled) },
-        supportingContent = {
-            if (preview == null) {
-                Text(summary)
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small)) {
-                    Text(summary)
-                    preview()
-                }
-            }
-        },
-        colors = settingsRowColors(),
-    ) {
-        Text(title)
-    }
+            modifier
+                .clip(shapes.shape)
+                .liquidGlass(
+                    shape = shapes.shape,
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                ),
+        startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
+        bottomAction = preview?.let { { it() } },
+        enabled = enabled,
+    )
 }
 
 internal val ThemeModes = ThemeMode.entries.toImmutableList()

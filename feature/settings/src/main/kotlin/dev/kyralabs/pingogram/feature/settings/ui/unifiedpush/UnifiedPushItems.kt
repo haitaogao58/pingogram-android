@@ -140,8 +140,7 @@ internal fun UnifiedPushChoices(
             ) {
                 Text(stringResource(R.string.settings_unified_push_choose_cancel))
             }
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /** Push through UnifiedPush on: its push app named, ntfy.sh's daily limit said, and Keep connected not needed. */
@@ -214,8 +213,7 @@ internal fun UnifiedPushTestResult(
                 }
             } else {
                 null
-            },
-    )
+            }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 private fun PushTestResult.titleRes(): Int =

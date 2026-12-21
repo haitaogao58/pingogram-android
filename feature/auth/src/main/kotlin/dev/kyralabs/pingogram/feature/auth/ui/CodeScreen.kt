@@ -154,8 +154,7 @@ private fun CodeHelpDialog(
                     if (nextType != null) onEvent(AuthEvent.ResendCode)
                 },
             )
-        },
-    )
+        }, containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f))
 }
 
 /**
