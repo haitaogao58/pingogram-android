@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.repository.FolderTabStyle
 import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
@@ -125,11 +126,15 @@ internal fun FolderTabs(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 2.1: thin, like the floating bar (owner screenshot:
-                // 0.94 read as a solid lavender plastic capsule). 0.38 mutes
-                // rows scrolling under the floating bar enough to keep its
-                // labels readable while the rim refracts like the bar's.
-                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.38f)),
+                // Stage 2.2: the floating bar's own tint (GlassCanonical
+                // surfaceTint, 0.05). Stage 2.1's secondaryContainer at
+                // 0.38 over the hidden blue backdrop read as a solid
+                // lavender capsule; rows under the bar are muted by the
+                // sampled backdrop the glass draws, not by tint.
+                .liquidGlass(
+                    shape = CircleShape,
+                    tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
+                ),
     ) {
         Row(
             modifier =
@@ -263,11 +268,10 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                // Stage 2.1: was primaryContainer at 0.96 (solid
-                                // pill inside a solid capsule, double grey rim in
-                                // the owner's screenshot). 0.55 still reads as
-                                // selected inside the thin bar, as glass.
-                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                // Stage 2.2: the floating bar's selected
+                                // indicator tint exactly (secondaryContainer
+                                // at 0.32, GlassCanonical.selectedTint).
+                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                             )
                     } else {
                         Modifier
@@ -316,7 +320,7 @@ private fun FolderToggleButton(
     ToggleButton(
         checked = selected,
         onCheckedChange = { onSelect(tab.folderId) },
-        modifier = Modifier.height(40.dp),
+        modifier = Modifier.height(36.dp), // stage2.2: slimmer bar (screenshot oversized)
         enabled = enabled,
         shapes = shapes,
         colors = colors,
@@ -340,7 +344,7 @@ private fun FolderToggleButton(
                 text = label,
                 modifier = Modifier.clearAndSetSemantics {},
                 maxLines = 1,
-                style = if (selected) typography.labelLargeEmphasized else typography.labelLarge,
+                style = if (selected) typography.labelMediumEmphasized else typography.labelMedium,
             )
             TabBadge(count = unread, containerColor = badge.first, contentColor = badge.second, inline = true)
         }

@@ -374,7 +374,7 @@ internal fun TopBarAction(
     ) {
         // Stage 1: smaller liquid-glass circles (40 dp, was 48 dp tonal) so the header row
         // stays compact at large font scales; the icon shrinks with the button.
-        val size = tabHeaderActionSize() - 8.dp
+        val size = tabHeaderActionSize() - 12.dp // stage2.2: 36dp (screenshot: 40dp read oversized)
         Box(modifier.longPressAction(onLongClick, haptics)) {
             GlassIconButton(
                 onClick = onClick,
@@ -388,7 +388,7 @@ internal fun TopBarAction(
                         if (extra.isNotEmpty()) this.customActions = extra
                     },
                 content = {
-                    Box(Modifier.size(20.dp)) { icon() }
+                    Box(Modifier.size(18.dp)) { icon() }
                 },
             )
             if (badge != null) {

@@ -104,7 +104,7 @@ internal fun SearchAction(onClick: () -> Unit) {
         // Stage 1: smaller liquid-glass circle, as the other tabs' headers.
         GlassIconButton(
             onClick = onClick,
-            size = tabHeaderActionSize() - 8.dp,
+            size = tabHeaderActionSize() - 12.dp, // stage2.2: 36dp, as Chats header
             modifier = Modifier.semantics { contentDescription = label },
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_search), contentDescription = null, modifier = Modifier.size(20.dp))

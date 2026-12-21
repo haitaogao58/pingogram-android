@@ -53,8 +53,14 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 fun ContentSheet(
     innerPadding: PaddingValues,
     modifier: Modifier = Modifier,
-    color: Color = MaterialTheme.colorScheme.surface,
-    surround: Color = MaterialTheme.colorScheme.surfaceContainer,
+    // Stage 2.2: translucent by default so the aurora backdrop behind the
+    // content (GlassBackdropBackground, the layer in-page glass samples)
+    // genuinely shows through faintly — sampled layer and visible
+    // background are the same scene, as the floating bar's are. An opaque
+    // sheet over a hidden coloured backdrop made every glass button draw
+    // that hidden colour at full strength (stage2.1 blue plastic).
+    color: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.80f),
+    surround: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.60f),
     content: @Composable BoxScope.(contentPadding: PaddingValues) -> Unit,
 ) {
     val sheetPadding = remember(innerPadding) { innerPadding.topOnly() }

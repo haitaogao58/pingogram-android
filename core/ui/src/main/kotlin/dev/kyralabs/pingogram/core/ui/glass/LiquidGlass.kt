@@ -225,7 +225,7 @@ object GlassCanonical {
     const val SELECTED_TINT_ALPHA = 0.32f
     const val PRIMARY_TINT_ALPHA = 0.5f
     const val REFRACTION_SCALE = 1f
-    const val IN_PAGE_EDGE_ALPHA = 0.30f
+    const val IN_PAGE_EDGE_ALPHA = 0.22f
 
     fun surfaceTint(colors: ColorScheme): Color =
         colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
@@ -248,26 +248,33 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
     layerBackdrop(backdrop.layerBackdrop)
 
 /**
- * The background layer in-page glass refracts (stage 2.1, the AiYuPlayer
- * dual-backdrop architecture, owner direction: copy the floating bar's
- * source and position relationship instead of tuning a second recipe).
+ * The background layer in-page glass refracts (stage 2.1 dual backdrop,
+ * stage 2.2 colour fix; owner screenshots stage2 = grey plastic,
+ * stage2.1 = blue plastic, "这也能叫删了，这也能叫改了？").
  *
- * The bar looks right because it sits *outside* the layer it samples
- * (the recorded navigation content). In-page glass used to sit *inside*
- * that same recording layer, where miuix's drawBackdrop does not paint;
- * stage 2 papered over it with a guaranteed grey surface, which read as
- * plastic. The fix is positional, not chromatic: this layer records only
- * the app background as a sibling *behind* the content, in-page glass
- * samples it from outside the recording, and the bar keeps sampling the
- * recorded content from outside that. Same drawBackdrop path, same
- * canonical parameters, both sides.
+ * Why stage 2.1 read as solid blue capsules: this layer painted a
+ * surfaceContainer gradient plus a saturated `primary` glow centred
+ * top-right (alpha 0.12) and a `secondary` glow bottom-left, while the
+ * content sheet over it stayed opaque near-white. In-page glass samples
+ * THIS layer and draws it over the sheet, so every button showed the
+ * hidden glow at full strength — amplified by vibrancy saturation 1.5 —
+ * a flat blue/lavender fill with nothing to refract, unrelated to what
+ * was visibly behind it. The bar looks right because it refracts the
+ * real content visibly behind it; refraction needs real structure
+ * behind the glass (miuix/Kyant0 backdrop docs: sampler and sampled
+ * layer are siblings, and the effect reads only over content).
  *
- * What it paints is what already showed behind the content — the theme's
- * surround colour at the top easing into the sheet colour — plus two very
- * soft primary/secondary glows, so the lens has colour variation to bend
- * at the rim the way the bar bends the rows behind it. It is mostly
- * covered by the content sheet; where it shows (headers), it stays within
- * the theme's own colours.
+ * Stage 2.2 makes the sampled layer the visible scene, AiYuPlayer
+ * style: this layer paints a pastel aurora from the theme's container
+ * colours (never saturated primary/secondary, so vibrancy has no blue
+ * to amplify), and ContentSheet is translucent (surface at 0.80,
+ * surround at 0.60), so the aurora genuinely shows through the sheet
+ * faintly and in-page glass refracts it at full strength — sampled
+ * layer and visible background are the same thing, as with the bar.
+ * Glow falloff keeps a firmer shoulder (alpha holds to 65% radius)
+ * so the lens has an edge to bend; a smooth gradient refracts
+ * invisibly. Hues are balanced across corners (tertiary / primary /
+ * secondary containers) so no corner washes blue.
  */
 @Composable
 fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
@@ -276,32 +283,30 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
         modifier
             .glassBackdropSource(backdrop)
             .drawBehind {
-                drawRect(
-                    Brush.verticalGradient(
-                        0f to colors.surfaceContainer,
-                        0.45f to colors.surface,
-                        1f to colors.surfaceContainerLow,
+                drawRect(colors.surface)
+                val w = size.width
+                val h = size.height
+                // Pastel aurora glows, balanced hues, firmer shoulder.
+                fun glow(color: Color, center: Offset, radius: Float, alpha: Float) {
+                    drawCircle(
+                        brush = Brush.radialGradient(
+                            colorStops = arrayOf(
+                                0f to color.copy(alpha = alpha),
+                                0.65f to color.copy(alpha = alpha * 0.55f),
+                                1f to Color.Transparent,
+                            ),
+                            center = center,
+                            radius = radius,
+                        ),
+                        radius = radius,
+                        center = center,
                     )
-                )
-                val glowRadius = size.maxDimension * 0.75f
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent),
-                        center = Offset(size.width * 0.9f, size.height * 0.08f),
-                        radius = glowRadius,
-                    ),
-                    radius = glowRadius,
-                    center = Offset(size.width * 0.9f, size.height * 0.08f),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(colors.secondary.copy(alpha = 0.10f), Color.Transparent),
-                        center = Offset(size.width * 0.05f, size.height * 0.95f),
-                        radius = glowRadius,
-                    ),
-                    radius = glowRadius,
-                    center = Offset(size.width * 0.05f, size.height * 0.95f),
-                )
+                }
+                glow(colors.tertiaryContainer, Offset(w * 0.02f, h * 0.04f), w * 0.85f, 0.55f)
+                glow(colors.primaryContainer, Offset(w * 1.02f, h * 0.10f), w * 0.80f, 0.45f)
+                glow(colors.secondaryContainer, Offset(w * 0.0f, h * 0.62f), w * 0.90f, 0.50f)
+                glow(colors.primaryContainer, Offset(w * 1.05f, h * 0.98f), w * 0.85f, 0.40f)
+                glow(colors.tertiaryContainer, Offset(w * 0.15f, h * 1.05f), w * 0.80f, 0.45f)
             }
     )
 }

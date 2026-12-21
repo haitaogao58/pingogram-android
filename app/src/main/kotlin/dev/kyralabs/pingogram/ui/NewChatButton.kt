@@ -137,7 +137,7 @@ internal fun BarAddContactButton(
 ) {
     // Stage 1.2: smaller than the bar and floating above its end (see
     // PillAndButton), so it no longer collides with the pill.
-    val size = 44.dp
+    val size = 40.dp // stage2.2: smaller, less row overlap
     val shape = CircleShape
     FadingButton(shown, modifier.size(size)) {
         // Stage 1.2: liquid glass like the bar it sits beside (was a solid grey

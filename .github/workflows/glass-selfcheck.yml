@@ -1,0 +1,67 @@
+name: Glass self-check screenshots
+
+# Stage 2.2: render the chats (with floating bar) and contacts screens via
+# Roborazzi record mode and upload the PNGs, so a glass change can be
+# eyeballed before it ships instead of only compiling. Local record is
+# blocked in the owner's environment (javac worker daemon + Robolectric
+# runtime download), CI already renders these tests in verify mode.
+# Note: Robolectric's RuntimeShader fidelity is unverified, so these
+# images check layout/colour/rim, not refraction itself.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  JAVA_VERSION: "17"
+
+jobs:
+  record:
+    name: record screenshots
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ env.JAVA_VERSION }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-disabled: true
+
+      - name: Write secrets.properties
+        run: |
+          printf 'TELEGRAM_API_ID=%s\nTELEGRAM_API_HASH=%s\n' \
+            "0" "00000000000000000000000000000000" \
+            > secrets.properties
+
+      - name: Record chats and contacts screenshots
+        run: >-
+          tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle
+          :app:recordRoborazziFossDebug
+          --tests "*ChatListWithBarScreenshotTest*"
+          --tests "*PingogramAppScreenshotTest*"
+          :feature:contacts:recordRoborazziDebug
+          --tests "*ContactsTabScreenshotTest*"
+          --stacktrace --no-daemon
+
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: glass-selfcheck-screenshots
+          path: |
+            app/src/test/snapshots/*ChatListWithBar*.png
+            app/src/test/snapshots/*PingogramAppScreenshotTest*.png
+            feature/contacts/src/test/snapshots/*ContactsTab*.png
+            **/build/outputs/roborazzi/**
+          retention-days: 7
+          if-no-files-found: warn

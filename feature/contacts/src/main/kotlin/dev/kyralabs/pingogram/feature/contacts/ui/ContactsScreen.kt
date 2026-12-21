@@ -228,10 +228,10 @@ private fun TopBarAction(
         // Stage 1: smaller liquid-glass circles, as the Chats header.
         GlassIconButton(
             onClick = onClick,
-            size = tabHeaderActionSize() - 8.dp,
+            size = tabHeaderActionSize() - 12.dp, // stage2.2: 36dp, as Chats header
             modifier = modifier.semantics { contentDescription = label },
         ) {
-            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(20.dp))
+            Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
         }
     }
 }

@@ -195,7 +195,7 @@ internal fun PingogramNavigationBar(
                         // against the slot edge at the owner's font scale; 400 dp
                         // (still centred, still fixed equal slots) gives each
                         // slot room to breathe. Glass parameters unchanged.
-                        .widthIn(max = 400.dp)
+                        .widthIn(max = 368.dp) // stage2.2: floating capsule again, not near-full-width (glass params unchanged)
                         .fillMaxWidth()
                         .clip(pillShape)
                         .liquidGlass(
@@ -238,7 +238,7 @@ private fun PillAndButton(
             pill.placeRelative(pillX, 0)
             button?.placeRelative(
                 pillX + pill.width - button.width,
-                -(button.height + gapPx),
+                -(button.height + gapPx * 2), // stage2.2: clears the row above the bar
             )
         }
     }

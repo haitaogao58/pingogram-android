@@ -173,7 +173,7 @@ private fun GroupButton(
         onClick = onClick,
         modifier = modifier,
         shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 8.dp),
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 6.dp),
     ) {
         if (showsIcon) {
             Icon(
@@ -189,11 +189,11 @@ private fun GroupButton(
             maxLines = 1,
             softWrap = false,
             overflow = TextOverflow.Ellipsis,
-            style = MaterialTheme.typography.labelLarge,
+            style = MaterialTheme.typography.labelMedium,
             autoSize =
                 TextAutoSize.StepBased(
                     minFontSize = 10.sp,
-                    maxFontSize = MaterialTheme.typography.labelLarge.fontSize,
+                    maxFontSize = MaterialTheme.typography.labelMedium.fontSize,
                 ),
         )
     }

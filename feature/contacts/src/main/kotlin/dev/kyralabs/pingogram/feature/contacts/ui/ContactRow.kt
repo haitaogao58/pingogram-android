@@ -90,9 +90,9 @@ internal fun ContactRow(
                     // card refracting what scrolls behind it. Gentler refraction than
                     // buttons (many rows on screen); the outline edge and tint keep
                     // the card readable on the flat sheet.
-                    .clip(RoundedCornerShape(24.dp))
+                    .clip(RoundedCornerShape(20.dp))
                     .liquidGlass(
-                        shape = RoundedCornerShape(24.dp),
+                        shape = RoundedCornerShape(20.dp),
                         // Stage 2: canonical preset, as the floating bar;
                         // the selected tint while its menu is open.
                         tint =
@@ -110,7 +110,7 @@ internal fun ContactRow(
                     photo = item.photo,
                     name = item.name,
                     id = item.userId,
-                    size = MaterialTheme.sizes.avatarRow,
+                    size = 44.dp, // stage2.2: slimmer row (was avatarRow 48)
                     isOnline = item.isOnline,
                     // The row's own color under the dot's ring, which rests see-through over the sheet's.
                     onlineRingColor = colors.containerColor.copy(alpha = 1f),
@@ -122,7 +122,7 @@ internal fun ContactRow(
             colors = colors,
             // Stage 2.1: slimmer than the stock two-line padding (owner
             // screenshot: rows read as oversized grey capsules).
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
             trailingContent = if (item.fromPhone) ({ FromPhoneIcon() }) else null,
             content = { RowText(item.name, MaterialTheme.typography.titleMedium.userContent) },
         )

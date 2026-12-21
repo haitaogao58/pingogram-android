@@ -115,7 +115,7 @@ internal fun HeaderAccountButton(
         ) {
             // Stage 1: a smaller 40 dp avatar in a liquid-glass ring, matching the header's
             // glass circles (was a 48 dp solid square).
-            val avatarSize = MaterialTheme.sizes.headerAction - 8.dp
+            val avatarSize = MaterialTheme.sizes.headerAction - 12.dp // stage2.2: 36dp, matching search/pencil
             // Stage 1.1: without this the 48 dp minimum touch target inflated the
             // avatar past the 40 dp search/pencil circles beside it.
             CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides androidx.compose.ui.unit.Dp.Unspecified) {
