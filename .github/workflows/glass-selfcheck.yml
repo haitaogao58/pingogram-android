@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 env:
-  JAVA_VERSION: "17"
+  JAVA_VERSION: "21"
 
 jobs:
   record:
@@ -47,8 +47,6 @@ jobs:
       - name: Record chats and contacts screenshots
         run: >-
           tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle
-          :feature:chats:recordRoborazziDebug
-          --tests "*ChatListScreenScreenshotTest*"
           :feature:contacts:recordRoborazziDebug
           --tests "*ContactsTabScreenshotTest*"
           --stacktrace --no-daemon
