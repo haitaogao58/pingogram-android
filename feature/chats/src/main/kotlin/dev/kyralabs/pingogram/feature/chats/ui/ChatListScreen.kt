@@ -83,11 +83,18 @@ import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
 import dev.kyralabs.pingogram.core.ui.component.floatingToolbarInsets
 import dev.kyralabs.pingogram.core.ui.component.listRowInset
 import dev.kyralabs.pingogram.core.ui.component.plusBottom
+import dev.kyralabs.pingogram.core.ui.component.plusTopOf
+import dev.kyralabs.pingogram.core.ui.component.withTop
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.kyralabs.pingogram.core.ui.component.plusSides
 import dev.kyralabs.pingogram.core.ui.component.rememberScrollingListState
 import dev.kyralabs.pingogram.core.ui.component.rememberSelectionBack
 import dev.kyralabs.pingogram.core.ui.component.screenContentWindowInsets
 import dev.kyralabs.pingogram.core.ui.component.sidesOnly
+import dev.kyralabs.pingogram.core.ui.component.topOnly
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -196,6 +203,10 @@ internal fun ChatListScreen(
         }
     }
     val folderSwitch = remember { FolderSwitch() }
+    // Stage 2.6 floating layer: the body (list scrolling full-height under
+    // the header) is recorded; header buttons sample it from the top-bar
+    // slot, a sibling outside the recording — as the floating bar does.
+    val screenBackdrop = rememberGlassBackdrop()
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
@@ -210,6 +221,7 @@ internal fun ChatListScreen(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             topBar = {
+              CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
                 // Stage 1.2: the pull shortcuts overlay the expanded header's
                 // subtitle row (same line, end-aligned) instead of stacking a
                 // separate row under it, so the pull stays short.
@@ -224,10 +236,12 @@ internal fun ChatListScreen(
                         )
                     }
                 }
+              }
             },
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = insets,
         ) { innerPadding ->
+          Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
             ChatListBody(
                 state,
                 onEvent,
@@ -240,6 +254,7 @@ internal fun ChatListScreen(
                 stories,
                 onEditFolder,
             )
+          }
         }
         SelectionToolbarHost(
             selection = selection,
@@ -310,7 +325,7 @@ private fun ChatListBody(
     val showsTabs = uiState.kind == ChatListKind.Chats && uiState.folderTabs.isNotEmpty()
     val tabsAtBottom = LocalChatSwipes.current.folderTabsAtBottom
     val folderBar = remember { FolderBarSpace() }
-    ContentSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { sheetPadding ->
+    ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
         // Stage 2.1: extra bottom room so the last rows rest clear of the
         // floating bar instead of under it (owner screenshot: row text
@@ -319,18 +334,20 @@ private fun ChatListBody(
         val listPadding =
             remember(sheetPadding, showsTabs, tabsAtBottom) {
                 (if (showsTabs) folderBar.padding(sheetPadding, tabsAtBottom) else sheetPadding)
-                    .plusBottom(0.dp) // stage2.2: insets already clear the bar
+                    // Stage 2.6: rows scroll under the floating header; at rest
+                    // the first row sits below it (header height in top padding).
+                    .plusTopOf(innerPadding)
+                    .plusBottom(0.dp)
             }
         Column(Modifier.fillMaxSize()) {
             // Takes no room while it shows nothing.
-            Box(Modifier.fillMaxWidth().padding(sheetPadding.sidesOnly()), Alignment.TopCenter) { header() }
+            Box(Modifier.fillMaxWidth().padding(sheetPadding.sidesOnly()).padding(top = innerPadding.calculateTopPadding()), Alignment.TopCenter) { header() }
             Box(Modifier.weight(1f)) {
-                // First, so it is measured before the lists, which read its height in the same pass; drawn above
-                // them, and reached first by screen readers.
-                if (showsTabs) {
-                    ChatsFolderBar(uiState.folderBar, onEvent, onEditFolder, folderBar, sheetPadding, tabsAtBottom)
-                }
-                Box(Modifier.fillMaxSize().folderSwipe(uiState, folderSwitch, neighbours, onEvent)) {
+                // Stage 2.6: the list is recorded; the folder bar floats over
+                // it as a sibling sampling that recording, so rows bend at
+                // its rim while scrolling (the floating bar's relationship).
+                val listBackdrop = rememberGlassBackdrop()
+                Box(Modifier.fillMaxSize().glassContentSource(listBackdrop).folderSwipe(uiState, folderSwitch, neighbours, onEvent)) {
                     folderLists.of(state.selectedFolderId)(
                         FolderListArgs(
                             state = state,
@@ -384,7 +401,7 @@ private fun BoxScope.ChatsFolderBar(
                     .padding(sheetPadding.sidesOnly())
                     .padding(bottom = sheetPadding.calculateBottomPadding())
             } else {
-                Modifier.padding(sheetPadding.sidesOnly())
+                Modifier.padding(sheetPadding.sidesOnly()).padding(sheetPadding.topOnly())
             }
         }
     FolderBar(state, onEvent, onEditFolder, space, barModifier, atBottom = atBottom)

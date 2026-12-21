@@ -264,6 +264,17 @@ fun rememberGlassBackdrop(): GlassBackdrop {
     return remember(layerBackdrop) { GlassBackdrop(layerBackdrop) }
 }
 
+/**
+ * Stage 2.6 floating layer: a screen records its scrolling content with
+ * [glassContentSource] and its controls sit in a sibling overlay sampling
+ * that recording via [LocalGlassBackdrop] — the floating bar's exact
+ * position relationship, repeated per screen. Aurora is painted into the
+ * recording so the sampled scene matches the visible one.
+ */
+@Composable
+fun Modifier.glassContentSource(backdrop: GlassBackdrop): Modifier =
+    glassAuroraBackground().glassBackdropSource(backdrop)
+
 /** Marks the app background as the backdrop source for glass buttons. */
 fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
     layerBackdrop(backdrop.layerBackdrop)

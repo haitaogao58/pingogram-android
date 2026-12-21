@@ -99,6 +99,11 @@ import dev.kyralabs.pingogram.feature.chat.ui.voice.RecordModeUiState
 import dev.kyralabs.pingogram.feature.chat.ui.voice.VoiceRecordingUiState
 import dev.kyralabs.pingogram.feature.chat.ui.voice.voiceEvents
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBackdropBox
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBarSlot
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationSheet
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationWallpaperLayer
@@ -314,12 +319,17 @@ private fun ChatScaffold(
     overlay: @Composable () -> Unit = {},
 ) {
     val selection = state.selection
+    // Stage 2.6 floating layer: messages recorded; top bar, composer and
+    // jump button sample them from their Scaffold slots (siblings outside
+    // the recording), so bubbles bend at the controls' rims.
+    val screenBackdrop = rememberGlassBackdrop()
     // Over a Telegram wallpaper (docs/DESIGN_SYSTEM.md §13.5) the wallpaper fills the window, blurred behind the top
     // bar, which takes the scheme of its brightness, and the sheet and the composer let it show through.
     ConversationBackdropBox(modifier) {
         Scaffold(
             modifier = Modifier.fillMaxSize(),
             topBar = {
+              CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
                 tracedDisposal("chat.topBars.dispose") {
                     ConversationBarSlot { barColor ->
                         Column {
@@ -350,17 +360,19 @@ private fun ChatScaffold(
                         }
                     }
                 }
+              }
             },
-            bottomBar = { tracedDisposal("chat.composer.dispose", bottomBar) },
+            bottomBar = { CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) { tracedDisposal("chat.composer.dispose", bottomBar) } },
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the
             // content keeps the color it had on that container. Over a wallpaper, the sheet and its surround are clear.
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             snackbarHost = { SnackbarHost(snackbarHostState) },
-            floatingActionButton = jumpButton,
+            floatingActionButton = { CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) { jumpButton() } },
             // Centred on the conversation's pane, "@" stacked above (docs/DESIGN_SYSTEM.md §13.5 "Jump buttons").
             floatingActionButtonPosition = FabPosition.Center,
         ) { innerPadding ->
+          Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
             // The messages' sheet on the conversation's wallpaper, which shows blurred around it over a Telegram one.
             ConversationSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { padding ->
                 Column(Modifier.fillMaxSize()) {
@@ -371,6 +383,7 @@ private fun ChatScaffold(
                     }
                 }
             }
+          }
         }
     }
 }

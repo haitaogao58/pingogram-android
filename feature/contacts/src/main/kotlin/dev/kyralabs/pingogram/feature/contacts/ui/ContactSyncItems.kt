@@ -164,7 +164,7 @@ internal fun ContactSyncCard(
             }
             GlassButton(
                 onClick = onPrimary,
-                tint = GlassCanonical.primaryTint(MaterialTheme.colorScheme),
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), // stage2.6: not solid blue
                 contentColor = MaterialTheme.colorScheme.onPrimary,
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
             ) {

@@ -63,6 +63,14 @@ import androidx.compose.ui.unit.takeOrElse
 import dev.kyralabs.pingogram.core.navigation.ContactsRoute
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.component.plusTop
+import dev.kyralabs.pingogram.core.ui.component.plusTopOf
+import dev.kyralabs.pingogram.core.ui.component.topOnly
+import dev.kyralabs.pingogram.core.ui.component.withTop
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.EmptyState
 import dev.kyralabs.pingogram.core.ui.component.LocalRecentCallsLauncher
@@ -134,6 +142,8 @@ internal fun ContactsScreen(
         }
     val searchFocus = callbacks.searchFocus
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    // Stage 2.6 floating layer: body recorded, header/action group sample it.
+    val screenBackdrop = rememberGlassBackdrop()
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
@@ -141,15 +151,19 @@ internal fun ContactsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            ContactsTopBar(state.content, scrollBehavior, searchFocus, onOpenMyQrCode, onScanQrCode) {
-                onEvent(ContactsEvent.Invite)
+            CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+                ContactsTopBar(state.content, scrollBehavior, searchFocus, onOpenMyQrCode, onScanQrCode) {
+                    onEvent(ContactsEvent.Invite)
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = screenContentWindowInsets(),
     ) { innerPadding ->
-        ContentSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
-            ContactsBody(state, syncControls, callbacks, listState, contentPadding)
+        Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+            ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
+                ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding))
+            }
         }
     }
     state.deleteDialog?.let { dialog ->
@@ -264,21 +278,27 @@ private fun ContactsBody(
         }
 
         is ContactsContent.Contacts, is ContactsContent.Results -> {
-            Column(Modifier.fillMaxSize()) {
+            // Stage 2.6: search floats over the list (sibling sampling its
+            // recording); the list's top padding leaves it room at rest.
+            Box(Modifier.fillMaxSize()) {
+                val listBackdrop = rememberGlassBackdrop()
+                Box(Modifier.fillMaxSize().glassContentSource(listBackdrop)) {
+                    ContactsList(state, syncControls, callbacks, listState, contentPadding)
+                }
+                CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
                 ContactsSearchField(
                     query = state.query,
                     onQueryChange = { onEvent(ContactsEvent.QueryChanged(it)) },
                     modifier =
                         Modifier
-                            .align(Alignment.CenterHorizontally)
+                            .align(Alignment.TopCenter)
                             .padding(contentPadding.sidesOnly())
+                            .padding(contentPadding.topOnly())
                             .padding(top = MaterialTheme.spacing.small)
                             .padding(horizontal = windowMargin())
                             .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
                             .focusRequester(callbacks.searchFocus),
                 )
-                Box(Modifier.weight(1f)) {
-                    ContactsList(state, syncControls, callbacks, listState, contentPadding)
                 }
             }
         }
@@ -312,7 +332,7 @@ private fun ContactsList(
     // instead of under it (owner screenshot: rows under the bar, rainbow
     // refraction stripe across them).
     val listPadding =
-        remember(contentPadding, inset) { contentPadding.withTop(0.dp).plusSides(inset).plusBottom(44.dp) } // stage2.2: clear add-contact only
+        remember(contentPadding, inset) { contentPadding.plusTop(64.dp).plusSides(inset).plusBottom(44.dp) } // stage2.6: room for floating search
     val showsIndex = content is ContactsContent.Contacts && content.showsIndex
     // The rows end before the index, so their trailing icons and buttons never sit under its letters.
     val indexWidth = LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp }

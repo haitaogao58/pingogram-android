@@ -35,6 +35,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Dp
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
+import dev.kyralabs.pingogram.core.ui.component.plusTopOf
+import dev.kyralabs.pingogram.core.ui.component.withTop
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import androidx.compose.runtime.CompositionLocalProvider
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -64,6 +70,7 @@ internal fun NewChatScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val screenBackdrop = rememberGlassBackdrop()
     Scaffold(
         modifier =
             modifier.containerTransform(
@@ -77,10 +84,13 @@ internal fun NewChatScreen(
         // keeps the color it had on that container.
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
-        topBar = { NewChatTopBar(onBack) },
+        topBar = { CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) { NewChatTopBar(onBack) } },
     ) { innerPadding ->
-        ContentSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
-            NewChatList(state, onEvent, Modifier.fillMaxSize(), contentPadding)
+        // Stage 2.6: list recorded full-height under the floating top bar.
+        Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+            ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
+                NewChatList(state, onEvent, Modifier.fillMaxSize(), contentPadding.plusTopOf(innerPadding))
+            }
         }
     }
 }
@@ -93,8 +103,7 @@ private fun NewChatTopBar(onBack: () -> Unit) {
         modifier =
             Modifier.chatsGlass(
                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
-                tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                refractionScale = 0.7f,
+                tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.35f),
             ),
         title = {
             Text(
@@ -199,15 +208,10 @@ private fun NewChatActionRow(
     val colors = ListItemDefaults.colors()
     ListItem(
         onClick = onClick,
-        // Liquid glass (stage 2): each action is a glass card, its symbol in a glass circle.
+        // Stage 2.6: flat action row; its symbol keeps a small glass circle.
         modifier =
             modifier
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-                .chatsGlass(
-                    shape = RoundedCornerShape(24.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
-                    refractionScale = 0.55f,
-                ),
+                .padding(horizontal = 8.dp, vertical = 2.dp),
         leadingContent = {
             Box(
                 modifier =

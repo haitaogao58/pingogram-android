@@ -74,7 +74,7 @@ internal fun settingsPageColor(): Color =
     if (isAmoledBlack()) {
         MaterialTheme.colorScheme.surface
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.32f)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.52f)
     }
 
 /**

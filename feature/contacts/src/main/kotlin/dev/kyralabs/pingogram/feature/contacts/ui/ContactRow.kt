@@ -86,22 +86,8 @@ internal fun ContactRow(
             modifier =
                 Modifier
                     .padding(insets)
-                    // Stage 1.2 (owner direction): every contact row is a liquid-glass
-                    // card refracting what scrolls behind it. Gentler refraction than
-                    // buttons (many rows on screen); the outline edge and tint keep
-                    // the card readable on the flat sheet.
-                    .clip(RoundedCornerShape(20.dp))
-                    .liquidGlass(
-                        shape = RoundedCornerShape(20.dp),
-                        // Stage 2: canonical preset, as the floating bar;
-                        // the selected tint while its menu is open.
-                        tint =
-                            if (menuOpen) {
-                                GlassCanonical.selectedTint(MaterialTheme.colorScheme)
-                            } else {
-                                GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
-                            },
-                    )
+                    // Stage 2.6: rows are content, not floating glass — flat
+                    // over the sheet; glass lives on the floating controls.
                     .rowSemantics(item, resources, onEdit, onDelete),
             onLongClick = { menuOpen = true },
             onLongClickLabel = stringResource(R.string.contacts_row_menu),
@@ -238,8 +224,8 @@ internal fun listItemColors(selected: Boolean): ListItemColors {
         return colors.copy(containerColor = colors.containerColor.copy(alpha = 0f), contentColor = colors.contentColor)
     }
     return colors.copy(
-        // Transparent: the row's liquid-glass card is the container (stage 1.2).
-        containerColor = colors.selectedContainerColor.copy(alpha = 0f),
+        // Stage 2.6: flat selected wash; the row is content.
+        containerColor = colors.selectedContainerColor.copy(alpha = 0.55f),
         contentColor = colors.selectedContentColor,
         leadingContentColor = colors.selectedLeadingContentColor,
         trailingContentColor = colors.selectedTrailingContentColor,

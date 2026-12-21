@@ -78,15 +78,10 @@ internal fun SearchChatRow(
     val description = chatDescription(item, title, subtitle)
     ListItem(
         onClick = onClick,
-        // Liquid glass (stage 2): each row is a glass card (the New chat contacts, plain lists).
+        // Stage 2.6: rows are content — flat; glass is on floating controls.
         modifier =
             modifier
-                .padding(horizontal = 8.dp, vertical = 2.dp)
-                .chatsGlass(
-                    shape = RoundedCornerShape(24.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
-                    refractionScale = 0.55f,
-                ).semantics { contentDescription = description },
+                .padding(horizontal = 8.dp, vertical = 2.dp).semantics { contentDescription = description },
         leadingContent = { ChatAvatar(item, title, containerColor) },
         trailingContent = chatTrailing(title, onRemove),
         supportingContent = subtitle?.let { text -> { ChatSubtitle(text) } },
@@ -117,21 +112,16 @@ internal fun SearchChatSegment(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes,
-        // Liquid glass (stage 2): each result row is a glass card in its segmented shape.
+        // Stage 2.6: flat segmented row (content, not floating glass).
         modifier =
-            modifier
-                .chatsGlass(
-                    shape = shapes.shape,
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
-                    refractionScale = 0.55f,
-                ).semantics { contentDescription = description },
+            modifier.semantics { contentDescription = description },
         leadingContent = { ChatAvatar(item, title, colors.containerColor) },
         trailingContent = onOpenApp?.let { open -> { OpenAppButton(title, open) } } ?: chatTrailing(title, onRemove),
         supportingContent = subtitle?.let { text -> { ChatSubtitle(text) } },
         // Material tops the avatar and the end in rows past a height meant for three lines; a chat's row has two at
         // most, however large the font, so they stay centred as at 100%.
         verticalAlignment = Alignment.CenterVertically,
-        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.segmentedColors(),
         content = { ChatTitle(title, item.isSecret, item.badge, item.isMuted, isUnread = false) },
     )
 }
@@ -223,12 +213,7 @@ internal fun SearchMessageRow(
         onClick = onClick,
         shapes = shapes,
         modifier =
-            modifier
-                .chatsGlass(
-                    shape = shapes.shape,
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.28f),
-                    refractionScale = 0.55f,
-                ).semantics {
+            modifier.semantics {
                     val message =
                         sender?.let { resources.getString(R.string.chat_list_a11y_sender_text, it, text) } ?: text
                     contentDescription = spokenList(resources, listOf(chatTitle, message, item.date))
@@ -246,7 +231,7 @@ internal fun SearchMessageRow(
         },
         supportingContent = { MessagePreview(preview) },
         trailingContent = trailingContent,
-        colors = ListItemDefaults.segmentedColors(containerColor = Color.Transparent),
+        colors = ListItemDefaults.segmentedColors(),
         content = {
             TitleWithDate(item.date) {
                 ChatTitle(chatTitle, isSecret = false, badge = item.badge, isMuted = false, isUnread = false)
