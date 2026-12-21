@@ -25,9 +25,7 @@ data class PingogramVersion(
         val ABI_INDEX: Map<String?, Int> =
             mapOf(
                 null to 0,
-                "armeabi-v7a" to 1,
                 "arm64-v8a" to 2,
-                "x86_64" to 3,
             )
 
         private val SEMVER = Regex("""(\d+)\.(\d+)\.(\d+)(-[0-9A-Za-z.-]+)?""")

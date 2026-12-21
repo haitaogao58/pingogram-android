@@ -31,7 +31,7 @@ env:
   # The patches of tools/ntgcalls/ as one name, bumped whenever they change. Keep in sync with
   # gradle/libs.versions.toml → ntgcalls ("<commit>-<patches>").
   NTGCALLS_PATCHES: "pingogram2"
-  ABIS: "arm64-v8a armeabi-v7a x86_64"
+  ABIS: "arm64-v8a"
 
 jobs:
   build:

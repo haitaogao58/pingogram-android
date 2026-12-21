@@ -58,7 +58,7 @@ jobs:
             > secrets.properties
 
       - name: Assemble debug APK
-        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :app:assembleFossDebug -PciArm64Only=true --stacktrace --no-daemon
+        run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :app:assembleFossDebug --stacktrace --no-daemon
 
       - name: Save the Gradle dependencies
         if: success() && github.ref == 'refs/heads/main' && steps.gradle-deps.outputs.cache-hit != 'true'

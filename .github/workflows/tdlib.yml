@@ -25,7 +25,7 @@ env:
   # TDLib 1.8.70. Keep in sync with gradle/libs.versions.toml → tdlib.
   TDLIB_COMMIT: "23383aef218a3123f02b744bfa91bde21056a814"
   ANDROID_API: "26"
-  ABIS: "arm64-v8a armeabi-v7a x86_64"
+  ABIS: "arm64-v8a"
   # NDK r28+ aligns 64-bit .so files to 16 KB pages (required on Android 15+); 32-bit ABIs keep
   # 4 KB pages, the only page size their devices use.
   ANDROID_NDK_VERSION: "28.1.13356709"

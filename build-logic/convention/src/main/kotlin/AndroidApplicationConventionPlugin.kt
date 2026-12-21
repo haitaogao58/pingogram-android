@@ -43,27 +43,19 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 // (docs/RELEASE.md). The ABIs are the ones TDLib is built for. AGP cannot build an app
                 // bundle while ABI splits are on (https://issuetracker.google.com/402800800), so a build
                 // that packages a bundle makes no split APKs; release.yml runs the two separately.
-                // Stage 3.1: CI passes -PciArm64Only=true to build only the arm64-v8a APK
-                // (no universal/other-ABI packages), saving CI time and artifact size.
-                val ciArm64Only = providers.gradleProperty("ciArm64Only").orNull == "true"
+                // Stage 3.1: arm64-v8a only. Other ABIs' native libraries were removed from the
+                // vendored TDLib/NTgCalls AARs; no universal or other-ABI APKs are built.
                 splits.abi {
                     isEnable = !requestsBundle()
                     reset()
-                    if (ciArm64Only) {
-                        include("arm64-v8a")
-                    } else {
-                        include(
-                            *PingogramVersion.ABI_INDEX.keys
-                                .filterNotNull()
-                                .toTypedArray(),
-                        )
-                    }
-                    isUniversalApk = !ciArm64Only
+                    include("arm64-v8a")
+                    isUniversalApk = false
                 }
                 // Some AndroidX libraries (androidx.graphics:graphics-path) also ship native code for ABIs
                 // TDLib is not built for. Packaging it would let such devices install the app and crash
                 // when TDLib loads, instead of refusing the install.
                 packaging.jniLibs.excludes += UNSUPPORTED_ABIS.map { "lib/$it/**" }
+                defaultConfig.ndk.abiFilters += "arm64-v8a"
                 // Fonts stay uncompressed, so the platform maps the variable Google Sans Flex file (4 MB) from the
                 // APK when the first text draws, instead of inflating all of it into memory (docs/PERFORMANCE.md
                 // §8). The APKs grow by what compression saved, about 1.7 MB.
@@ -189,7 +181,7 @@ private const val UNSIGNED_RELEASE_PROPERTY = "pingogram.unsignedRelease"
 private val DEBUG_ONLY_METADATA = listOf("/META-INF/*.version", "/DebugProbesKt.bin", "/kotlin/**.kotlin_builtins")
 
 /** ABIs that dependencies may ship native code for, but TDLib (and so the app) does not support. */
-private val UNSUPPORTED_ABIS = listOf("x86", "riscv64")
+private val UNSUPPORTED_ABIS = listOf("armeabi-v7a", "x86", "x86_64", "riscv64")
 
 /** Whether the requested tasks build an app bundle (`bundleFossRelease`, `:app:bundle`, …). */
 private fun Project.requestsBundle(): Boolean =
