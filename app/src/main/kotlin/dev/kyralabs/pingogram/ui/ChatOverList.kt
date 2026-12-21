@@ -70,7 +70,7 @@ internal class ChatOverList(
     fun open(chatId: Long) {
         // Stage 3.6: expand out of the tapped row's avatar, captured now
         // while only the list's avatar exists; Back folds back into it.
-        panes.originRect = AvatarOrigins.origin(chatId)
+        panes.setOrigin(AvatarOrigins.origin(chatId))
         saved.value = chatId
         shownChatId = chatId
         val spec = if (listWaits) springs.value.instant else springs.value.enter
@@ -127,7 +127,7 @@ internal class ChatOverList(
 
     /** The window lost its second pane: chat [chatId], which the detail pane showed, covers the list at once. */
     fun takeOver(chatId: Long) {
-        panes.originRect = null
+        panes.setOrigin(null)
         saved.value = chatId
         shownChatId = chatId
         scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(springs.value.instant) }
@@ -191,7 +191,7 @@ internal fun rememberChatOverList(
             ChatOverList.Springs(
                 enter = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearEnter,
                 exit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearExit,
-                gestureExit = motionScheme.slowEffectsSpec(),
+                gestureExit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearExit,
                 instant = snap(),
             )
         }
@@ -222,16 +222,28 @@ internal fun ChatOverListLayout(
 ) {
     // Read here, not in the layout around, so closing composes only this.
     val open = overList.chatId != null
-    HideNavigationBar(hidden = open)
+    // Stage 3.7: the bottom bar returns only once the cover has folded
+    // back into the avatar; popping it in at Back's first frame read as
+    // the whole screen flashing back with no return animation.
+    HideNavigationBar(hidden = open || overList.panes.coverShown)
     PredictiveBackHandler(enabled = open) { events ->
         var gesture = false
+        var button = false
         try {
             events.collect { event ->
-                if (!gesture) overList.startBack()
-                gesture = true
-                overList.panes.seekBack(event.progress)
+                // A button Back arrives as one event at full progress;
+                // seeking the clip to it folded the cover instantly and
+                // the exit animation then replayed from full — a flash.
+                // Only a real gesture (progress seen growing) seeks.
+                if (!gesture && event.progress >= 0.99f) {
+                    button = true
+                } else {
+                    if (!gesture) overList.startBack()
+                    gesture = true
+                    overList.panes.seekBack(event.progress)
+                }
             }
-            overList.close(gesture)
+            overList.close(gesture && !button)
         } catch (cancelled: CancellationException) {
             // This coroutine can no longer animate: the way back runs in the overlay's scope.
             overList.cancelBack()

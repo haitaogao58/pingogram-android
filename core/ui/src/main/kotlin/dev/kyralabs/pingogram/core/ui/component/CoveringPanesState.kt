@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.graphics.shapes.rectangle
 import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 
 /**
@@ -33,6 +34,26 @@ class CoveringPanesState(
      * keeps the centre band. Read in the draw phase.
      */
     var originRect by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
+
+    /**
+     * Stage 3.7: morph from the tapped avatar's actual polygon (circle,
+     * cookie/petal, clover, rounded square) to the full-screen rectangle,
+     * built once when the origin is captured, not per frame.
+     */
+    var originMorph by mutableStateOf<androidx.graphics.shapes.Morph?>(null)
+        private set
+
+    fun setOrigin(origin: dev.kyralabs.pingogram.core.ui.transition.AvatarOrigin?) {
+        originRect = origin?.rect
+        originMorph = origin?.let {
+            androidx.graphics.shapes.Morph(
+                it.polygon,
+                androidx.graphics.shapes.RoundedPolygon.rectangle(
+                    width = 1f, height = 1f, centerX = 0.5f, centerY = 0.5f,
+                ),
+            )
+        }
+    }
 
     /** The cover's own window offset, so [originRect] can be made local. */
     internal var coverOffset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
@@ -87,7 +108,7 @@ class CoveringPanesState(
         private set
 
     /** Whether the cover is composed: wanted, on its way out, or gone and waiting for its teardown. */
-    internal val coverShown: Boolean by derivedStateOf { isCovering || progress.value > 0f || teardownPending }
+    val coverShown: Boolean by derivedStateOf { isCovering || progress.value > 0f || teardownPending }
 
     /**
      * The cover has gone from the screen and waits for its teardown: still composed, but neither laid out nor started.
@@ -131,6 +152,11 @@ class CoveringPanesState(
         leavesByGesture = backProgress != null
         releasedAt = backProgress ?: 0f
         backProgress = null
+        // Stage 3.7 (返回闪退): a committed back gesture had seeked the
+        // clip to 1-releasedAt, but progress still sat at 1; animating
+        // from there jumped the cover back to full screen for a frame
+        // before shrinking — the flash. Start from where the finger left it.
+        if (leavesByGesture) progress.snapTo((1f - releasedAt).coerceIn(0f, 1f))
         progress.animateTo(0f, spec)
         leavesByGesture = false
     }

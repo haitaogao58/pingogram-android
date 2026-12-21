@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.toPath
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -195,7 +196,7 @@ private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
             }
             if (p < 1f) {
                 clip = true
-                shape = OriginExpandShape(p, origin.translate(-state.coverOffset))
+                shape = OriginExpandShape(p, origin.translate(-state.coverOffset), state.originMorph)
             }
         } else if (back != null || state.leavesByGesture) {
             val scale = predictiveBackScale(back ?: state.releasedAt)
@@ -253,7 +254,9 @@ private class CenterBandShape(private val progress: Float) : Shape {
 private class OriginExpandShape(
     private val progress: Float,
     private val origin: androidx.compose.ui.geometry.Rect,
+    private val morph: androidx.graphics.shapes.Morph?,
 ) : Shape {
+    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
     override fun createOutline(
         size: androidx.compose.ui.geometry.Size,
         layoutDirection: LayoutDirection,
@@ -264,10 +267,32 @@ private class OriginExpandShape(
         val top = origin.top * (1f - p)
         val right = origin.right + (size.width - origin.right) * p
         val bottom = origin.bottom + (size.height - origin.bottom) * p
-        val radius = (origin.width / 2f) * (1f - p)
-        return Outline.Rounded(
-            RoundRect(left, top, right, bottom, CornerRadius(radius.coerceAtLeast(0f))),
+        if (morph == null) {
+            val radius = (origin.width / 2f) * (1f - p)
+            return Outline.Rounded(
+                RoundRect(left, top, right, bottom, CornerRadius(radius.coerceAtLeast(0f))),
+            )
+        }
+        // Stage 3.7 (和头像一样的形状扩散): the clip is the avatar's own
+        // polygon morphing to a rectangle while its bounds grow linearly
+        // from the avatar rect to the window. At p=0 it is exactly the
+        // avatar's silhouette (circle / cookie petal / clover / rounded
+        // square, placed as Material's toShape places it: scaled, centred);
+        // Back runs the same morph in reverse into the avatar.
+        val path = morph.toPath(p, androidx.compose.ui.graphics.Path())
+        path.transform(
+            androidx.compose.ui.graphics.Matrix().apply {
+                scale(x = right - left, y = bottom - top)
+            },
         )
+        val bounds = path.getBounds()
+        path.translate(
+            androidx.compose.ui.geometry.Offset(
+                (left + right) / 2f - bounds.center.x,
+                (top + bottom) / 2f - bounds.center.y,
+            ),
+        )
+        return Outline.Generic(path)
     }
 }
 

@@ -138,7 +138,17 @@ internal fun PingogramNavHost(
         popExitTransition = { popExit(motionScheme) },
         predictivePopEnterTransition = { predictiveBackPopEnter() },
         // Full-screen pages too (the QR code scanner, New story's picking): the gesture shrinks them as it does others.
-        predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
+        // Stage 3.7: a predictive back from an avatar-opened page seeks
+        // the same origin fold-back as the button, following the finger
+        // into the avatar; other pages keep the scale-and-fade.
+        predictivePopExitTransition = {
+            if (isPop()) {
+                initialState.originFraction()?.let { (x, y) -> originExpandExit(x, y) }
+                    ?: predictiveBackPopExit(motionScheme)
+            } else {
+                predictiveBackPopExit(motionScheme)
+            }
+        },
     ) {
         // MainActivityUiState turns SignedIn on the same step, and the effect below leaves the flow then.
         // Navigating here as well could act on a login that a logout has already replaced.
@@ -164,7 +174,12 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
         // expands out of that avatar; the rest unfold from the centre.
         isPush() -> targetState.originFraction()?.let { (x, y) -> originExpandEnter(x, y) }
             ?: centerExpandEnter(motionScheme)
-        else -> fadeThroughEnter(motionScheme)
+        // Stage 3.7 (owner recording, 代理↔设置): fade-through faded the
+        // incoming tab in translucent over the outgoing one — content
+        // first, its sheet/background solidifying after, both pages
+        // ghosting. Tabs switch opaque in one frame, background and
+        // content together; the bottom-bar indicator carries the motion.
+        else -> EnterTransition.None
     }
 
 /**
@@ -180,8 +195,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(
         // until covered (stage 3.3: fading it under a translucent entering
         // screen ghosted both and dipped to blank aurora mid-transition).
         isPush() -> ExitTransition.KeepUntilTransitionsFinished
-        // Tabs: the outgoing tab likewise stays until the incoming fade-through lands.
-        else -> ExitTransition.KeepUntilTransitionsFinished
+        // Tabs switch in one opaque frame (above): nothing to keep.
+        else -> ExitTransition.None
     }
 
 /**
@@ -196,7 +211,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
         // Back: the screen below is simply there, opaque, under the folding
         // band — no fade-in blank/ghost interval (stage 3.3).
         isPop() -> EnterTransition.None
-        else -> fadeThroughEnter(motionScheme)
+        else -> EnterTransition.None
     }
 
 /** A destination is popped: a full-screen one fades out over the screen below, a pushed one slides back. */
@@ -208,7 +223,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
         // Back: folds back into the avatar it expanded from, else centre.
         isPop() -> initialState.originFraction()?.let { (x, y) -> originExpandExit(x, y) }
             ?: centerExpandExit(motionScheme)
-        else -> fadeThroughExit(motionScheme)
+        else -> ExitTransition.None
     }
 
 /** A screen is pushed above another of the signed-in app. */
@@ -321,7 +336,7 @@ private fun NavBackStackEntry.originFraction(): Pair<Float, Float>? {
     val id = listOf("chatId", "userId", "id").firstNotNullOfOrNull { key ->
         if (args.containsKey(key)) args.getLong(key).takeIf { it != 0L } else null
     } ?: return null
-    val rect = AvatarOrigins.origin(id) ?: return null
+    val rect = AvatarOrigins.origin(id)?.rect ?: return null
     val w = AvatarOrigins.windowWidthPx
     val h = AvatarOrigins.windowHeightPx
     if (w <= 0 || h <= 0) return null

@@ -138,18 +138,19 @@ fun Avatar(
     if (selected) everSelected.value = true
     val check = if (everSelected.value) painterResource(R.drawable.ic_check) else null
     val clipShape = shape.toShape()
+    val polygon = shape.rememberPolygon(size)
     Box(
         modifier
             // Stage 3.6: publish the avatar's window bounds so the page it
             // opens can expand out of it (AvatarOrigins). Row/card sizes
             // only; a call screen's huge avatar is not an entry point.
-            .then(if (size <= 72.dp) Modifier.recordAvatarOrigin(id) else Modifier)
+            .then(if (size <= 72.dp) Modifier.recordAvatarOrigin(id, polygon) else Modifier)
             .size(size)
             .avatarSemantics(contentDescription)
             // Outside the online dot, which fades out with the avatar.
             .avatarSelection(
                 selected = selected,
-                avatarShape = shape.rememberPolygon(size),
+                avatarShape = polygon,
                 mark = SelectedMark(check, colors.primary, colors.onPrimary),
                 animationSpec = snapWhenReducedMotion(MaterialTheme.motionScheme.defaultSpatialSpec()),
                 fadeSpec = snapWhenReducedMotion(MaterialTheme.motionScheme.defaultEffectsSpec()),
