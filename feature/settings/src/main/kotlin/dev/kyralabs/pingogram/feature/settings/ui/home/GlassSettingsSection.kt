@@ -135,6 +135,14 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
+                label = "背景强度",
+                value = params.backgroundStrength,
+                range = 0f..1.5f,
+                format = { "%.0f%%".format(Locale.US, it * 100f) },
+                onChange = { update(params.copy(backgroundStrength = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
                 label = "Q弹强度",
                 value = params.bounce,
                 range = 0f..1f,

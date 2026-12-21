@@ -69,7 +69,13 @@ import dev.kyralabs.pingogram.feature.settings.R
 @Composable
 @ReadOnlyComposable
 internal fun settingsPageColor(): Color =
-    if (isAmoledBlack()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh
+    // Stage 2.3: translucent so the aurora wallpaper shows through
+    // Settings/Appearance too (AMOLED black stays opaque by choice).
+    if (isAmoledBlack()) {
+        MaterialTheme.colorScheme.surface
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.32f)
+    }
 
 /**
  * A settings page pushed above the Settings tab, or shown beside Settings home on expanded windows: a medium flexible

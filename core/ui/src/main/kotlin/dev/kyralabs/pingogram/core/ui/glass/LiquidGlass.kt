@@ -157,6 +157,10 @@ data class GlassParams(
     // "Q弹强度" 0..1 (stage 2): drives every GlassSprings damping ratio;
     // the default is the natural档 (see GlassSprings.NATURAL_BOUNCE).
     val bounce: Float = GlassSprings.NATURAL_BOUNCE,
+    // "背景强度" 0..1.5 (stage 2.3): strength of the visible aurora
+    // wallpaper layer in-page glass refracts (GlassBackdropBackground).
+    // Default is clearly visible; 0 turns it back to a plain surface.
+    val backgroundStrength: Float = 0.85f,
 )
 
 object GlassSettings {
@@ -180,6 +184,7 @@ object GlassSettings {
             blur = prefs.getFloat("gp_blur", d.blur),
             saturation = prefs.getFloat("gp_saturation", d.saturation),
             bounce = prefs.getFloat("gp_bounce", d.bounce),
+            backgroundStrength = prefs.getFloat("gp_background_strength", d.backgroundStrength),
         )
     }
 
@@ -196,6 +201,7 @@ object GlassSettings {
             .putFloat("gp_blur", gp.blur)
             .putFloat("gp_saturation", gp.saturation)
             .putFloat("gp_bounce", gp.bounce)
+            .putFloat("gp_background_strength", gp.backgroundStrength)
             .apply()
     }
 
@@ -248,51 +254,54 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
     layerBackdrop(backdrop.layerBackdrop)
 
 /**
- * The background layer in-page glass refracts (stage 2.1 dual backdrop,
- * stage 2.2 colour fix; owner screenshots stage2 = grey plastic,
- * stage2.1 = blue plastic, "这也能叫删了，这也能叫改了？").
+ * The background layer in-page glass refracts — and, since stage 2.3, the
+ * app's visible liquid-glass wallpaper.
  *
- * Why stage 2.1 read as solid blue capsules: this layer painted a
- * surfaceContainer gradient plus a saturated `primary` glow centred
- * top-right (alpha 0.12) and a `secondary` glow bottom-left, while the
- * content sheet over it stayed opaque near-white. In-page glass samples
- * THIS layer and draws it over the sheet, so every button showed the
- * hidden glow at full strength — amplified by vibrancy saturation 1.5 —
- * a flat blue/lavender fill with nothing to refract, unrelated to what
- * was visibly behind it. The bar looks right because it refracts the
- * real content visibly behind it; refraction needs real structure
- * behind the glass (miuix/Kyant0 backdrop docs: sampler and sampled
- * layer are siblings, and the effect reads only over content).
+ * Owner screenshots stage2/2.1/2.2: grey plastic, blue plastic, then
+ * "还是没有变动跟之前差不多" — pale lavender flat capsules. The bar
+ * refracts strongly in the same screenshots (list text bends at its
+ * rim), so the pipeline was never the problem: in-page pieces sat over
+ * a near-white flat sheet, and refracting a flat colour is invisible.
+ * AiYuPlayer solved this in v1.3.1 with a background that itself has
+ * visible saturated structure — mint/violet/coral/blue glows plus
+ * hard-edged spots, rings and a diagonal band, because the lens needs
+ * sharp colour boundaries to bend.
  *
- * Stage 2.2 makes the sampled layer the visible scene, AiYuPlayer
- * style: this layer paints a pastel aurora from the theme's container
- * colours (never saturated primary/secondary, so vibrancy has no blue
- * to amplify), and ContentSheet is translucent (surface at 0.80,
- * surround at 0.60), so the aurora genuinely shows through the sheet
- * faintly and in-page glass refracts it at full strength — sampled
- * layer and visible background are the same thing, as with the bar.
- * Glow falloff keeps a firmer shoulder (alpha holds to 65% radius)
- * so the lens has an edge to bend; a smooth gradient refracts
- * invisibly. Hues are balanced across corners (tertiary / primary /
- * secondary containers) so no corner washes blue.
+ * Stage 2.3 copies that structure here (same hues as the player) at
+ * clearly visible strength, and ContentSheet drops to mostly
+ * transparent, so the aurora is the real visible background of every
+ * page and in-page glass refracts the same scene the eye sees — the
+ * bar's position relationship, finally with something to refract.
+ * Strength is the owner's "背景强度" slider
+ * ([GlassParams.backgroundStrength], default 0.85, 0 = plain surface).
  */
 @Composable
 fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
+    val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
     Box(
         modifier
             .glassBackdropSource(backdrop)
             .drawBehind {
-                drawRect(colors.surface)
                 val w = size.width
                 val h = size.height
-                // Pastel aurora glows, balanced hues, firmer shoulder.
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(colors.surface, colors.surfaceContainer),
+                    )
+                )
+                if (strength <= 0.01f) return@drawBehind
+                // AiYuPlayer's hues: Mint / Violet / Coral / sky blue.
+                val mint = Color(0xFF5EEAD4)
+                val violet = Color(0xFFA78BFA)
+                val coral = Color(0xFFFB7185)
+                val blue = Color(0xFF38BDF8)
                 fun glow(color: Color, center: Offset, radius: Float, alpha: Float) {
                     drawCircle(
                         brush = Brush.radialGradient(
                             colorStops = arrayOf(
-                                0f to color.copy(alpha = alpha),
-                                0.65f to color.copy(alpha = alpha * 0.55f),
+                                0f to color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
+                                0.65f to color.copy(alpha = (alpha * 0.55f * strength).coerceIn(0f, 1f)),
                                 1f to Color.Transparent,
                             ),
                             center = center,
@@ -302,11 +311,50 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
                         center = center,
                     )
                 }
-                glow(colors.tertiaryContainer, Offset(w * 0.02f, h * 0.04f), w * 0.85f, 0.55f)
-                glow(colors.primaryContainer, Offset(w * 1.02f, h * 0.10f), w * 0.80f, 0.45f)
-                glow(colors.secondaryContainer, Offset(w * 0.0f, h * 0.62f), w * 0.90f, 0.50f)
-                glow(colors.primaryContainer, Offset(w * 1.05f, h * 0.98f), w * 0.85f, 0.40f)
-                glow(colors.tertiaryContainer, Offset(w * 0.15f, h * 1.05f), w * 0.80f, 0.45f)
+                // Saturated glows in every region a glass piece can sit:
+                // header/folder bar (top), action rows (upper third),
+                // search and list rows (middle), bottom bar zone.
+                glow(mint, Offset(w * 0.02f, h * 0.02f), w * 0.95f, 0.52f)
+                glow(violet, Offset(w * 1.02f, h * 0.08f), w * 0.90f, 0.50f)
+                glow(coral, Offset(w * 0.0f, h * 0.42f), w * 0.95f, 0.42f)
+                glow(blue, Offset(w * 1.05f, h * 0.58f), w * 0.90f, 0.44f)
+                glow(violet, Offset(w * 0.10f, h * 0.88f), w * 0.95f, 0.46f)
+                glow(mint, Offset(w * 0.95f, h * 1.02f), w * 0.90f, 0.44f)
+                // Hard-edged shapes: sharp boundaries for the lens to bend
+                // (player v1.3.1). A smooth gradient refracts invisibly.
+                fun spot(color: Color, center: Offset, radius: Float, alpha: Float) {
+                    drawCircle(
+                        color = color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
+                        radius = radius,
+                        center = center,
+                    )
+                }
+                spot(mint, Offset(w * 0.80f, h * 0.17f), w * 0.17f, 0.34f)
+                spot(violet, Offset(w * 0.14f, h * 0.30f), w * 0.11f, 0.38f)
+                spot(blue, Offset(w * 0.90f, h * 0.70f), w * 0.13f, 0.36f)
+                spot(coral, Offset(w * 0.08f, h * 0.76f), w * 0.14f, 0.32f)
+                // Ring, upper-left of centre.
+                drawCircle(
+                    color = violet.copy(alpha = (0.50f * strength).coerceIn(0f, 1f)),
+                    radius = w * 0.30f,
+                    center = Offset(w * 0.06f, h * 0.52f),
+                    style = Stroke(width = 3.dp.toPx()),
+                )
+                // Diagonal coral band across the lower middle.
+                withTransform({
+                    rotate(degrees = -16f, pivot = Offset(w * 0.5f, h * 0.66f))
+                }) {
+                    drawRect(
+                        brush = Brush.horizontalGradient(
+                            listOf(
+                                coral.copy(alpha = (0.40f * strength).coerceIn(0f, 1f)),
+                                Color.Transparent,
+                            )
+                        ),
+                        topLeft = Offset(-w * 0.2f, h * 0.62f),
+                        size = androidx.compose.ui.geometry.Size(w * 1.1f, h * 0.075f),
+                    )
+                }
             }
     )
 }
