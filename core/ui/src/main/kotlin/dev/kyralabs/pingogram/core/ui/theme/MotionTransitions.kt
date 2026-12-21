@@ -15,6 +15,7 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.material3.MotionScheme
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import androidx.compose.ui.Alignment
 
 // The transitions of content that comes, goes or swaps in place (docs/DESIGN_SYSTEM.md §5 and §5.1,
@@ -73,14 +74,14 @@ fun popIn(
     motionScheme: MotionScheme,
     initialScale: Float = 0f,
 ): EnterTransition =
-    scaleIn(motionScheme.fastSpatialSpec(), initialScale = initialScale) + fadeIn(motionScheme.fastEffectsSpec())
+    scaleIn(GlassSprings.popupEnter, initialScale = initialScale.coerceAtLeast(0.8f)) + fadeIn(motionScheme.fastEffectsSpec())
 
 /** [popIn]'s way out: it scales down to [targetScale] on the fast spatial spring while it fades out. */
 fun popOut(
     motionScheme: MotionScheme,
     targetScale: Float = 0f,
 ): ExitTransition =
-    scaleOut(motionScheme.fastSpatialSpec(), targetScale = targetScale) + fadeOut(motionScheme.fastEffectsSpec())
+    scaleOut(GlassSprings.popupExit, targetScale = targetScale.coerceAtLeast(0.85f)) + fadeOut(motionScheme.fastEffectsSpec())
 
 /** Content that only fades: in on the [motionScheme]'s default effects spring. */
 fun effectsEnter(motionScheme: MotionScheme): EnterTransition = fadeIn(motionScheme.defaultEffectsSpec())

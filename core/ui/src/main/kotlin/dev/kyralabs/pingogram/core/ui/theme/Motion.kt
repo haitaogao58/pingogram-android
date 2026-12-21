@@ -78,20 +78,27 @@ fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
     // band over a fading screen below double-exposes both (the ghosting the
     // owner recorded returning from search, stage 3.3). The band is opaque;
     // the screen below stays opaque under it until it is covered.
+    // Stage 3.4: KSU Manager pager spring (stiffness 322.2, damping 0.9)
+    // via GlassSprings.navEnter, plus a slight opaque scale so the page
+    // settles into place instead of only clipping open. No fade (above).
     expandVertically(
-        animationSpec = motionScheme.defaultSpatialSpec(),
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.9f, stiffness = 322.2f,
+        ),
         expandFrom = Alignment.CenterVertically,
         clip = true,
-    )
+    ) + scaleIn(GlassSprings.navEnter, initialScale = 0.96f)
 
 /** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades, on the fast
  * spatial spring so its touchable band shrinks away promptly and the screen below is usable at once (stage 3.3). */
 fun centerExpandExit(motionScheme: MotionScheme): ExitTransition =
     shrinkVertically(
-        animationSpec = motionScheme.fastSpatialSpec(),
+        animationSpec = androidx.compose.animation.core.spring(
+            dampingRatio = 0.92f, stiffness = 400f,
+        ),
         shrinkTowards = Alignment.CenterVertically,
         clip = true,
-    )
+    ) + scaleOut(GlassSprings.navExit, targetScale = 0.97f)
 
 /**
  * Material's fade-through (§5), between content of the same level (tabs, folders): the incoming content fades in on

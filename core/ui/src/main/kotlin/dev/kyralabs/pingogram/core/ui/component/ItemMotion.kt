@@ -39,7 +39,7 @@ class ItemMotion internal constructor(
 ) {
     internal constructor(motionScheme: MotionScheme) : this(
         fadeIn = motionScheme.defaultEffectsSpec(),
-        placement = motionScheme.defaultSpatialSpec(),
+        placement = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.itemPlacement,
         fadeOut = motionScheme.fastEffectsSpec(),
     )
 }

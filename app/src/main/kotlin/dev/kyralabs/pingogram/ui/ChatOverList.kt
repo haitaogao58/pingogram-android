@@ -170,8 +170,8 @@ internal fun rememberChatOverList(
     val specs =
         remember(motionScheme) {
             ChatOverList.Springs(
-                enter = motionScheme.defaultSpatialSpec(),
-                exit = motionScheme.fastSpatialSpec(),
+                enter = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navEnter,
+                exit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navExit,
                 gestureExit = motionScheme.slowEffectsSpec(),
                 instant = snap(),
             )

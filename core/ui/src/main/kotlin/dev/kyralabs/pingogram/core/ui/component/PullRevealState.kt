@@ -96,7 +96,7 @@ class PullRevealState(
                     initialValue = revealPx,
                     targetValue = target,
                     // Stage 2: Q弹强度 slider drives this settle spring too.
-                    animationSpec = GlassSprings.pop,
+                    animationSpec = if (target > 0f) GlassSprings.pop else androidx.compose.animation.core.spring(dampingRatio = 1f, stiffness = 246.74f),
                 ) { value, _ ->
                     revealPx = value.coerceIn(0f, maxPx)
                     onFraction(fraction)

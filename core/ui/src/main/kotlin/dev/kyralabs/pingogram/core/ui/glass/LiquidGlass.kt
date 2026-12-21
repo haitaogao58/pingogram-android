@@ -150,6 +150,35 @@ object GlassSprings {
     val pop get() = spring<Float>(dampingRatio = popDamping, stiffness = 320f)
     val slide get() = spring<Float>(dampingRatio = slideDamping, stiffness = 340f)
 
+    // Stage 3.4 motion, modelled on KernelSU Manager (tiann/KernelSU
+    // manager Compose UI) as the owner directed. KSU's pager navigation
+    // spring (PR #3492, MainPagerState.springAnimateToPage) is
+    // stiffness 322.2 / dampingRatio 0.9; its liquid bottom bar
+    // (ui/component/miuix/animation/DampedDragAnimation.kt +
+    // InteractiveHighlight.kt, adapted from Kyant0/AndroidLiquidGlass)
+    // runs value spring(1f, 1000f), velocity spring(0.5f, 300f),
+    // pressProgress spring(1f, 1000f), scaleX spring(0.6f, 250f),
+    // scaleY spring(0.7f, 250f). The Q弹 slider still scales damping
+    // around these naturals; navigation damping is floored so a page
+    // never bounces past its rest position (miuix-nav clampOvershoot).
+    /** Page enter (centre expand / cover): KSU pager spring. */
+    val navEnter get() = spring<Float>(dampingRatio = damping(0.9f).coerceAtLeast(0.82f), stiffness = 322.2f)
+    /** Page exit / pop: same family, a touch faster so touch frees at once. */
+    val navExit get() = spring<Float>(dampingRatio = damping(0.92f).coerceAtLeast(0.85f), stiffness = 400f)
+    /** Press in: KSU/Kyant pressProgress, critically damped and fast. */
+    val pressIn get() = spring<Float>(dampingRatio = damping(0.9f), stiffness = 1000f)
+    /** Press release: KSU/Kyant InteractiveHighlight spring(0.5f, 300f). */
+    val pressOut get() = spring<Float>(dampingRatio = damping(0.55f), stiffness = 300f)
+    /** Bottom-bar indicator leading edge (miuix GlassMotion lead). */
+    val indicatorLead get() = spring<Float>(dampingRatio = damping(0.7f), stiffness = 250f)
+    /** Bottom-bar indicator trailing edge: slower, stretches the capsule. */
+    val indicatorTrail get() = spring<Float>(dampingRatio = damping(0.75f), stiffness = 160f)
+    /** Menu/sheet/dialog pop-in. */
+    val popupEnter get() = spring<Float>(dampingRatio = damping(0.82f), stiffness = 380f)
+    val popupExit get() = spring<Float>(dampingRatio = damping(0.9f), stiffness = 500f)
+    /** List item placement (KSU pager/tab spring family). */
+    val itemPlacement get() = spring<androidx.compose.ui.unit.IntOffset>(dampingRatio = damping(0.9f), stiffness = 322.2f)
+
     /** Maps the 0..1 bounce slider onto a damping ratio around [natural]. */
     private fun damping(natural: Float): Float {
         val bounce = GlassSettings.params.bounce.coerceIn(0f, 1f)
@@ -788,7 +817,7 @@ fun GlassButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val pressAnim = remember { Animatable(0f) }
     LaunchedEffect(pressed) {
-        pressAnim.animateTo(if (pressed) 1f else 0f, GlassSprings.press)
+        pressAnim.animateTo(if (pressed) 1f else 0f, if (pressed) GlassSprings.pressIn else GlassSprings.pressOut)
     }
     val press: () -> Float = { pressAnim.value }
     val resolvedContentColor =
@@ -852,7 +881,7 @@ fun GlassIconButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val pressAnim = remember { Animatable(0f) }
     LaunchedEffect(pressed) {
-        pressAnim.animateTo(if (pressed) 1f else 0f, GlassSprings.press)
+        pressAnim.animateTo(if (pressed) 1f else 0f, if (pressed) GlassSprings.pressIn else GlassSprings.pressOut)
     }
     val press: () -> Float = { pressAnim.value }
     val resolvedContentColor =
@@ -971,26 +1000,32 @@ fun GlassBottomBar(
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
-        // Spec read without observation: bounce slider must not recompose
-        // the bar (stage 3.2); it applies on next composition of the bar.
-        val indicatorSpec = remember {
-            Snapshot.withoutReadObservation {
-                spring<androidx.compose.ui.unit.Dp>(
-                    dampingRatio = GlassSprings.slideDamping, stiffness = 380f,
-                )
+        // Stage 3.4, KSU BottomBarMiuix / DampedDragAnimation model: the
+        // indicator is one Animatable driven by the lead spring; its
+        // velocity stretches the capsule (trailing-edge lag) and squashes
+        // it vertically, read in the layer phase so travel never
+        // recomposes the bar. Spec read without observation (stage 3.2).
+        val indicator = remember { Animatable(selectedIndex.toFloat()) }
+        LaunchedEffect(selectedIndex) {
+            val spec = androidx.compose.runtime.snapshots.Snapshot.withoutReadObservation {
+                GlassSprings.indicatorLead
             }
+            indicator.animateTo(selectedIndex.toFloat(), spec)
         }
-        val indicatorOffset by animateDpAsState(
-            targetValue = itemWidth * selectedIndex.coerceIn(0, items.lastIndex),
-            animationSpec = indicatorSpec,
-            label = "glassBottomBarIndicator",
-        )
-        // Sliding selected indicator (mint glass pill).
         Box(
             modifier = Modifier
-                .offset(x = indicatorOffset)
+                .offset {
+                    androidx.compose.ui.unit.IntOffset(
+                        x = (itemWidth * indicator.value).roundToPx(), y = 0,
+                    )
+                }
                 .width(itemWidth)
                 .fillMaxHeight()
+                .graphicsLayer {
+                    val stretch = (kotlin.math.abs(indicator.velocity) * 0.10f).coerceAtMost(0.22f)
+                    scaleX = 1f + stretch
+                    scaleY = 1f - stretch * 0.35f
+                }
                 .clip(shape)
                 .liquidGlass(
                     shape = shape,
@@ -1016,7 +1051,17 @@ fun GlassBottomBar(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center,
                 ) {
-                    Icon(icon, contentDescription = label, tint = contentColor, modifier = Modifier.size(19.dp))
+                    val iconScale by animateFloatAsState(
+                        targetValue = if (selected) 1.12f else 1f,
+                        animationSpec = GlassSprings.pop,
+                        label = "glassBottomBarIcon",
+                    )
+                    Icon(
+                        icon, contentDescription = label, tint = contentColor,
+                        modifier = Modifier.size(19.dp).graphicsLayer {
+                            scaleX = iconScale; scaleY = iconScale
+                        },
+                    )
                     Text(
                         label,
                         color = contentColor,
