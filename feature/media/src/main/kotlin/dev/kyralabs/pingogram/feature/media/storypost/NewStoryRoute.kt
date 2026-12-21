@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.media.storypost
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import android.content.ActivityNotFoundException
@@ -70,9 +72,9 @@ internal fun NewStoryRoute(
         transitionSpec = {
             val forward = targetState == NewStoryStep.Compose
             (if (forward) {
-                centerExpandEnter(motionScheme) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                centerExpandEnter(motionScheme) togetherWith ExitTransition.KeepUntilTransitionsFinished
             } else {
-                fadeIn(motionScheme.defaultEffectsSpec()) togetherWith centerExpandExit(motionScheme)
+                EnterTransition.None togetherWith centerExpandExit(motionScheme)
             }) using
                 SizeTransform(clip = false) { _, _ -> motionScheme.defaultSpatialSpec() }
         },

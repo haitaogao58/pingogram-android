@@ -327,15 +327,17 @@ fun Modifier.containerTransform(
     enabled: Boolean = true,
     fixedLayout: Boolean = false,
 ): Modifier =
-    containerTransformOf(
-        key,
-        shape,
-        remember(counterpartShape) { { counterpartShape } },
-        enabled,
-        fixedLayout,
-        screenGrowth = true,
-        isScreen = fixedLayout,
-    )
+    // Stage 3.3 (owner direction + recorded bug): full-screen container
+    // transforms are off. Every caller is a whole screen growing out of a
+    // button/avatar (search, New chat, the header pages, profile/info):
+    // the shared-bounds morph on the slow spring, crossfading two
+    // translucent screens in the overlay, produced blank frames (only the
+    // shell bar and the floating button icon), ghost double-exposure, and
+    // keyboard-inset misalignment inside the scaled screen, repeatably on
+    // search in/out. Those screens now use the one centre-expand
+    // transition like every pushed page. Media bounds (sharedMediaBounds)
+    // do not come through here and keep their transform.
+    this
 
 /**
  * [containerTransform] with the other side's corners read while the bounds move, in the draw phase ([counterpart]).

@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.AnimatedContent
@@ -155,9 +157,9 @@ fun ChatPane(
             transitionSpec = {
                 val forward = targetState.size >= initialState.size
                 if (forward) {
-                    centerExpandEnter(motionScheme) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                    centerExpandEnter(motionScheme) togetherWith ExitTransition.KeepUntilTransitionsFinished
                 } else {
-                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith centerExpandExit(motionScheme)
+                    EnterTransition.None togetherWith centerExpandExit(motionScheme)
                 }
             },
             contentKey = { it.lastOrNull() },

@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.ui
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.material3.MaterialTheme
@@ -98,8 +100,8 @@ private fun ExtraPaneNavHost(
         navController = navController,
         startDestination = start,
         enterTransition = { centerExpandEnter(motionScheme) },
-        exitTransition = { fadeOut(motionScheme.fastEffectsSpec()) },
-        popEnterTransition = { fadeIn(motionScheme.defaultEffectsSpec()) },
+        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+        popEnterTransition = { EnterTransition.None },
         popExitTransition = { centerExpandExit(motionScheme) },
         predictivePopEnterTransition = { predictiveBackPopEnter() },
         predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },

@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -446,7 +447,7 @@ private fun SearchOrList(
         )
     steps.transition.AnimatedContent(
         transitionSpec = {
-            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
         },
     ) { docked ->
         if (docked) {

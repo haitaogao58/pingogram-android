@@ -74,11 +74,15 @@ fun AnimatedContentTransitionScope<*>.sharedAxisXExit(
  * backdrop recording.
  */
 fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
+    // No fade: the screens are translucent over the shell aurora, so a fading
+    // band over a fading screen below double-exposes both (the ghosting the
+    // owner recorded returning from search, stage 3.3). The band is opaque;
+    // the screen below stays opaque under it until it is covered.
     expandVertically(
         animationSpec = motionScheme.defaultSpatialSpec(),
         expandFrom = Alignment.CenterVertically,
         clip = true,
-    ) + fadeIn(motionScheme.defaultEffectsSpec())
+    )
 
 /** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades, on the fast
  * spatial spring so its touchable band shrinks away promptly and the screen below is usable at once (stage 3.3). */
@@ -87,7 +91,7 @@ fun centerExpandExit(motionScheme: MotionScheme): ExitTransition =
         animationSpec = motionScheme.fastSpatialSpec(),
         shrinkTowards = Alignment.CenterVertically,
         clip = true,
-    ) + fadeOut(motionScheme.fastEffectsSpec())
+    )
 
 /**
  * Material's fade-through (§5), between content of the same level (tabs, folders): the incoming content fades in on

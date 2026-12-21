@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui.saved
 
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -78,7 +79,7 @@ internal fun SavedMessagesConversation(
         )
     steps.transition.AnimatedContent(
         transitionSpec = {
-            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
         },
     ) { hasTag ->
         val tag = steps.stepOf(hasTag, shown).tag
@@ -89,7 +90,7 @@ internal fun SavedMessagesConversation(
                 AnimatedContent(
                     targetState = state.selectedTopicId,
                     transitionSpec = {
-                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                        fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
                     },
                     label = "savedTabs",
                 ) { selected ->

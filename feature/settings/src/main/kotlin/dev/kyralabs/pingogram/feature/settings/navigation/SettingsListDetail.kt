@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.settings.navigation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -280,8 +282,8 @@ private fun SettingsPagePane(
             navController = navController,
             startDestination = page.route,
             enterTransition = { centerExpandEnter(motionScheme) },
-            exitTransition = { fadeOut(motionScheme.fastEffectsSpec()) },
-            popEnterTransition = { fadeIn(motionScheme.defaultEffectsSpec()) },
+            exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+            popEnterTransition = { EnterTransition.None },
             popExitTransition = { centerExpandExit(motionScheme) },
             predictivePopEnterTransition = { predictiveBackPopEnter() },
             predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },

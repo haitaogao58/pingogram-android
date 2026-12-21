@@ -171,10 +171,12 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(
 ): ExitTransition =
     when {
         targetState.destination.isFullScreen() -> ExitTransition.KeepUntilTransitionsFinished
-        // Below a pushed screen unfolding over it: stays put and fades, so
-        // only one screen moves and neither relayouts.
-        isPush() -> fadeOut(motionScheme.fastEffectsSpec())
-        else -> fadeThroughExit(motionScheme)
+        // Below a pushed screen unfolding over it: stays opaque and put
+        // until covered (stage 3.3: fading it under a translucent entering
+        // screen ghosted both and dipped to blank aurora mid-transition).
+        isPush() -> ExitTransition.KeepUntilTransitionsFinished
+        // Tabs: the outgoing tab likewise stays until the incoming fade-through lands.
+        else -> ExitTransition.KeepUntilTransitionsFinished
     }
 
 /**
@@ -186,7 +188,9 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(
 ): EnterTransition =
     when {
         initialState.destination.isFullScreen() -> EnterTransition.None
-        isPop() -> fadeIn(motionScheme.defaultEffectsSpec())
+        // Back: the screen below is simply there, opaque, under the folding
+        // band — no fade-in blank/ghost interval (stage 3.3).
+        isPop() -> EnterTransition.None
         else -> fadeThroughEnter(motionScheme)
     }
 

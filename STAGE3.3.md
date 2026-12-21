@@ -54,3 +54,32 @@
    列表即刻可滑。NavHost pushed 页同理靠 shrink 中心带缩小可触摸区。
 3. 退出弹簧尾巴长：返回改 fastSpatialSpec（CoveringPanes 与 centerExpandExit），
    进场保持 defaultSpatial。转场可打断：Animatable/NavHost 本就可逆，返回优先。
+
+## 转场空白/鬼影/键盘错位根治 + 全量审计（念海致命 bug 录屏）
+抽帧事实（stage3.2 录屏 13.7s）：搜索返回时整屏空白只剩底栏+悬浮搜索图标约 1.5s、
+对话/搜索半透明重叠鬼影、键盘与页面错位，反复进出必现。
+根因：①全屏 container transform（搜索按钮↔搜索页共享 bounds，slowSpatial 慢弹簧+
+overlay 双屏 crossfade，屏幕被缩放而键盘 inset 不缩放→错位；返回时共享元素先走、
+目标页未画→空白）；②所有屏幕对 shell aurora 半透明，enter fadeIn+exit fadeOut
+双淡出双淡入→鬼影+中途双 alpha<1 露 aurora=空白感。
+统一收口：
+- containerTransform 全屏版停用（搜索/新建/头部页 Catch-up·Mentions·Drafts·Downloads/
+  头像→资料/群组信息），全部只走中心展开；媒体 sharedMediaBounds 不受影响。
+- centerExpandEnter/Exit 去 fade（不透明中心带）；push 时下层 KeepUntilTransitionsFinished
+  不透明保留到被盖住；pop 时下层 EnterTransition.None 立即不透明在带下；
+  tab/停靠搜索/收藏标签 crossfade 的 exit 改 KeepUntil，不再双淡。
+审计表（入口→转场→空白/鬼影/键盘/触摸）：
+| 入口 | 转场 | 处理 |
+|---|---|---|
+| 对话列表→聊天(单窗格) | CoveringPanes 中心带 clip | 不透明带+下层淡出微缩，退出第一帧触摸穿透 |
+| 聊天→资料/群组信息 | NavHost 中心展开 | 头像 container transform 停用 |
+| 搜索(全屏/停靠) | 中心展开/keep-exit crossfade | container transform 停用，键盘 inset 不再被缩放 |
+| 新建对话 | 中心展开 | container transform 停用 |
+| 头部页(归档等) | 中心展开 | container transform 停用 |
+| 通讯录→聊天/编辑联系人 | NavHost 中心展开 | 同上不透明带 |
+| 设置各子页/外观 | NavHost+详情窗格中心展开 | exit keep/popEnter none |
+| 代理 tab | tab fade-through | exit keep，无双淡空白 |
+| 话题/线程、新故事步骤 | AnimatedContent 中心展开 | exit keep/back enter none |
+| 对话框/sheet | 独立窗口玻璃 sampleBackdrop=false | 无双屏绘制，不动 |
+| 媒体查看器 overlay | sharedMediaBounds+GoingOut | 已有退出触摸穿透，不动 |
+| 全屏(扫码/故事) | fadeIn+keep | 本就 keep，不动 |
