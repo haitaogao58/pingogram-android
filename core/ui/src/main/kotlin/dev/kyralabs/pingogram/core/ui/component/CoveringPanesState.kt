@@ -10,6 +10,8 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import dev.kyralabs.pingogram.core.ui.theme.PageTransitionSession
+import dev.kyralabs.pingogram.core.ui.theme.scaledToDistance
 import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 
 /**
@@ -20,7 +22,34 @@ import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 @Stable
 class CoveringPanesState(
     covering: Boolean = false,
+    drivesBar: Boolean = false,
 ) {
+    /**
+     * This cover's move as the shared [PageTransitionSession]: its progress is
+     * [shownProgress] itself, so the band's clip, the predictive scale and the
+     * floating bar's slide are lerps of literally one value, seeked by the back
+     * gesture and continued from the release point. [CoveringPanes] registers it
+     * while composed; it only drives the bar while the cover is on screen or moving.
+     */
+    val session =
+        PageTransitionSession(
+            drivesBar = drivesBar,
+            initialProgress = if (covering) 1f else 0f,
+            externalProgress = { shownProgress },
+            externalMoving = { sessionMoving },
+            externalCountsForBar = { isCovering || progress.value > 0f || backProgress != null },
+        )
+
+    /**
+     * How far in the cover shows right now: the unfold/fold [progress], or under a back
+     * gesture the band the finger has folded it to. The one p every part of the move reads.
+     */
+    val shownProgress: Float get() = backProgress?.let { 1f - it } ?: progress.value
+
+    /** A move is running: unfolding (first-frame gate included), folding, or seeked by a gesture. */
+    private val sessionMoving: Boolean
+        get() = backProgress != null || (isCovering && !coversFully) || (!isCovering && progress.value > 0f)
+
     /**
      * How far in the cover is: 0 out, 1 in; read in the draw phase. It never goes below 0: the cover is gone once its
      * alpha (this) reaches 0, so the way out ends there, where an underdamped spring would overshoot and run on.
@@ -31,17 +60,30 @@ class CoveringPanesState(
     var isCovering by mutableStateOf(covering)
         private set
 
-    /** A back gesture's progress while one seeks the way out (0 to 1), null otherwise; read in the draw phase. */
+    /** How far out a back gesture has folded the cover's band (0 to 1), null otherwise; read in the draw phase. */
     internal var backProgress by mutableStateOf<Float?>(null)
         private set
 
-    /** Whether the cover leaves after a back gesture, so it keeps the gesture's scale and the layer below stays put. */
+    /** Whether the cover leaves after a back gesture, folding from where the finger released it. */
     internal var leavesByGesture by mutableStateOf(false)
         private set
 
     /** Where the back gesture was released, which the cover leaves from without a jump. */
     internal var releasedAt by mutableFloatStateOf(0f)
         private set
+
+    /**
+     * How far out the cover already was when the back gesture began (it can begin mid-unfold, or
+     * mid-return from a cancelled gesture): the gesture's own progress maps onto what is left, so
+     * the band never jumps back to full height to start folding.
+     */
+    private var backStart = 0f
+
+    /**
+     * Changes whenever a new back/cover/uncover takes over, so a cancelled animation's cleanup
+     * never resets state its successor already owns.
+     */
+    private var backToken = 0
 
     /** The cover is in and settled and no Back has started: the layer below is not drawn, started or animated. */
     val coversFully: Boolean by derivedStateOf {
@@ -94,6 +136,7 @@ class CoveringPanesState(
         if (hasLeft) generation++
         teardownPending = false
         isCovering = true
+        backToken++
         backProgress = null
         leavesByGesture = false
     }
@@ -104,11 +147,14 @@ class CoveringPanesState(
         if (hasLeft) generation++
         teardownPending = false
         isCovering = true
+        backToken++
         backProgress = null
         leavesByGesture = false
         OpenChatTrace.beginStep(OpenChatTrace.ENTER)
         try {
-            progress.animateTo(1f, spec)
+            // From wherever an interrupted fold left it, at the same uniform speed: the
+            // duration scales to the distance left, never the full clock for a short tail.
+            progress.animateTo(1f, spec.scaledToDistance(1f - progress.value))
         } finally {
             OpenChatTrace.endStep(OpenChatTrace.ENTER)
         }
@@ -121,13 +167,19 @@ class CoveringPanesState(
         leavesByGesture = backProgress != null
         releasedAt = backProgress ?: 0f
         backProgress = null
-        // Stage 3.7 (返回闪退): a committed back gesture had seeked the
-        // clip to 1-releasedAt, but progress still sat at 1; animating
-        // from there jumped the cover back to full screen for a frame
-        // before shrinking — the flash. Start from where the finger left it.
+        val token = ++backToken
+        // The gesture seeked the same centre band the button folds (one transform,原路):
+        // progress still sat at 1 while the band showed 1-releasedAt, so start the fold
+        // from where the finger left it — no jump, and no second scale transform to drop.
         if (leavesByGesture) progress.snapTo((1f - releasedAt).coerceIn(0f, 1f))
-        progress.animateTo(0f, spec)
-        leavesByGesture = false
+        try {
+            // Same uniform speed over whatever distance is left, however early Back came.
+            progress.animateTo(0f, spec.scaledToDistance(progress.value))
+        } finally {
+            // Also when a new cover interrupted the fold: never leave the gesture flag
+            // set for the next cover, unless a successor already owns the state.
+            if (backToken == token) leavesByGesture = false
+        }
     }
 
     /**
@@ -142,12 +194,18 @@ class CoveringPanesState(
 
     /** A back gesture began: from this frame the layer below is placed and started again, under the cover. */
     fun startBack() {
-        backProgress = 0f
+        backToken++
+        // From where the cover stands: mid-return from a cancelled gesture it keeps that
+        // progress, mid-unfold it is already part-way out; only a settled cover starts at 0.
+        backStart = backProgress ?: (1f - progress.value).coerceIn(0f, 1f)
+        backProgress = backStart
     }
 
-    /** The back gesture is at [progress] (0 to 1); the cover follows it. */
+    /** The back gesture is at [progress] (0 to 1); the cover's band folds with it, over what was left. */
     fun seekBack(progress: Float) {
-        if (backProgress != null) backProgress = progress.coerceIn(0f, 1f)
+        if (backProgress != null) {
+            backProgress = backStart + (1f - backStart) * progress.coerceIn(0f, 1f)
+        }
     }
 
     /**
@@ -157,7 +215,21 @@ class CoveringPanesState(
      */
     suspend fun cancelBack(spec: AnimationSpec<Float>) {
         val from = backProgress ?: return
-        animate(from, 0f, animationSpec = spec) { value, _ -> seekBack(value) }
-        backProgress = null
+        val token = backToken
+        try {
+            // The band re-expands at the unfold's uniform speed over the distance the
+            // gesture had folded it. It writes backProgress directly: seekBack would map
+            // the value through backStart a second time.
+            animate(from, 0f, animationSpec = spec.scaledToDistance(from)) { value, _ ->
+                if (backToken == token) backProgress = value
+            }
+            // The band is full again; let progress catch up invisibly before the gesture
+            // state clears, in case the gesture interrupted the unfold itself.
+            if (backToken == token) progress.snapTo(1f)
+        } finally {
+            // Cancelled by a new gesture or Back, the successor owns backProgress; only
+            // a return that still owns it clears it, so the cover never sticks folded.
+            if (backToken == token) backProgress = null
+        }
     }
 }

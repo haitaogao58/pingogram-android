@@ -1,9 +1,8 @@
 package dev.kyralabs.pingogram.ui
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -61,6 +60,8 @@ import dev.kyralabs.pingogram.core.ui.component.rememberExtraPaneWidth
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
+import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
 import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 import dev.kyralabs.pingogram.core.ui.transition.FullBleedShape
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
@@ -447,7 +448,14 @@ private fun SearchOrList(
         )
     steps.transition.AnimatedContent(
         transitionSpec = {
-            fadeIn(motionScheme.defaultEffectsSpec()) togetherWith ExitTransition.KeepUntilTransitionsFinished
+            // The same centre band as every pushed page,原路 in both directions: search
+            // unfolds over the list, and folds back into the centre on Back (seeked by
+            // the predictive gesture). A fade double-exposed the translucent sheets.
+            if (targetState) {
+                centerExpandEnter(motionScheme) togetherWith ExitTransition.KeepUntilTransitionsFinished
+            } else {
+                EnterTransition.None togetherWith centerExpandExit(motionScheme)
+            }
         },
     ) { docked ->
         if (docked) {

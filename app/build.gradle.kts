@@ -30,8 +30,8 @@ android {
     }
 
     lint {
-        // Stage 3.2: the daily debug build is non-debuggable, which made
-        // assemble run lintVital (release lint, minutes per CI build).
+        // The non-debuggable `daily` build below would make assemble run
+        // lintVital (release lint, minutes per CI build).
         checkReleaseBuilds = false
     }
 
@@ -46,16 +46,22 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            // Stage 3.2 perf (owner: 120 Hz stutter everywhere): the owner
-            // daily-drives this build, and a debuggable, unminified Compose
-            // app cannot hold 120 Hz — ART runs it largely interpreted/JIT
-            // with debug checks. Same package/signature (overlay install
-            // keeps working), release optimisation: R8 + resource shrink
-            // with the release keep rules, not debuggable.
+            // A real debuggable build again (G6): attach a debugger, `run-as`,
+            // and ErrorText shows TDLib's own error codes. The owner's daily
+            // driver is `daily` below, not this.
+            isDebuggable = true
+        }
+        // The owner's daily driver (stage 3.2 perf, 120 Hz): same package
+        // (".debug") and signature as debug, so overlay installs keep working
+        // and data survives switching between the two, but non-debuggable so
+        // ART AOT + the baseline profile hold the frame rate. CI ships this.
+        // R8 minify tried in stage 3.2: CI timed out at 45 min on this
+        // codebase, so minification stays release-only.
+        create("daily") {
+            initWith(getByName("debug"))
             isDebuggable = false
-            // R8 minify tried in stage 3.2: CI timed out at 45 min on this
-            // codebase, so minification stays release-only; the frame-rate
-            // win is the non-debuggable ART AOT + baseline profile.
+            signingConfig = signingConfigs.getByName("debug")
+            matchingFallbacks += listOf("debug")
         }
         release {
             // R8 runs in full mode by default.

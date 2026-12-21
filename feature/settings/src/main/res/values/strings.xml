@@ -2054,4 +2054,20 @@
     <string name="backup_restored_other_account">Restored. Another account\'s data stays in the backup.</string>
     <string name="backup_restore_newer">This backup is from a newer Pingogram. Update the app to restore it.</string>
     <string name="backup_restore_not_backup">This file isn\'t a Pingogram backup, or it\'s damaged.</string>
+    <!-- Liquid-glass parameters (Appearance) -->
+    <string name="glass_settings_title">Liquid Glass</string>
+    <string name="glass_settings_reset">Reset defaults</string>
+    <string name="glass_refraction_height">Refraction height</string>
+    <string name="glass_refraction_amount">Refraction amount</string>
+    <string name="glass_chromatic_aberration">Chromatic aberration</string>
+    <string name="glass_highlight">Highlight</string>
+    <string name="glass_tint_scale">Surface tint</string>
+    <string name="glass_sheen">Top sheen</string>
+    <string name="glass_background_blur">Background blur</string>
+    <string name="glass_saturation">Saturation</string>
+    <string name="glass_background_strength">Background strength</string>
+    <string name="glass_custom_background">Custom background</string>
+    <string name="glass_custom_background_pick">Pick image</string>
+    <string name="glass_custom_background_blur">Background image blur</string>
+    <string name="glass_bounce">Bounce</string>
 </resources>

@@ -27,6 +27,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -62,6 +63,7 @@ fun DeleteChatDialog(
                 tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                 contentColor = MaterialTheme.colorScheme.error,
                 sampleBackdrop = false,
+                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(
                     text =
@@ -79,7 +81,7 @@ fun DeleteChatDialog(
             }
         },
         dismissButton = {
-            GlassButton(onClick = onDismiss, sampleBackdrop = false) {
+            GlassButton(onClick = onDismiss, sampleBackdrop = false, edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA) {
                 Text(
                     text = stringResource(R.string.delete_chat_cancel),
                     style = MaterialTheme.typography.labelLarge,

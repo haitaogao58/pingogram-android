@@ -122,6 +122,10 @@ internal fun PullRevealRow(
                 disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = downloadsLabel },
+                // Pull-reveal shortcut floating over the list: real
+                // refraction at compact sampling.
+                sampleBackdrop = true,
+                compactSample = true,
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_download),
@@ -139,6 +143,8 @@ internal fun PullRevealRow(
                 disabledAlpha = 1f,
                 size = 40.dp,
                 modifier = Modifier.semantics { contentDescription = bookmarksLabel },
+                sampleBackdrop = true,
+                compactSample = true,
             ) {
                 Icon(
                     painter = painterResource(UiR.drawable.ic_bookmark_filled),

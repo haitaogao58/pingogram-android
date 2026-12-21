@@ -39,12 +39,20 @@ internal fun Modifier.chatGlass(
     tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     sampleBackdrop: Boolean = true,
     refractionScale: Float = 1f,
+    // Small floating pills/circles pass true for half-resolution
+    // sampling; the composer and other large capsules keep canonical.
+    compactSample: Boolean = false,
 ): Modifier =
     clip(shape).liquidGlass(
         shape = shape,
         tint = tint,
         sampleBackdrop = sampleBackdrop,
         refractionScale = refractionScale,
+        // Independent-window surfaces (sheets/menus, sampleBackdrop =
+        // false) get the in-page edge so the silhouette reads over the
+        // scrim; refracting floaters keep the canonical white rim only.
+        edgeAlpha = if (sampleBackdrop) 0f else GlassCanonical.IN_PAGE_EDGE_ALPHA,
+        compactSample = compactSample,
     )
 
 /**
@@ -71,6 +79,8 @@ internal fun ChatGlassIconButton(
             contentColor = contentColor,
             shape = CircleShape,
             sampleBackdrop = sampleBackdrop,
+            edgeAlpha = if (sampleBackdrop) 0f else GlassCanonical.IN_PAGE_EDGE_ALPHA,
+            compactSample = true,
             content = content,
         )
     }

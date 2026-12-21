@@ -5,6 +5,8 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
@@ -14,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.FloatingWindow
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination
 import androidx.navigation.NavGraphBuilder
@@ -31,16 +34,18 @@ import dev.kyralabs.pingogram.core.navigation.ChatRoute
 import dev.kyralabs.pingogram.core.navigation.ChatsRoute
 import dev.kyralabs.pingogram.core.navigation.MainGraph
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
+import dev.kyralabs.pingogram.core.navigation.ProxiesRoute
 import dev.kyralabs.pingogram.core.navigation.ProxyRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetChatPickerRoute
 import dev.kyralabs.pingogram.core.navigation.WidgetReplyRoute
-import dev.kyralabs.pingogram.core.ui.theme.effectsExit
-import dev.kyralabs.pingogram.core.ui.theme.fadeThroughEnter
-import dev.kyralabs.pingogram.core.ui.theme.fadeThroughExit
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
+import dev.kyralabs.pingogram.core.ui.theme.PageMotion
+import dev.kyralabs.pingogram.core.ui.theme.PageTransitionBarrier
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
+import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
+import dev.kyralabs.pingogram.core.ui.theme.predictiveCenterFoldExit
+import dev.kyralabs.pingogram.core.ui.theme.predictiveFullScreenExit
+import dev.kyralabs.pingogram.core.ui.theme.rememberPageTransitioning
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.ProvideSharedTransitionScope
 import dev.kyralabs.pingogram.feature.auth.navigation.authScreen
@@ -72,15 +77,19 @@ import dev.kyralabs.pingogram.widget.widgetReply
  * - **Pushed screens** ([isPushed]: the conversation, the archive, search, settings pages) unfold from the centre
  *   of the window up and down until they fill it ([centerExpandEnter], stage 3.3 owner direction) and fold back
  *   into the centre on Back ([centerExpandExit]); the screen below stays put and only fades.
- * - **Tabs** switch with Material's fade-through, and so do the two graphs.
+ * - **Tabs** switch in one opaque frame; the floating bar's indicator carries the motion.
  * - **Full-screen destinations** ([isFullScreen]: the stories viewer, the QR code scanner) fade in and out on the
- *   default effects spring over the screen below, which stays as it is meanwhile.
+ *   page clock ([PageMotion]) over the screen below, which stays as it is meanwhile.
+ * While a page moves, both pages' sheets paint an opaque backing (no ghost through translucent
+ * glass) and a touch barrier covers them, so neither can be tapped mid-move.
  * - **The media viewer** is an overlay destination (`core:ui`'s `OverlayNavigator`, drawn by the shell's
  *   `OverlayHost`): the screen below stays composed under it, so a photo grows out of its bubble and shrinks back
  *   into it while nothing below composes anew.
  *
- * A predictive back gesture shrinks any other screen it leaves, opaque, over the one it goes back to, and fades it at
- * the end ([predictiveBackPopExit]), full-screen ones included; the viewers follow the gesture themselves.
+ * A predictive back gesture folds a pushed screen's centre band with the finger,原路逆向; a full-screen one
+ * fades and shrinks on the same linear clock ([predictiveFullScreenExit]); the viewers follow the gesture
+ * themselves. Each move runs a transition session (see `PageTransitionSession`): the floating bar, the
+ * sheets' backing and the touch barrier all read its one progress.
  *
  * The `NavHost` sits in the app shell's `SharedTransitionLayout`, whose scope comes through
  * `LocalSharedTransitionScope` (`PingogramApp`, [ProvideSharedTransitionScope]), and each destination that shares
@@ -125,27 +134,40 @@ internal fun PingogramNavHost(
     val startSignedIn = rememberSaveable { uiState == MainActivityUiState.SignedIn }
     // Read by the callbacks when they run, so the graph is not built again as the window changes.
     val besideList = rememberChatBesideList()
-    NavHost(
-        navController = navController,
-        startDestination = if (startSignedIn) MainGraph else AuthRoute,
-        modifier = modifier,
-        enterTransition = { enter(motionScheme) },
-        exitTransition = { exit(motionScheme) },
-        popEnterTransition = { popEnter(motionScheme) },
-        popExitTransition = { popExit(motionScheme) },
-        predictivePopEnterTransition = { predictiveBackPopEnter() },
-        // Full-screen pages too (the QR code scanner, New story's picking): the gesture shrinks them as it does others.
-        predictivePopExitTransition = {
-            // Stage 3.8: a pushed page's predictive back seeks the same
-            // centre fold as the button (原路返回, 跟手), not a separate
-            // scale+fade on another clock — that mismatch read as 割裂.
-            if (isPop()) centerExpandExit(motionScheme) else predictiveBackPopExit(motionScheme)
-        },
-    ) {
-        // MainActivityUiState turns SignedIn on the same step, and the effect below leaves the flow then.
-        // Navigating here as well could act on a login that a logout has already replaced.
-        authScreen(onAuthorized = {})
-        mainGraph(navController, search, besideList, onOpenLinkTarget, headerActions, shares, chatComing)
+    // Runs each page move's transition session: the sheets' opaque backing, the touch
+    // barrier over both composed pages and the floating bar's slide all read its one
+    // progress. Tab switches are instant and run nothing; dialog and overlay
+    // destinations (FloatingWindow) are not page moves and must not slide the bar
+    // away under a sheet or hold the barrier over the page below them.
+    val transitioning = rememberPageTransitioning(navController, drivesBar = true) { destination ->
+        destination != null && destination !is FloatingWindow &&
+            (destination.isPushed() || destination.isFullScreen())
+    }
+    Box(modifier) {
+        NavHost(
+            navController = navController,
+            startDestination = if (startSignedIn) MainGraph else AuthRoute,
+            modifier = Modifier.fillMaxSize(),
+            enterTransition = { enter(motionScheme) },
+            exitTransition = { exit(motionScheme) },
+            popEnterTransition = { popEnter(motionScheme) },
+            popExitTransition = { popExit(motionScheme) },
+            predictivePopEnterTransition = { predictiveBackPopEnter() },
+            // Full-screen pages too (the QR code scanner, New story's picking): the gesture
+            // fades and shrinks them on the button's linear clock, seeked by the finger.
+            predictivePopExitTransition = {
+                // Stage 3.8: a pushed page's predictive back seeks the same
+                // centre fold as the button (原路返回, 跟手), not a separate
+                // scale+fade on another clock — that mismatch read as 割裂.
+                if (isPop()) predictiveCenterFoldExit(motionScheme) else predictiveFullScreenExit()
+            },
+        ) {
+            // MainActivityUiState turns SignedIn on the same step, and the effect below leaves the flow then.
+            // Navigating here as well could act on a login that a logout has already replaced.
+            authScreen(onAuthorized = {})
+            mainGraph(navController, search, besideList, onOpenLinkTarget, headerActions, shares, chatComing)
+        }
+        PageTransitionBarrier(active = transitioning)
     }
     SessionNavigationEffect(navController, uiState)
     OpenChatEffect(navController, uiState, chatToOpen, onChatOpened)
@@ -161,7 +183,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
     motionScheme: MotionScheme,
 ): EnterTransition =
     when {
-        targetState.destination.isFullScreen() -> fadeIn(motionScheme.defaultEffectsSpec())
+        targetState.destination.isFullScreen() -> fadeIn(PageMotion.enterSpec())
         // Stage 3.8: avatar-origin expand reverted (owner: 割裂); every
         // pushed page unfolds from the centre, one linear band.
         isPush() -> centerExpandEnter(motionScheme)
@@ -210,7 +232,7 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
     motionScheme: MotionScheme,
 ): ExitTransition =
     when {
-        initialState.destination.isFullScreen() -> effectsExit(motionScheme)
+        initialState.destination.isFullScreen() -> fadeOut(PageMotion.exitSpec())
         // Back: folds back into the centre band it unfolded from.
         isPop() -> centerExpandExit(motionScheme)
         else -> ExitTransition.None
@@ -245,8 +267,13 @@ private fun NavGraphBuilder.mainGraph(
         val openMedia = { chatId: Long, messageId: Long -> navController.navigateToMediaViewer(chatId, messageId) }
         chatsTab(navController, search, headerActions, openChat, openMedia, chatComing)
         contacts(navController, openChat)
-        // Stage 1: the Proxy tab placeholder (sing-box later, no function yet).
-        composable<ProxyRoute> { ProxyScreen() }
+        // The Proxy tab: sing-box placeholder plus a jump to the existing
+        // Telegram proxy settings (ProxiesRoute, registered by settings()).
+        composable<ProxyRoute> {
+            ProxyScreen(
+                onOpenProxies = { navController.navigate(ProxiesRoute) { launchSingleTop = true } },
+            )
+        }
         settings(navController)
         qrScanner(navController, onOpenLinkTarget)
         // A bot's Mini App, full screen above the screen it was opened from (docs/adr/0044-mini-apps.md).

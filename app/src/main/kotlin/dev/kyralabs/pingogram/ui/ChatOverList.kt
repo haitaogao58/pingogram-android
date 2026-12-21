@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanes
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanesState
 import dev.kyralabs.pingogram.core.ui.component.HideNavigationBar
+import dev.kyralabs.pingogram.core.ui.theme.PageMotion
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import kotlinx.coroutines.CoroutineScope
@@ -31,6 +32,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.coroutines.cancellation.CancellationException
 
 /**
@@ -48,8 +50,12 @@ internal class ChatOverList(
     listWaits: Boolean,
     private val chatComing: () -> Boolean,
 ) {
-    /** The covering layers, covering from the start when a chat was open (restored). */
-    val panes = CoveringPanesState(covering = saved.value != null)
+    /**
+     * The covering layers, covering from the start when a chat was open (restored). Its
+     * session drives the floating bar: the bar slides as `1 - progress` of the same p
+     * that clips the band, gate and back gesture included, with no clock of its own.
+     */
+    val panes = CoveringPanesState(covering = saved.value != null, drivesBar = true)
 
     /**
      * Whether the list is not composed yet: at a cold start that shows a chat over it (restored, or one another app
@@ -65,25 +71,51 @@ internal class ChatOverList(
     var shownChatId by mutableStateOf(saved.value)
         private set
 
+    /**
+     * The one page move running (open, close, take/hand over), and its generation. Every new
+     * instruction cancels the move before it and bumps the generation, so a superseded move
+     * can never resume and re-expand a cover the user already backed out of — the race that
+     * left the conversation covering the list with no way back.
+     */
+    private var transitionJob: Job? = null
+    private var generation = 0
+
+    /** Cancels whatever move or return is running and starts a new generation. */
+    private fun nextGeneration(): Int {
+        returning?.cancel()
+        returning = null
+        transitionJob?.cancel()
+        return ++generation
+    }
+
     /** Opens chat [chatId] over the list, in place of the one open; at once while the list waits, as none shows. */
     fun open(chatId: Long) {
-        // Stage 3.8: avatar-shape diffusion reverted (owner: 割裂); the
-        // centre band unfolds linearly and Back folds it back the same way.
+        // The centre band unfolds linearly and Back folds it back the same way.
+        val reopeningSame = shownChatId == chatId && panes.coverShown
+        val gen = nextGeneration()
         saved.value = chatId
         shownChatId = chatId
         val spec = if (listWaits) springs.value.instant else springs.value.enter
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            // Stage 3.5 first-tap linearity: composing the chat the first
-            // time (class loading, first backdrop record) takes a few
-            // frames. If the unfold clock starts before that composition,
-            // progress leaps past those frames and the band jumps — the
-            // 卡几帧 the owner saw on the first tap, every cold start.
-            // Let the chat compose and draw once (band still closed, list
-            // still showing), then unfold at one linear speed.
+        // The session reads the move from the panes themselves (gate included), so the
+        // backing, the bar and the band all answer to the one progress from here on.
+        transitionJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            // First-tap linearity: composing the chat the first time (class loading,
+            // first backdrop record) takes a few frames. If the unfold clock starts
+            // before that composition, progress leaps past those frames and the band
+            // jumps. Let the chat compose and draw once (band still closed, list
+            // still showing), then unfold at one linear speed. The gate is bounded:
+            // if frames stall, unfold anyway rather than leaving a closed band
+            // swallowing every touch. Back during the gate cancels this job (and
+            // bumps the generation), so the cover can never expand after it.
             if (!listWaits && !panes.isCovering) {
                 panes.beginCover()
-                withFrameNanos { }
-                withFrameNanos { }
+                if (!reopeningSame) {
+                    withTimeoutOrNull(PageMotion.GATE_TIMEOUT_MS) {
+                        withFrameNanos { }
+                        withFrameNanos { }
+                    }
+                }
+                if (gen != generation || saved.value != chatId) return@launch
             }
             panes.cover(spec)
         }
@@ -108,34 +140,36 @@ internal class ChatOverList(
      */
     fun close(gesture: Boolean = false) {
         val chatId = saved.value ?: return
-        returning?.cancel()
+        val gen = nextGeneration()
         CloseChatTrace.begin()
         saved.value = null
         listWaits = false
-        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+        transitionJob = scope.launch(start = CoroutineStart.UNDISPATCHED) {
             panes.uncover(if (gesture) springs.value.gestureExit else springs.value.exit)
         }
         scope.launch {
             withFrameNanos { }
             withFrameNanos { }
             CloseChatTrace.end()
-            if (saved.value == null) onUncovered.value(chatId)
+            if (gen == generation && saved.value == null) onUncovered.value(chatId)
         }
     }
 
     /** The window lost its second pane: chat [chatId], which the detail pane showed, covers the list at once. */
     fun takeOver(chatId: Long) {
+        nextGeneration()
         saved.value = chatId
         shownChatId = chatId
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(springs.value.instant) }
+        transitionJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(springs.value.instant) }
     }
 
     /** The window took two panes: the chat leaves the cover at once, for the detail pane to show it. */
     fun handOver(): Long? {
         val chatId = saved.value ?: return null
+        nextGeneration()
         saved.value = null
         shownChatId = null
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.uncover(springs.value.instant) }
+        transitionJob = scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.uncover(springs.value.instant) }
         return chatId
     }
 
@@ -144,13 +178,17 @@ internal class ChatOverList(
 
     /** A back gesture began: the list below is placed and started again, from where a cancelled one's return was. */
     fun startBack() {
+        // A new generation: an open still in its first-frame gate must not expand after
+        // this. The session's progress follows the gesture from here (bar included).
+        generation++
         returning?.cancel()
+        returning = null
         panes.startBack()
     }
 
     /**
-     * The back gesture was cancelled: the chat returns to full size on the default spatial spring, as every surface's
-     * cancelled back does (`docs/DESIGN_SYSTEM.md` §5), rather than in one frame.
+     * The back gesture was cancelled: the band re-expands on the same linear clock it unfolded
+     * on, scaled to the distance the gesture had folded it, rather than in one frame.
      */
     fun cancelBack() {
         returning = scope.launch { panes.cancelBack(springs.value.enter) }
@@ -159,9 +197,9 @@ internal class ChatOverList(
     /** The motion scheme's springs it moves on: shared axis X's, and the gesture's fade as it leaves. */
     class Springs(
         val enter: AnimationSpec<Float>,
-        // Stage 3.3: Back by the button folds away on the fast spring, and
-        // the cover stops taking touches from its first frame (CoverLayer),
-        // so the list is scrollable immediately, not after the spring settles.
+        // Back by the button folds away on the linear exit clock, and the cover stops
+        // taking touches from its first frame (CoverLayer), so the list is scrollable
+        // immediately, not after the fold settles.
         val exit: AnimationSpec<Float>,
         val gestureExit: AnimationSpec<Float>,
         val instant: AnimationSpec<Float>,
@@ -186,9 +224,9 @@ internal fun rememberChatOverList(
     val specs =
         remember(motionScheme) {
             ChatOverList.Springs(
-                enter = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearEnter,
-                exit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearExit,
-                gestureExit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearExit,
+                enter = PageMotion.enterSpec(),
+                exit = PageMotion.exitSpec(),
+                gestureExit = PageMotion.exitSpec(),
                 instant = snap(),
             )
         }
@@ -219,9 +257,12 @@ internal fun ChatOverListLayout(
 ) {
     // Read here, not in the layout around, so closing composes only this.
     val open = overList.chatId != null
-    // The bottom bar returns only once the cover has folded away;
-    // popping it in at Back's first frame read as a flash.
-    HideNavigationBar(hidden = open || overList.panes.coverShown)
+    // The bar answers to the cover session's progress (1 - p), so it slides with the
+    // band from Back's first frame and follows a back gesture's finger; this request
+    // only keeps it out of the semantics tree and untouchable while a chat is open.
+    // It must not wait for the cover's teardown (which waits for the list to sit
+    // still, up to seconds while the user scrolls).
+    HideNavigationBar(hidden = open || overList.panes.isCovering)
     PredictiveBackHandler(enabled = open) { events ->
         var gesture = false
         var button = false

@@ -15,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.auth.R
 
@@ -57,9 +58,12 @@ fun AuthProgressScreen(
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.large),
             )
+            // In-page button over the aurora: translucent glass, no lens.
             GlassButton(
                 onClick = onOpenDemo,
                 modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
+                sampleBackdrop = false,
+                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(text = stringResource(R.string.auth_loading_open_demo))
             }

@@ -49,6 +49,11 @@ internal fun JoinButton(
             enabled = !join.isJoining,
             tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            // The composer's stand-in pill floats over the messages:
+            // real refraction at compact sampling (a small pill, not
+            // the composer's wide canonical capsule).
+            sampleBackdrop = true,
+            compactSample = true,
         ) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized)
         }

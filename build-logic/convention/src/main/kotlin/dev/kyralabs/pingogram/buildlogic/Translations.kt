@@ -19,23 +19,29 @@ object Translations {
     const val SOURCE_LANGUAGE = "en"
 
     /**
-     * The coverage of each translated language over [files], the `strings.xml` files of every `res/values*`
-     * directory: for each resource directory, the names its `values/strings.xml` declares translatable, and the share of
-     * them all that each `values-<language>/strings.xml` translates. Keyed by BCP 47 tag, sorted.
+     * The coverage of each translated language over [files], the `strings*.xml` files of every `res/values*`
+     * directory (modules may split strings over several files, e.g. chat's `strings_dates.xml`): for each
+     * resource directory, the union of the names its `values/strings*.xml` declare translatable, and the share
+     * of them all that each `values-<language>/strings*.xml` translates (unioned, so a name a translation
+     * repeats across split or merged files counts once). Keyed by BCP 47 tag, sorted.
      */
     fun coverage(files: Iterable<File>): Map<String, Coverage> {
         val byResourceDirectory = files.groupBy { it.parentFile.parentFile }
         var total = 0
         val translated = sortedMapOf<String, Int>()
         for ((_, stringFiles) in byResourceDirectory) {
-            val base = stringFiles.singleOrNull { it.parentFile.name == "values" } ?: continue
-            val source = translatableNames(base.readText())
+            val baseFiles = stringFiles.filter { it.parentFile.name == "values" }
+            if (baseFiles.isEmpty()) continue
+            val source = baseFiles.flatMapTo(mutableSetOf()) { translatableNames(it.readText()) }
             total += source.size
-            for (file in stringFiles) {
+            val byLanguage = stringFiles.groupBy { file ->
                 val directory = file.parentFile.name
-                if (!directory.startsWith("values-")) continue
-                val language = languageTagOf(directory.removePrefix("values-")) ?: continue
-                translated[language] = (translated[language] ?: 0) + (names(file.readText()) intersect source).size
+                if (directory.startsWith("values-")) languageTagOf(directory.removePrefix("values-")) else null
+            }
+            for ((language, languageFiles) in byLanguage) {
+                if (language == null) continue
+                val names = languageFiles.flatMapTo(mutableSetOf()) { names(it.readText()) }
+                translated[language] = (translated[language] ?: 0) + (names intersect source).size
             }
         }
         return translated.mapValues { (_, count) -> Coverage(count, total) }
@@ -107,7 +113,7 @@ object Translations {
     }
 
     /**
-     * A parser for `strings.xml`, which never declares a DOCTYPE: translations come from contributors, and a DOCTYPE
+     * A parser for `strings*.xml`, which never declares a DOCTYPE: translations come from contributors, and a DOCTYPE
      * could make the build read a file or address it names (an external entity) or expand entities without bound. One
      * is refused with a [org.xml.sax.SAXParseException], and nothing external is ever loaded.
      */

@@ -42,6 +42,8 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
                 onClick = { open = true },
                 tint = MaterialTheme.colorScheme.surface.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                // Inside the selection toolbar's refracting pill.
+                sampleBackdrop = false,
             ) {
                 Icon(painter = painterResource(UiR.drawable.ic_download), contentDescription = label)
             }

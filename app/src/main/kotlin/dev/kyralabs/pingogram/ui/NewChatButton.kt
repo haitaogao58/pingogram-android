@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as ExtendedFloatingActionButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFab as FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.res.painterResource
@@ -32,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -41,6 +41,55 @@ import dev.kyralabs.pingogram.navigation.TopLevelDestination
 import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.feature.chats.R as ChatsR
 import dev.kyralabs.pingogram.feature.contacts.R as ContactsR
+
+/**
+ * The rail FABs at compact sampling (stage 3.9 round 2): the Material FAB
+ * wrappers expose no compactSample parameter, so these replicate their
+ * recipe exactly (56 dp round button / extended pill, primaryContainer at
+ * [GlassCanonical.PRIMARY_TINT_ALPHA], real refraction) through the direct
+ * glass buttons, which do. Only the refracted slice softens to half
+ * resolution, as the bar-side add-contact circle already does. Rollback:
+ * restore the GlassMaterialFab/GlassMaterialExtendedFab calls.
+ */
+@Composable
+private fun CompactRailFab(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    shape: Shape,
+    content: @Composable () -> Unit,
+) {
+    GlassIconButton(
+        onClick = onClick,
+        modifier = modifier,
+        size = 56.dp,
+        shape = shape,
+        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+        sampleBackdrop = true,
+        compactSample = true,
+        content = content,
+    )
+}
+
+@Composable
+private fun CompactRailExtendedFab(
+    onClick: () -> Unit,
+    modifier: Modifier,
+    shape: Shape,
+    icon: @Composable () -> Unit,
+    text: @Composable () -> Unit,
+) {
+    GlassButton(
+        onClick = onClick,
+        modifier = modifier,
+        shape = shape,
+        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+        sampleBackdrop = true,
+        compactSample = true,
+    ) {
+        icon()
+        text()
+    }
+}
 
 /**
  * The rail's primary action on the Chats tab: "New chat", in search's old place (owner decisions 2026-11-06 and
@@ -67,7 +116,7 @@ internal fun RailNewChatButton(
         modifier = Modifier.padding(start = RAIL_HEADER_START_PADDING),
     ) { transform ->
         if (expanded) {
-            ExtendedFloatingActionButton(
+            CompactRailExtendedFab(
                 onClick = onClick,
                 icon = { Icon(painter = icon, contentDescription = null) },
                 text = { Text(label) },
@@ -75,7 +124,7 @@ internal fun RailNewChatButton(
                 shape = shape,
             )
         } else {
-            FloatingActionButton(onClick = onClick, modifier = transform, shape = shape) {
+            CompactRailFab(onClick = onClick, modifier = transform, shape = shape) {
                 Icon(painter = icon, contentDescription = label)
             }
         }
@@ -148,6 +197,10 @@ internal fun BarAddContactButton(
             shape = shape,
             tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            // Floating beside the bottom bar: real refraction at
+            // compact sampling (the bar itself stays canonical).
+            sampleBackdrop = true,
+            compactSample = true,
         ) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_person_add),
@@ -172,14 +225,15 @@ internal fun RailAddContactButton(
     val label = stringResource(ContactsR.string.contacts_add)
     FadingButton(shown, Modifier.padding(start = RAIL_HEADER_START_PADDING)) {
         if (navigationSuiteType == NavigationSuiteType.WideNavigationRailExpanded) {
-            ExtendedFloatingActionButton(
+            CompactRailExtendedFab(
                 onClick = onClick,
                 icon = { Icon(painter = icon, contentDescription = null) },
                 text = { Text(label) },
+                modifier = Modifier,
                 shape = CircleShape,
             )
         } else {
-            FloatingActionButton(onClick = onClick, shape = CircleShape) {
+            CompactRailFab(onClick = onClick, modifier = Modifier, shape = CircleShape) {
                 Icon(painter = icon, contentDescription = label)
             }
         }

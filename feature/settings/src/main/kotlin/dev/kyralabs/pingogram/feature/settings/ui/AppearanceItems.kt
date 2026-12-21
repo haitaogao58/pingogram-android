@@ -48,6 +48,7 @@ import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import androidx.compose.ui.draw.clip
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.feature.settings.R
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -279,8 +280,9 @@ internal fun SwitchItem(
     onCheckedChange: (Boolean) -> Unit,
 ) {
     val haptics = LocalHapticFeedback.current
-    // Stage 3: miuix SwitchPreference (HyperOS row + switch) on a liquid-glass
-    // surface sampling the page behind, same GlassParams sliders as the bar.
+    // Stage 3: miuix SwitchPreference (HyperOS row + switch) on translucent
+    // liquid glass (no backdrop lens per row, bug 13), same GlassParams
+    // sliders as the bar, in-page edge for the silhouette.
     SwitchPreference(
         checked = checked,
         onCheckedChange = {
@@ -295,6 +297,8 @@ internal fun SwitchItem(
                 .liquidGlass(
                     shape = GlassRowShape,
                     tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                    sampleBackdrop = false,
+                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
         bottomAction = preview?.let { { it() } },

@@ -2,9 +2,8 @@ package dev.kyralabs.pingogram.feature.settings.navigation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
@@ -49,10 +48,12 @@ import dev.kyralabs.pingogram.core.ui.component.showInDetailPane
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
+import dev.kyralabs.pingogram.core.ui.theme.PageTransitionBarrier
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
+import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
+import dev.kyralabs.pingogram.core.ui.theme.predictiveCenterFoldExit
+import dev.kyralabs.pingogram.core.ui.theme.rememberPageTransitioning
 import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.SettingsPage
 import dev.kyralabs.pingogram.feature.settings.ui.SettingsPageSelection
@@ -278,31 +279,34 @@ private fun SettingsPagePane(
     ) {
         val navController = rememberNavController()
         val motionScheme = MaterialTheme.motionScheme
+        val transitioning = rememberPageTransitioning(navController) { true }
+        Box {
             NavHost(
-            navController = navController,
-            startDestination = page.route,
-            enterTransition = { centerExpandEnter(motionScheme) },
-            exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-            popEnterTransition = { EnterTransition.None },
-            popExitTransition = { centerExpandExit(motionScheme) },
-            predictivePopEnterTransition = { predictiveBackPopEnter() },
-            predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
-        ) {
-            settingsPages(
-                onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
-                onBack = {
-                    if (navController.previousBackStackEntry !=
-                        null
-                    ) {
-                        navController.popBackStack()
-                    } else {
-                        onClose()
-                    }
-                },
-                onProfileSaved = onProfileSaved,
-                onTwoStepVerificationDone = { navController.popBackStackAfterTwoStepVerification(it) },
-                onScanQrCode = onScanQrCode,
-            )
+                navController = navController,
+                startDestination = page.route,
+                enterTransition = { centerExpandEnter(motionScheme) },
+                exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+                popEnterTransition = { EnterTransition.None },
+                popExitTransition = { centerExpandExit(motionScheme) },
+                predictivePopEnterTransition = { predictiveBackPopEnter() },
+                // Same centre fold as the button, seeked by the finger — not a second scale+fade clock.
+                predictivePopExitTransition = { predictiveCenterFoldExit(motionScheme) },
+            ) {
+                settingsPages(
+                    onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
+                    onBack = {
+                        if (navController.previousBackStackEntry != null) {
+                            navController.popBackStack()
+                        } else {
+                            onClose()
+                        }
+                    },
+                    onProfileSaved = onProfileSaved,
+                    onTwoStepVerificationDone = { navController.popBackStackAfterTwoStepVerification(it) },
+                    onScanQrCode = onScanQrCode,
+                )
+            }
+            PageTransitionBarrier(active = transitioning)
         }
         val subPage = pendingSubPage?.subPage
         LaunchedEffect(subPage) {

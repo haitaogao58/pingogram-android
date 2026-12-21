@@ -19,7 +19,9 @@ import androidx.compose.foundation.selection.selectableGroup
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as ExtendedFloatingActionButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -108,7 +110,7 @@ internal fun RecentCallsScreen(
 }
 
 /**
- * "Start a call": an [ExtendedFloatingActionButton] in `primaryContainer` with the call symbol, its label shown while
+ * "Start a call": an extended floating action button in `primaryContainer` with the call symbol, its label shown while
  * the list is at its top and folding into the round button once it scrolls (on the motion scheme's springs).
  */
 @Composable
@@ -118,14 +120,23 @@ private fun StartCallButton(
 ) {
     val atTop by remember(listState) { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
     val label = stringResource(R.string.recent_calls_start)
-    ExtendedFloatingActionButton(
-        // Named on the button, so screen readers hear it collapsed too, and once.
-        text = { Text(label, Modifier.clearAndSetSemantics {}) },
-        icon = { Icon(painterResource(UiR.drawable.ic_call_filled), contentDescription = null) },
+    // Stage 3.9 round 2: the extended-FAB wrapper exposes no compactSample,
+    // so this replicates its recipe (GlassRowShape, primaryContainer at
+    // PRIMARY_TINT_ALPHA, real refraction) through GlassButton at compact
+    // sampling; only the refracted slice softens. Rollback: restore the
+    // GlassMaterialExtendedFab call with expanded = atTop.
+    GlassButton(
         onClick = onClick,
+        // Named on the button, so screen readers hear it collapsed too, and once.
         modifier = Modifier.semantics { contentDescription = label },
-        expanded = atTop,
-    )
+        shape = GlassRowShape,
+        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+        sampleBackdrop = true,
+        compactSample = true,
+    ) {
+        Icon(painterResource(UiR.drawable.ic_call_filled), contentDescription = null)
+        if (atTop) Text(label, Modifier.clearAndSetSemantics {})
+    }
 }
 
 /** The small top bar: back and "Recent calls", its title at the window margin, as the archive's. */

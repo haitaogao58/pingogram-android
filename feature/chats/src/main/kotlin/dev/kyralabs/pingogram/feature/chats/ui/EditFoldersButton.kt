@@ -45,6 +45,8 @@ internal fun EditFoldersButton(
             enabled = enabled,
             size = 40.dp,
             modifier = Modifier.semantics { contentDescription = label },
+            sampleBackdrop = true,
+            compactSample = true,
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null)
         }

@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.theme.growInVertically
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -176,7 +177,12 @@ internal fun SettingsSegment(
             modifier
                 .fillMaxWidth()
                 .clip(GlassRowShape)
-                .liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+                .liquidGlass(
+                    shape = GlassRowShape,
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                    sampleBackdrop = false,
+                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
+                ),
         content = content,
     )
 }
@@ -281,6 +287,8 @@ internal fun PageItem(
                         } else {
                             MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
                         },
+                    sampleBackdrop = false,
+                    edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, selected = selected == true) } },
         onClick = onClick,

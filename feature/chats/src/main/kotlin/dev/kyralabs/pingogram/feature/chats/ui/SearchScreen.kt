@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -56,6 +58,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -77,6 +80,7 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramVariantPreviews
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.transition.LocalNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.SearchPreviewData
 import dev.kyralabs.pingogram.feature.chats.ui.preview.SearchPreviewStates
@@ -146,6 +150,18 @@ internal fun SearchScreen(
             pagerState.scrollToPage(state.filter.ordinal)
         }
     }
+    // While the page folds away, the IME inset is frozen where it stood: the keyboard
+    // hiding on its own clock would relayout the results and drift the band's centre.
+    val exiting =
+        LocalNavAnimatedVisibilityScope.current?.transition?.targetState == EnterExitState.PostExit
+    val exitingNow by rememberUpdatedState(exiting)
+    val density = LocalDensity.current
+    var frozenImeBottom by remember { mutableIntStateOf(0) }
+    LaunchedEffect(density) {
+        snapshotFlow { WindowInsets.ime.getBottom(density) }.collect { bottom ->
+            if (!exitingNow) frozenImeBottom = bottom
+        }
+    }
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -166,7 +182,10 @@ internal fun SearchScreen(
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        contentWindowInsets = ScaffoldDefaults.contentWindowInsets.union(WindowInsets.ime),
+        contentWindowInsets =
+            ScaffoldDefaults.contentWindowInsets.union(
+                if (exiting) WindowInsets(bottom = frozenImeBottom) else WindowInsets.ime,
+            ),
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,

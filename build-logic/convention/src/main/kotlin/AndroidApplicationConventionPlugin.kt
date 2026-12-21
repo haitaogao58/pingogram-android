@@ -37,6 +37,16 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                     versionCode = version.versionCode()
                     buildConfigField("int", TelegramSecrets.API_ID, secrets.apiId.toString())
                     buildConfigField("String", TelegramSecrets.API_HASH, "\"${secrets.apiHash}\"")
+                    // Demo-only builds (placeholder credentials) cannot sign in; the app and CI say so
+                    // instead of silently shipping an APK that only reaches the demo mode.
+                    buildConfigField("boolean", "TELEGRAM_API_PLACEHOLDER", secrets.isPlaceholder.toString())
+                    if (secrets.isPlaceholder) {
+                        logger.warn(
+                            "WARNING: placeholder Telegram API credentials (demo-only build): this APK cannot " +
+                                "sign in. Configure TELEGRAM_API_ID/TELEGRAM_API_HASH from https://my.telegram.org " +
+                                "(docs/OWNER_SETUP.md).",
+                        )
+                    }
                 }
                 configureSigning(this)
                 // One APK per ABI plus a universal one, as published by the release workflow

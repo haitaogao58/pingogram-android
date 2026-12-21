@@ -23,11 +23,14 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
@@ -36,9 +39,15 @@ import kotlinx.collections.immutable.persistentListOf
 
 /**
  * The selection toolbar (`REQUIREMENTS.md` FR-L8, `docs/DESIGN_SYSTEM.md` §6): an expressive
- * [HorizontalFloatingToolbar] in vibrant colors with one [IconButton] per action on the selected chats, named by its
+ * [HorizontalFloatingToolbar] with one [IconButton] per action on the selected chats, named by its
  * label for screen readers and in a [PlainTooltip] on a long press or hover. Five buttons fit the narrowest phones at
  * any font scale, as icons do not grow with it.
+ *
+ * Liquid glass: the toolbar is a floating pill, so the container itself
+ * refracts the recorded list behind it (the host provides the list
+ * backdrop, as the folder bar's does) in the selected tint, Material's
+ * container transparent over the glass. The buttons inside stay
+ * translucent fallback glass — one lens for the pill, not one per button.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -49,8 +58,17 @@ internal fun SelectionToolbar(
 ) {
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors(),
+        modifier =
+            modifier.chatsGlass(
+                shape = RoundedCornerShape(50),
+                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                sampleBackdrop = true,
+            ),
+        colors =
+            FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                toolbarContainerColor = Color.Transparent,
+                toolbarContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            ),
     ) {
         actions.forEach { action ->
             val label = stringResource(action.label)

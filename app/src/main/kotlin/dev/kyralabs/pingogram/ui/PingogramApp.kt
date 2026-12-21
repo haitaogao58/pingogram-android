@@ -269,22 +269,26 @@ fun PingogramApp(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                // Stage 2.4: aurora painted visibly inside the content
-                                // recording, so the bar refracts aurora + sheet + rows
-                                // (was: content only, white pill over empty areas).
-                                .glassAuroraBackground()
                                 // Stage 3.2 perf: recording the whole nav content
                                 // full-screen every frame only feeds the floating
                                 // bar; in a chat (bar hidden) it was pure cost and
                                 // made open/return transitions stutter. Record
                                 // only while the bar can be on screen.
+                                // Stage 3.9 round 2: the recording must come first
+                                // in the chain and the aurora inside it (same fix
+                                // as glassContentSource) — layerBackdrop records
+                                // what is drawn after it, so the old order left
+                                // the aurora out of the bar's sampled scene and
+                                // the pill refracted content over a missing
+                                // wallpaper in empty areas.
                                 .then(
                                     if (floatingBar && showNavigation && currentTab != null) {
                                         Modifier.glassBackdropSource(contentBackdrop)
                                     } else {
                                         Modifier
                                     }
-                                ),
+                                )
+                                .glassAuroraBackground(),
                         ) {
                             CompositionLocalProvider(
                                 // Stage 2.1: in-page glass (header buttons, folder bar, cards)

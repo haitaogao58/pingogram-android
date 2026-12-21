@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
@@ -27,6 +29,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.R
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -34,13 +38,17 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
- * The Proxy tab (stage 1): a liquid-glass placeholder for the future built-in sing-box proxy
- * (subscription import and node picking, app-only traffic without a system VPN). It has no
- * function yet and says so; the decorative color blobs behind the glass panel give the
- * refraction something to bend until the real page lands.
+ * The Proxy tab: the future built-in sing-box proxy (subscription import and node picking,
+ * app-only traffic without a system VPN) is still a placeholder and says so, but the Telegram
+ * proxy that already exists (SOCKS5/HTTP/MTProto in Settings) is one tap away through
+ * [onOpenProxies], so this tab is not a dead end. The decorative color blobs behind the glass
+ * panels give the refraction something to bend until the real sing-box page lands.
  */
 @Composable
-internal fun ProxyScreen(modifier: Modifier = Modifier) {
+internal fun ProxyScreen(
+    onOpenProxies: () -> Unit = {},
+    modifier: Modifier = Modifier,
+) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
     Box(modifier.fillMaxSize()) {
@@ -71,6 +79,7 @@ internal fun ProxyScreen(modifier: Modifier = Modifier) {
         Column(
             Modifier
                 .fillMaxSize()
+                .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
                 .padding(horizontal = spacing.large)
                 .padding(top = spacing.extraLarge),
@@ -82,9 +91,12 @@ internal fun ProxyScreen(modifier: Modifier = Modifier) {
                 color = colors.onSurface,
             )
             Spacer(Modifier.height(spacing.large))
+            // In-page card over the aurora: translucent glass, no lens.
             GlassPanel(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(28.dp),
+                sampleBackdrop = false,
+                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Column(Modifier.padding(spacing.large)) {
                     Icon(
@@ -113,6 +125,40 @@ internal fun ProxyScreen(modifier: Modifier = Modifier) {
                     )
                 }
             }
+            Spacer(Modifier.height(spacing.large))
+            // In-page card over the aurora: translucent glass, no lens.
+            GlassPanel(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                sampleBackdrop = false,
+                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
+            ) {
+                Column(Modifier.padding(spacing.large)) {
+                    Text(
+                        text = stringResource(R.string.proxy_telegram_title),
+                        style = MaterialTheme.typography.titleLargeEmphasized,
+                        color = colors.onSurface,
+                    )
+                    Spacer(Modifier.height(spacing.small))
+                    Text(
+                        text = stringResource(R.string.proxy_telegram_body),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.onSurfaceVariant,
+                    )
+                    Spacer(Modifier.height(spacing.medium))
+                    GlassButton(
+                        onClick = onOpenProxies,
+                        sampleBackdrop = false,
+                        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.proxy_telegram_open),
+                            style = MaterialTheme.typography.labelLarge,
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(spacing.extraLarge))
         }
     }
 }

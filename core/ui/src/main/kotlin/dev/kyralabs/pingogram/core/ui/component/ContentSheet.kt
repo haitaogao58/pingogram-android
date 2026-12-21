@@ -1,5 +1,8 @@
 package dev.kyralabs.pingogram.core.ui.component
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -12,6 +15,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -27,6 +31,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.theme.PageMotion
+import dev.kyralabs.pingogram.core.ui.theme.PageTransition
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 
 /**
@@ -68,6 +74,21 @@ fun ContentSheet(
     surround: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
     content: @Composable BoxScope.(contentPadding: PaddingValues) -> Unit,
 ) {
+    // While a page moves, the sheet is one opaque layer: translucent glass over the page
+    // below double-exposed both (the ghost). The backing snaps opaque for the move and
+    // materialises back to glass, linearly, once the page has landed and nothing is
+    // below it. Read in the draw phase, so no frame of it recomposes.
+    val backing = remember { Animatable(if (PageTransition.active) 1f else 0f) }
+    // A clear sheet (a conversation's wallpaper) still backs with the surface colour,
+    // never with transparent's black.
+    val backingColor = if (color.alpha > 0.05f) color else MaterialTheme.colorScheme.surface
+    LaunchedEffect(PageTransition.active) {
+        if (PageTransition.active) {
+            backing.snapTo(1f)
+        } else if (backing.value > 0f) {
+            backing.animateTo(0f, tween(durationMillis = PageMotion.BACKING_FADE_MS, easing = LinearEasing))
+        }
+    }
     val sheetPadding = remember(innerPadding) { innerPadding.topOnly() }
     val gap = MaterialTheme.spacing.small
     val contentPadding = remember(innerPadding, gap) { innerPadding.withTop(gap) }
@@ -76,6 +97,10 @@ fun ContentSheet(
     Box(
         modifier
             .fillMaxSize()
+            .drawBehind {
+                val alpha = backing.value
+                if (alpha > 0f) drawRect(backingColor.copy(alpha = alpha))
+            }
             .sheetSurround(innerPadding, corner, surround)
             .padding(sheetPadding)
             .clip(shape)

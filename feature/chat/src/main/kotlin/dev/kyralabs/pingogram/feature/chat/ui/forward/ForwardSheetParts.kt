@@ -171,6 +171,7 @@ private fun SendButton(
         tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         sampleBackdrop = false,
+        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(text = stringResource(R.string.forward_send), style = MaterialTheme.typography.labelLargeEmphasized)
     }
@@ -226,6 +227,7 @@ private fun OptionChip(
         contentColor = if (checked) colors.onSecondaryContainer else colors.onSurface,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         sampleBackdrop = false,
+        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         if (checked) {
             Icon(

@@ -19,9 +19,10 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import androidx.compose.ui.Alignment
 
 // The transitions of content that comes, goes or swaps in place (docs/DESIGN_SYSTEM.md §5 and §5.1,
-// docs/plans/motion-expressive-plan.md §3.1). Spatial springs move and size it, effects springs fade it; what comes in
-// fades on the default effects spring and what leaves on the fast one (Q-02; small pops, [popIn], fade in on the fast
-// one too), and what grew in shrinks away on the default spatial spring unless §6 names a fast exit (Q-01).
+// docs/plans/motion-expressive-plan.md §3.1). One clock per move: the fade rides the same spring as the
+// size/scale it accompanies, instead of a second effects spring finishing at a different time — two
+// clocks on one element read as割裂 even when each is smooth alone. What grew in shrinks away on the
+// default spatial spring unless §6 names a fast exit (Q-01).
 
 /**
  * A bar, card or row that takes room as it comes: its height grows from [expandFrom] on the [motionScheme]'s default
@@ -32,7 +33,7 @@ fun growInVertically(
     expandFrom: Alignment.Vertical = Alignment.Top,
 ): EnterTransition =
     expandVertically(motionScheme.defaultSpatialSpec(), expandFrom = expandFrom) +
-        fadeIn(motionScheme.defaultEffectsSpec())
+        fadeIn(motionScheme.defaultSpatialSpec())
 
 /**
  * [growInVertically]'s way out: the height shrinks towards [shrinkTowards] on the [motionScheme]'s default spatial
@@ -47,7 +48,7 @@ fun shrinkOutVertically(
     shrinkVertically(
         if (fast) motionScheme.fastSpatialSpec() else motionScheme.defaultSpatialSpec(),
         shrinkTowards = shrinkTowards,
-    ) + fadeOut(motionScheme.fastEffectsSpec())
+    ) + fadeOut(if (fast) motionScheme.fastSpatialSpec() else motionScheme.defaultSpatialSpec())
 
 /** [growInVertically] across: the width grows from [expandFrom] on the default spatial spring, with a fade in. */
 fun growInHorizontally(
@@ -55,7 +56,7 @@ fun growInHorizontally(
     expandFrom: Alignment.Horizontal = Alignment.Start,
 ): EnterTransition =
     expandHorizontally(motionScheme.defaultSpatialSpec(), expandFrom = expandFrom) +
-        fadeIn(motionScheme.defaultEffectsSpec())
+        fadeIn(motionScheme.defaultSpatialSpec())
 
 /** [growInHorizontally]'s way out: the width shrinks on the default spatial spring, with a fast fade out. */
 fun shrinkOutHorizontally(
@@ -63,7 +64,7 @@ fun shrinkOutHorizontally(
     shrinkTowards: Alignment.Horizontal = Alignment.Start,
 ): ExitTransition =
     shrinkHorizontally(motionScheme.defaultSpatialSpec(), shrinkTowards = shrinkTowards) +
-        fadeOut(motionScheme.fastEffectsSpec())
+        fadeOut(motionScheme.defaultSpatialSpec())
 
 /**
  * A small element that appears in place (a check, a dot, a badge): it scales up from [initialScale] on the
@@ -71,17 +72,18 @@ fun shrinkOutHorizontally(
  * move.
  */
 fun popIn(
+    // Kept for the call sites' shape; the pop runs on the glass spring alone, one clock.
     motionScheme: MotionScheme,
     initialScale: Float = 0f,
 ): EnterTransition =
-    scaleIn(GlassSprings.popupEnter, initialScale = initialScale.coerceAtLeast(0.8f)) + fadeIn(motionScheme.fastEffectsSpec())
+    scaleIn(GlassSprings.popupEnter, initialScale = initialScale.coerceAtLeast(0.8f)) + fadeIn(GlassSprings.popupEnter)
 
 /** [popIn]'s way out: it scales down to [targetScale] on the fast spatial spring while it fades out. */
 fun popOut(
     motionScheme: MotionScheme,
     targetScale: Float = 0f,
 ): ExitTransition =
-    scaleOut(GlassSprings.popupExit, targetScale = targetScale.coerceAtLeast(0.85f)) + fadeOut(motionScheme.fastEffectsSpec())
+    scaleOut(GlassSprings.popupExit, targetScale = targetScale.coerceAtLeast(0.85f)) + fadeOut(GlassSprings.popupExit)
 
 /** Content that only fades: in on the [motionScheme]'s default effects spring. */
 fun effectsEnter(motionScheme: MotionScheme): EnterTransition = fadeIn(motionScheme.defaultEffectsSpec())
@@ -91,14 +93,15 @@ fun effectsExit(motionScheme: MotionScheme): ExitTransition = fadeOut(motionSche
 
 /**
  * The `transitionSpec` of an `AnimatedContent` whose state swaps in place: the new content fades in
- * ([effectsEnter]) as the old fades out ([effectsExit]), and the container's size changes on the [motionScheme]'s
- * default spatial spring, clipped to its bounds only if [clip].
+ * as the old fades out and the container's size changes, all on the [motionScheme]'s default
+ * spatial spring — one clock for the swap, where the fades used to run on two effects springs
+ * finishing at different times from the size. Clipped to its bounds only if [clip].
  */
 fun <S> stateCrossfade(
     motionScheme: MotionScheme,
     clip: Boolean = false,
 ): AnimatedContentTransitionScope<S>.() -> ContentTransform =
     {
-        (effectsEnter(motionScheme) togetherWith effectsExit(motionScheme))
+        (fadeIn(motionScheme.defaultSpatialSpec()) togetherWith fadeOut(motionScheme.defaultSpatialSpec()))
             .using(SizeTransform(clip = clip) { _, _ -> motionScheme.defaultSpatialSpec() })
     }

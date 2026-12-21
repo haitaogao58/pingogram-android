@@ -273,12 +273,18 @@ internal fun ChatListScreen(
             )
           }
         }
-        SelectionToolbarHost(
-            selection = selection,
-            backProgress = { backProgress.value },
-            onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        // The selection toolbar floats over the recorded list as a
+        // sibling outside the recording, sampling it like the folder
+        // bar and the header do.
+        val selectionToolbarModifier = Modifier.align(Alignment.BottomCenter)
+        CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
+            SelectionToolbarHost(
+                selection = selection,
+                backProgress = { backProgress.value },
+                onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
+                modifier = selectionToolbarModifier,
+            )
+        }
     }
     state.deleteDialog?.let { dialog ->
         DeleteChatDialog(

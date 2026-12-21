@@ -11,6 +11,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 /**
  * An `AlertDialog` that confirms a destructive action, shared by the features that ask before
@@ -34,12 +35,13 @@ fun ConfirmationDialog(
                 tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
                 contentColor = MaterialTheme.colorScheme.error,
                 sampleBackdrop = false,
+                edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
             ) {
                 Text(confirm)
             }
         },
         dismissButton = {
-            GlassButton(onClick = onDismiss, sampleBackdrop = false) {
+            GlassButton(onClick = onDismiss, sampleBackdrop = false, edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA) {
                 Text(stringResource(R.string.dialog_cancel))
             }
         },

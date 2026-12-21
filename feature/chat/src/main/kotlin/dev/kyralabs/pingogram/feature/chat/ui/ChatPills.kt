@@ -55,12 +55,18 @@ internal fun DatePill(
         text = text,
         modifier =
             modifier
-                // Liquid glass (stage 2): the date pill refracts the messages behind it.
+                // Liquid glass (stage 2): only the floating pill refracts
+                // the messages behind it (compact sampling); the inline
+                // separator sits in the scrolling list, one of many, so
+                // it is translucent glass with the in-page edge instead
+                // of a lens per separator.
                 .chatGlass(
                     shape = CircleShape,
                     tint =
                         (if (floating) colors.surfaceContainerHigh else colors.surfaceContainerHighest)
                             .copy(alpha = 0.62f),
+                    sampleBackdrop = floating,
+                    compactSample = floating,
                 ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         color = if (floating) colors.onSurface else colors.onSurfaceVariant,
         maxLines = 1,
@@ -104,10 +110,13 @@ internal fun ServiceMessageRow(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    // Liquid glass (stage 2): service messages sit in a glass pill.
+                    // Liquid glass (stage 2): service messages sit in a
+                    // glass pill — in the scrolling list, so translucent
+                    // glass with the in-page edge, no lens per row.
                     .chatGlass(
                         shape = shape,
                         tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                        sampleBackdrop = false,
                     )
                     .then(
                         if (voiceChats != null && groupCallChatId != null) {
@@ -168,6 +177,9 @@ private fun WaveButton(onWave: () -> Unit) {
         tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+        // Inside the service pill in the list: no second lens.
+        sampleBackdrop = false,
+        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         Text(
             text = stringResource(R.string.chat_wave),
@@ -224,10 +236,12 @@ private fun UnreadPill(
             modifier =
                 Modifier
                     .semantics { heading() }
-                    // Liquid glass (stage 2): the unread count in primary glass.
+                    // Liquid glass (stage 2): the unread count in primary
+                    // glass, inline in the list: translucent, no lens.
                     .chatGlass(
                         shape = CircleShape,
                         tint = colors.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+                        sampleBackdrop = false,
                     ).padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
             color = colors.onPrimary,
             style = MaterialTheme.typography.labelMediumEmphasized,

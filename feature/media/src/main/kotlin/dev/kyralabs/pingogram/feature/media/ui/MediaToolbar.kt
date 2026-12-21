@@ -29,6 +29,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -47,7 +48,7 @@ import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The viewer's actions on the current item (`docs/DESIGN_SYSTEM.md` §6, media viewer; owner decision D20): an
- * expressive [HorizontalFloatingToolbar] in the standard colors, at the bottom center below the caption, within thumb's
+ * expressive [HorizontalFloatingToolbar], at the bottom center below the caption, within thumb's
  * reach and clear of the media. Round icon buttons whose shape morphs while pressed, each named by its label for screen
  * readers and in a [PlainTooltip] on a long press or hover:
  *
@@ -73,10 +74,26 @@ internal fun ViewerToolbar(
     modifier: Modifier = Modifier,
 ) {
     val idle = actions.pending == null
+    // Liquid glass: the floating pill refracts the backdrop; the tint
+    // is a readable surface alpha (the pill sits over media and its
+    // dark gradient, where the canonical 0.05 tint would read as
+    // nothing), Material's container transparent over the glass. The
+    // buttons inside stay translucent fallback glass.
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+        modifier =
+            modifier
+                .clip(RoundedCornerShape(50))
+                .liquidGlass(
+                    shape = RoundedCornerShape(50),
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f),
+                    sampleBackdrop = true,
+                ),
+        colors =
+            FloatingToolbarDefaults.standardFloatingToolbarColors(
+                toolbarContainerColor = Color.Transparent,
+                toolbarContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
     ) {
         if (actions.canForward) {
             ToolbarButton(

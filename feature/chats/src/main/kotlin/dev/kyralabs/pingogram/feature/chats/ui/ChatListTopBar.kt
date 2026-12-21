@@ -387,6 +387,10 @@ internal fun TopBarAction(
                         val extra = customActions?.invoke().orEmpty()
                         if (extra.isNotEmpty()) this.customActions = extra
                     },
+                // Header circle over the recorded list: real refraction
+                // at compact sampling.
+                sampleBackdrop = true,
+                compactSample = true,
                 content = {
                     Box(Modifier.size(18.dp)) { icon() }
                 },

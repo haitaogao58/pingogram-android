@@ -1,11 +1,9 @@
 package dev.kyralabs.pingogram.feature.chats.navigation
 
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -18,7 +16,6 @@ import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.rememberViewModelStoreOwner
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.transition.FullBleedShape
-import dev.kyralabs.pingogram.core.ui.transition.containerTransform
 import dev.kyralabs.pingogram.feature.chats.ui.SearchRoute
 
 /**
@@ -29,10 +26,9 @@ import dev.kyralabs.pingogram.feature.chats.ui.SearchRoute
  * - **Docked** ([isDocked]): on expanded windows search opens in the Chats tab's list pane ([SearchPane]) instead of as
  *   its own destination ([searchScreen]); the app shows the pane while this is true, and the pane sets it false when it
  *   closes. Saved, so docked search survives rotation and process death.
- * - **Container transform**: the search button ([searchButtonTransform]) and search ([searchScreen], [SearchPane])
- *   share their bounds while one comes and the other goes. Each side tells the other its corners ([buttonShape],
- *   [searchShape]), so both clip to the same shape as it morphs: the floating navigation bar's circle or the rail's
- *   rounded square, and the full-screen destination's square corners or the pane's rounded ones.
+ * Search comes and goes on the centre band like every pushed page; the button does not morph
+ * into it (the container transform was retired for ghosting and blank frames). The button only
+ * stays away while search is composed ([searchesComposed]).
  */
 @Stable
 class GlobalSearchState(
@@ -41,15 +37,10 @@ class GlobalSearchState(
     /** Search shows docked in the Chats tab's list pane. */
     var isDocked by mutableStateOf(initiallyDocked)
 
-    /** The corners of the search button the app shows, which search grows from and shrinks back into. */
-    internal var buttonShape: CornerBasedShape by mutableStateOf(CircleShape)
-
-    /** The corners of search where it shows, which the search button grows into. */
-    internal var searchShape: CornerBasedShape by mutableStateOf(FullBleedShape)
-
     /**
-     * How many of search's sides are composed: one while search shows, and while it leaves. A search button composed
-     * meanwhile (the chat list coming back as search leaves) comes in, so that it grows out of search.
+     * How many of search's sides are composed: one while search shows, and while it leaves. The
+     * search button stays away until the count reaches zero, so it never shows over the
+     * folding page.
      */
     internal var searchesComposed by mutableIntStateOf(0)
 
@@ -68,38 +59,27 @@ fun rememberGlobalSearchState(): GlobalSearchState =
     }
 
 /**
- * The search button's side of its container transform into search ([GlobalSearchState]): this content, clipped to
- * [shape], and search share their bounds while the `NavHost` destination or the [SearchPane] that provides the
- * animated visibility scope comes or goes, and the button's own animated visibility scope goes or comes with it. The
- * app hides the button while search shows, so the two never show at once.
+ * The search button while search exists: no transform (see [GlobalSearchState]), the button
+ * simply stays away through [GlobalSearchState.searchesComposed]. Kept as the call sites'
+ * one place to say so; [shape] is the button's own corners, unused by any morph now.
  */
 @Composable
 fun Modifier.searchButtonTransform(
     state: GlobalSearchState,
     shape: CornerBasedShape,
-): Modifier {
-    SideEffect { state.buttonShape = shape }
-    return containerTransform(GlobalSearchTransformKey, shape = shape, counterpartShape = state.searchShape)
-}
+): Modifier = this
 
-/** Search's side of the container transform with the search button: its own corners are [shape]. */
+/** Search's side: counts itself composed so the button stays away until it has left. */
 @Composable
 internal fun Modifier.searchTransform(
     state: GlobalSearchState,
     shape: CornerBasedShape,
 ): Modifier {
-    SideEffect { state.searchShape = shape }
     DisposableEffect(state) {
         state.searchesComposed++
         onDispose { state.searchesComposed-- }
     }
-    // A whole screen: laid out once and scaled as it grows, not measured anew in every frame.
-    return containerTransform(
-        GlobalSearchTransformKey,
-        shape = shape,
-        counterpartShape = state.buttonShape,
-        fixedLayout = true,
-    )
+    return this
 }
 
 /**
@@ -133,6 +113,3 @@ fun SearchPane(
         )
     }
 }
-
-/** What the search button and search share for their container transform. */
-private data object GlobalSearchTransformKey

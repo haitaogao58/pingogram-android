@@ -472,4 +472,5 @@
     <!-- "Open" while Android System WebView is too old to run Mini Apps; its action opens WebView's app page -->
     <string name="mini_apps_webview_outdated">Update Android System WebView to open Mini Apps</string>
     <string name="mini_apps_update_webview">Update</string>
+    <string name="glass_background_load_failed">Could not load the custom background image; using the default background.</string>
 </resources>

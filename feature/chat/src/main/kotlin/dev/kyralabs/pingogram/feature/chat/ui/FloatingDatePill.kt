@@ -152,6 +152,9 @@ private fun FloatingDatePillSearch(
                 .chatGlass(
                     shape = CircleShape,
                     tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+                    // Small floating circle: real refraction, compact.
+                    sampleBackdrop = true,
+                    compactSample = true,
                 ),
         )
         IconButton(

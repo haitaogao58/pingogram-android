@@ -382,4 +382,5 @@
         <item quantity="other">你向清单添加了 %1$d 项任务</item>
     </plurals>
     <string name="list_separator">"，"</string>
+    <string name="glass_background_load_failed">自定义背景图加载失败，已使用默认背景。</string>
 </resources>

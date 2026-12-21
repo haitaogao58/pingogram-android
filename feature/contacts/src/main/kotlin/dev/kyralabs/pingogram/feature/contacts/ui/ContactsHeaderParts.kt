@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.TextAutoSize
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCard as Card
 import androidx.compose.material3.CardDefaults
@@ -171,11 +172,15 @@ private fun GroupButton(
     // and tighter content so "我的二维码" fits its third at large font scales
     // instead of truncating to "我的二…": smaller icon/gap/padding, label
     // auto-shrinks before it would ellipsize.
+    // In the header's pull-reveal row, in page flow over the aurora:
+    // translucent glass, no lens (three of them, revealed by a pull).
     GlassButton(
         onClick = onClick,
         modifier = modifier,
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 6.dp),
+        sampleBackdrop = false,
+        edgeAlpha = GlassCanonical.IN_PAGE_EDGE_ALPHA,
     ) {
         if (showsIcon) {
             Icon(

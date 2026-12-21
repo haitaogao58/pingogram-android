@@ -2,8 +2,7 @@ package dev.kyralabs.pingogram.ui
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -18,10 +17,12 @@ import dev.kyralabs.pingogram.core.navigation.ChatInfoRoute
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.navigation.ProfileRoute
 import dev.kyralabs.pingogram.core.ui.component.PaneAsWindow
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
-import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
+import dev.kyralabs.pingogram.core.ui.theme.PageTransitionBarrier
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
+import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
+import dev.kyralabs.pingogram.core.ui.theme.predictiveCenterFoldExit
+import dev.kyralabs.pingogram.core.ui.theme.rememberPageTransitioning
 import dev.kyralabs.pingogram.core.ui.transition.LocalSharedTransitionScope
 import dev.kyralabs.pingogram.feature.chat.navigation.chatExportScreen
 import dev.kyralabs.pingogram.feature.chat.navigation.navigateToChatExport
@@ -96,42 +97,47 @@ private fun ExtraPaneNavHost(
     val motionScheme = MaterialTheme.motionScheme
     val back = { navController.popOrElse(navigation.onClose) }
     val openProfile = { userId: Long -> navController.navigate(ProfileRoute(userId)) { launchSingleTop = true } }
-    NavHost(
-        navController = navController,
-        startDestination = start,
-        enterTransition = { centerExpandEnter(motionScheme) },
-        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
-        popEnterTransition = { EnterTransition.None },
-        popExitTransition = { centerExpandExit(motionScheme) },
-        predictivePopEnterTransition = { predictiveBackPopEnter() },
-        predictivePopExitTransition = { predictiveBackPopExit(motionScheme) },
-    ) {
-        profileScreen(
-            onBack = back,
-            onOpenChat = navigation.onOpenChat,
-            onOpenProfile = openProfile,
-            onOpenMedia = navigation.onOpenMedia,
-            onOpenMessage = navigation.onOpenMessage,
-            onEditContact = navigation.onEditContact,
-            onExportChat = { chatId -> navController.navigateToChatExport(chatId) },
-            onChatWallpaper = { chatId -> navController.navigateToChatWallpaper(chatId) },
-            onChatDeleted = navigation.onLeft,
-            onOpenMiniApp = navigation.onOpenMiniApp,
-        )
-        chatInfoScreens(
-            onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
-            onBack = back,
-            onLeft = navigation.onLeft,
-            onOpenChat = navigation.onOpenChat,
-            onOpenProfile = openProfile,
-            onOpenMedia = navigation.onOpenMedia,
-            onOpenMessage = navigation.onOpenMessage,
-            onSaved = { navController.popBackStackAfterGroupChange() },
-        )
-        addMembersScreen(onBack = back, onDone = { navController.popBackStackAfterGroupChange() })
-        // "Export chat" of the pane's profile or info page, in the pane too.
-        chatExportScreen(onBack = back)
-        chatWallpaperScreen(onBack = back)
+    val transitioning = rememberPageTransitioning(navController) { true }
+    Box {
+        NavHost(
+            navController = navController,
+            startDestination = start,
+            enterTransition = { centerExpandEnter(motionScheme) },
+            exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+            popEnterTransition = { EnterTransition.None },
+            popExitTransition = { centerExpandExit(motionScheme) },
+            predictivePopEnterTransition = { predictiveBackPopEnter() },
+            // Same centre fold as the button, seeked by the finger — not a second scale+fade clock.
+            predictivePopExitTransition = { predictiveCenterFoldExit(motionScheme) },
+        ) {
+            profileScreen(
+                onBack = back,
+                onOpenChat = navigation.onOpenChat,
+                onOpenProfile = openProfile,
+                onOpenMedia = navigation.onOpenMedia,
+                onOpenMessage = navigation.onOpenMessage,
+                onEditContact = navigation.onEditContact,
+                onExportChat = { chatId -> navController.navigateToChatExport(chatId) },
+                onChatWallpaper = { chatId -> navController.navigateToChatWallpaper(chatId) },
+                onChatDeleted = navigation.onLeft,
+                onOpenMiniApp = navigation.onOpenMiniApp,
+            )
+            chatInfoScreens(
+                onOpen = { route -> navController.navigate(route) { launchSingleTop = true } },
+                onBack = back,
+                onLeft = navigation.onLeft,
+                onOpenChat = navigation.onOpenChat,
+                onOpenProfile = openProfile,
+                onOpenMedia = navigation.onOpenMedia,
+                onOpenMessage = navigation.onOpenMessage,
+                onSaved = { navController.popBackStackAfterGroupChange() },
+            )
+            addMembersScreen(onBack = back, onDone = { navController.popBackStackAfterGroupChange() })
+            // "Export chat" of the pane's profile or info page, in the pane too.
+            chatExportScreen(onBack = back)
+            chatWallpaperScreen(onBack = back)
+        }
+        PageTransitionBarrier(active = transitioning)
     }
 }
 

@@ -301,6 +301,10 @@ private fun TopBarAction(
             onClick = onClick,
             size = tabHeaderActionSize() - 12.dp, // stage2.2: 36dp, as Chats header
             modifier = modifier.semantics { contentDescription = label },
+            // Header circle floating over the recorded list: real
+            // refraction at compact sampling, as the Chats header.
+            sampleBackdrop = true,
+            compactSample = true,
         ) {
             Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
         }
