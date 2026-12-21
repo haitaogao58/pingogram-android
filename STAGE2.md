@@ -151,3 +151,9 @@ minSdk 26，targetSdk 36，SHA256 4096b444…80ac，aapt 校验通过）。
 stage2.1 蓝塑料同一陷阱。修：`GlassBackdropBackground` 双画同一
 aurora，外层 drawBehind 给眼睛、内层记录层给玻璃采样，采样场景与
 可见场景一致。
+自检结论（诚实记录）：Roborazzi record 在 Robolectric 下因
+rememberLayerBackdrop 抛 IllegalArgumentException，产出的是仓库旧
+金图，无法作渲染验收；改为像素模拟 aurora 合成（薄荷/紫/珊瑚/蓝
+结构肉眼可见）+ 双画结构保证可见==采样。真机截图为最终验收。
+stage2.3 APK：CI run 50714479777 debug apk success，arm64，
+SHA256 cd8b0cc91e7e2167253fbe3cd0afd90100fca9a186648b354043defaf337664d。
