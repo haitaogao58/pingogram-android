@@ -64,6 +64,7 @@ import dev.kyralabs.pingogram.core.navigation.ContactsRoute
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.component.plusTop
@@ -162,7 +163,8 @@ internal fun ContactsScreen(
         }
     }
     // Stage 2.6 floating layer: body recorded, header/action group sample it.
-    val screenBackdrop = rememberGlassBackdrop()
+    // Stage 3.2 perf: one recording (the list's), header samples it too.
+    val listBackdrop = rememberGlassBackdrop()
     Scaffold(
         modifier = modifier.nestedScroll(pullReveal.connection).nestedScroll(scrollBehavior.nestedScrollConnection),
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
@@ -170,7 +172,7 @@ internal fun ContactsScreen(
         containerColor = Color.Transparent,
         contentColor = MaterialTheme.colorScheme.onSurface,
         topBar = {
-            CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+            CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
                 ContactsTopBar(state.content, scrollBehavior, pullReveal.fraction, searchFocus, onOpenMyQrCode, onScanQrCode) {
                     onEvent(ContactsEvent.Invite)
                 }
@@ -179,9 +181,9 @@ internal fun ContactsScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         contentWindowInsets = screenContentWindowInsets(),
     ) { innerPadding ->
-        Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+        Box(Modifier.fillMaxSize().glassAuroraBackground()) {
             ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
-                ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding))
+                ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding), listBackdrop)
             }
         }
     }
@@ -282,6 +284,7 @@ private fun ContactsBody(
     callbacks: ContactsCallbacks,
     listState: LazyListState,
     contentPadding: PaddingValues,
+    listBackdrop: dev.kyralabs.pingogram.core.ui.glass.GlassBackdrop,
 ) {
     val onEvent = callbacks.onEvent
     val padded = Modifier.padding(contentPadding)
@@ -302,7 +305,6 @@ private fun ContactsBody(
             // Stage 2.6: search floats over the list (sibling sampling its
             // recording); the list's top padding leaves it room at rest.
             Box(Modifier.fillMaxSize()) {
-                val listBackdrop = rememberGlassBackdrop()
                 Box(Modifier.fillMaxSize().glassContentSource(listBackdrop)) {
                     ContactsList(state, syncControls, callbacks, listState, contentPadding)
                 }

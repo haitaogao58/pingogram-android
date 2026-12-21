@@ -87,6 +87,7 @@ import dev.kyralabs.pingogram.core.ui.component.plusBottom
 import dev.kyralabs.pingogram.core.ui.component.plusTopOf
 import dev.kyralabs.pingogram.core.ui.component.withTop
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import androidx.compose.runtime.CompositionLocalProvider
@@ -207,7 +208,9 @@ internal fun ChatListScreen(
     // Stage 2.6 floating layer: the body (list scrolling full-height under
     // the header) is recorded; header buttons sample it from the top-bar
     // slot, a sibling outside the recording — as the floating bar does.
-    val screenBackdrop = rememberGlassBackdrop()
+    // Stage 3.2 perf: one recording per screen (the list's); the header
+    // samples it too instead of recording the whole body a second time.
+    val listBackdrop = rememberGlassBackdrop()
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
@@ -222,7 +225,7 @@ internal fun ChatListScreen(
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             topBar = {
-              CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+              CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
                 // Stage 1.2: the pull shortcuts overlay the expanded header's
                 // subtitle row (same line, end-aligned) instead of stacking a
                 // separate row under it, so the pull stays short.
@@ -242,7 +245,7 @@ internal fun ChatListScreen(
             snackbarHost = { SnackbarHost(snackbarHostState) },
             contentWindowInsets = insets,
         ) { innerPadding ->
-          Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+          Box(Modifier.fillMaxSize().glassAuroraBackground()) {
             ChatListBody(
                 state,
                 onEvent,
@@ -254,6 +257,7 @@ internal fun ChatListScreen(
                 header,
                 stories,
                 onEditFolder,
+                listBackdrop,
             )
           }
         }
@@ -316,6 +320,7 @@ private fun ChatListBody(
     header: @Composable () -> Unit,
     stories: (@Composable (Modifier) -> Unit)?,
     onEditFolder: ((folderId: Int?) -> Unit)?,
+    listBackdrop: dev.kyralabs.pingogram.core.ui.glass.GlassBackdrop,
 ) {
     val state = rememberShownList(uiState, listStates, folderSwitch)
     val hasStories = stories != null
@@ -348,7 +353,6 @@ private fun ChatListBody(
                 // Stage 2.6: the list is recorded; the folder bar floats over
                 // it as a sibling sampling that recording, so rows bend at
                 // its rim while scrolling (the floating bar's relationship).
-                val listBackdrop = rememberGlassBackdrop()
                 Box(Modifier.fillMaxSize().glassContentSource(listBackdrop).folderSwipe(uiState, folderSwitch, neighbours, onEvent)) {
                     folderLists.of(state.selectedFolderId)(
                         FolderListArgs(

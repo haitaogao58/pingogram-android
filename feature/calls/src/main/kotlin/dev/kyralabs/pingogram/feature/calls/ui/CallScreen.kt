@@ -63,6 +63,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface
 import androidx.compose.material3.Text
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
@@ -579,7 +580,8 @@ private fun OverlayPill(
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
-    Surface(
+    // Stage 3.2: glass pill; the full-screen background Surface above stays solid.
+    GlassMaterialSurface(
         color = MaterialTheme.pingogramColors.mediaOverlay,
         contentColor = MaterialTheme.pingogramColors.onMediaOverlay,
         shape = MaterialTheme.shapes.large,
@@ -1233,7 +1235,7 @@ private fun CallControlsPanel(
         } else {
             MaterialTheme.shapes.extraLarge
         }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = shape, modifier = Modifier.fillMaxWidth()) {
+    GlassMaterialSurface(color = MaterialTheme.colorScheme.surfaceContainerHigh, shape = shape, modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier =
                 Modifier

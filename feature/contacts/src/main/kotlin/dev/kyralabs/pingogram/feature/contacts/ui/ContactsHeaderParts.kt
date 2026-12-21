@@ -24,7 +24,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCard as Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults

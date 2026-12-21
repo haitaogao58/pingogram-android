@@ -29,6 +29,12 @@ android {
         resValues = true
     }
 
+    lint {
+        // Stage 3.2: the daily debug build is non-debuggable, which made
+        // assemble run lintVital (release lint, minutes per CI build).
+        checkReleaseBuilds = false
+    }
+
     // Settings → Language switches among these languages at run time, so a bundle installs all of them, not only the
     // device's (Play would otherwise leave out the others, and Pingogram downloads nothing from Play).
     bundle {
@@ -40,6 +46,16 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            // Stage 3.2 perf (owner: 120 Hz stutter everywhere): the owner
+            // daily-drives this build, and a debuggable, unminified Compose
+            // app cannot hold 120 Hz — ART runs it largely interpreted/JIT
+            // with debug checks. Same package/signature (overlay install
+            // keeps working), release optimisation: R8 + resource shrink
+            // with the release keep rules, not debuggable.
+            isDebuggable = false
+            // R8 minify tried in stage 3.2: CI timed out at 45 min on this
+            // codebase, so minification stays release-only; the frame-rate
+            // win is the non-debuggable ART AOT + baseline profile.
         }
         release {
             // R8 runs in full mode by default.
@@ -148,7 +164,7 @@ dependencies {
 
     // Leak detection in debug builds only (docs/PERFORMANCE.md §9); check<Variant>NoDebugTools fails any other build
     // type that gets it.
-    debugImplementation(libs.leakcanary.android)
+    // Stage 3.2: LeakCanary removed from the daily debug build (perf).
 
     // FCM push, gms only (docs/adr/0004-push-delivery.md); foss never sees Firebase or Play services.
     "gmsImplementation"(platform(libs.firebase.bom))

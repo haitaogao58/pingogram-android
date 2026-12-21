@@ -28,13 +28,13 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButto
 import androidx.compose.material3.IconButtonDefaults
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialInputChip as InputChip
 import androidx.compose.material3.InputChipDefaults
-import androidx.compose.material3.LinearWavyProgressIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLinearWavyProgressIndicator as LinearWavyProgressIndicator
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as SmallExtendedFloatingActionButton
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable

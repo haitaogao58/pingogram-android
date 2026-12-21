@@ -28,7 +28,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as Fi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable

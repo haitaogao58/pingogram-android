@@ -26,7 +26,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButto
 import androidx.compose.material3.IconButtonDefaults
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import androidx.compose.material3.ListItemDefaults
-import androidx.compose.material3.LoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text

@@ -15,7 +15,7 @@ import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconToggleButton as FilledTonalIconToggleButton
-import androidx.compose.material3.HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalContentColor

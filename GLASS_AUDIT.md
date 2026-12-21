@@ -156,3 +156,21 @@ sampleBackdrop=false 半透明玻璃兜底，已逐类标注。
 ## Stage 3.1 收口（2026-12-21）
 
 主清单 1194 处生产调用：已玻璃 1194、剩余 0。剩余 149（AlertDialog 50/Snackbar 43/TopAppBar 34/Dropdown ~13/Secure+Basic TextField 9）经 GlassMaterial/GlassMaterial2 别名包装中央玻璃化；独立窗口半透明玻璃兜底（sampleBackdrop=false，同 GlassParams 滑杆）。写死 refractionScale/edgeAlpha 例外全部删除。详见 STAGE3.1.md。
+
+## Stage 3.2 口径外收口（2026-12-21）
+
+stage3.1 的 1194 口径外五类已收口，实现在 `core/ui/glass/GlassMaterial3.kt`，调用点 import 别名指向它（Material 名保留）。**性能口径：本轮全部 `sampleBackdrop=false` 便宜半透明玻璃**（tint 语义色 × tintScale 滑杆 + sheen + highlight 高光边，同 GlassParams 滑杆），不逐卡/逐指示器跑 `drawBackdrop` lens；只有悬浮底栏等手放悬浮控件真折射。
+
+| 类 | 总数 | 已玻璃 | 排除 | 剩余未玻璃 | 做法 |
+|---|---:|---:|---:|---:|---|
+| Surface | 98 / 83 文件 | 83（别名 81 + CallScreen 显式 GlassMaterialSurface 2） | 15 | 0（排除外） | 语义色转半透明 tint（alpha 上限 0.55，对话框级 tonalElevation 面 0.82 同 AlertDialog 口径），尊重调用点 shape（搜索胶囊/圆形/分段角），未指定 shape 统一 GlassRowShape 20dp；tonal/shadow elevation 去掉；MiniApp 底栏贴边显式 RectangleShape |
+| LoadingIndicator | 61 / 54 文件 | 61 | 0 | 0 | 玻璃圆底托（selectedTint 半透明+高光边）垫在 morph 多边形后，底托随指示器自身尺寸、居中 Box 承接 fillMaxWidth/align/weight/animateItem 等 modifier 语义；指示器颜色不动（按钮内保持 content color） |
+| LinearWavyProgressIndicator | 36 / 31 文件 | 36 | 0 | 0 | 指示器自身 bounds 内画玻璃胶囊底托（无额外布局节点）；wave/track 颜色不动（音频/清单 accent、录音电平透明 track 是语义色） |
+| Tab | 1（SearchTabRow） | 1 | 0 | 0 | 选中态玻璃指示器本已存在（随 pager 布局相位滑动的 chatsGlass 玻璃 pill）；GlassMaterialTab 透传不叠第二层，避免双 tint、整槽描边与滑动跳变 |
+| HorizontalDivider | 12 / 8 文件 | 12 | 0 | 0 | 线色 alpha 跟 tint 滑杆（下限 0.45 防功能分隔线消失）+ 中部 sheen 高光渐变 + 顶部高光发丝线，跟 sheen/highlight 滑杆 |
+
+Surface 排除 15 处逐类：@Preview/预览基础设施 9（PingogramPreview 包装 1、StartCall/InvitePeople/PollVoters/Focus/ProfileMusic×2/MakeSticker/StoryPeople 预览 8）、Color.Transparent 容器 3（Composer ChatBottomBar 1；Contacts/Settings 搜索框 2 本已 liquidGlass modifier + 透明色，不叠第二层）、整屏背景 2（CallScreen/GroupCallScreen fillMaxSize，CallScreen 内 OverlayPill 与 SelfView 卡已显式玻璃化）、演示横幅 1（DemoBanner，正式版取消）。生产内的模拟预览面（壁纸预览/主题预览气泡/欢迎预览等）按字面口径已玻璃化，未排除。
+
+同轮性能取舍：`glassRow()`（GlassMaterial.kt，ListItem/设置行等全宽行）改 `sampleBackdrop=false`——每行全宽 lens 是滚动卡顿主因之一；tint（surface 0.38）不变，fallback 半透明玻璃+高光边，同滑杆驱动。行/卡/指示器不再真折射是明确取舍，真折射只留悬浮层。
+
+注：仓内仍有约 30 处这五类组件的无调用残留 import（多为 KDoc 链接引用），非调用点，不计入剩余。

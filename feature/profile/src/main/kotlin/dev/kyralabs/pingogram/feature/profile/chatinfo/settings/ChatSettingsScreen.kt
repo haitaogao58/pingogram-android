@@ -10,7 +10,7 @@ import androidx.compose.material3.IconButtonDefaults
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconToggleButton as IconToggleButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect

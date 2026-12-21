@@ -9,7 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import androidx.compose.material3.ListItemDefaults

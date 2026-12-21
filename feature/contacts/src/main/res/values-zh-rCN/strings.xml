@@ -107,7 +107,6 @@
     <string name="contacts_action_invite">邀请</string>
     <string name="contacts_action_my_qr">我的二维码</string>
     <string name="contacts_action_scan">扫一扫</string>
-    <string name="contacts_online_now">当前在线</string>
     <string name="contacts_online_person">%1$s，在线</string>
     <string name="birthdays_title">生日</string>
     <string name="birthdays_back">返回</string>

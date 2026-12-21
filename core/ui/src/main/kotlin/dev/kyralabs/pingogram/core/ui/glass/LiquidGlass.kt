@@ -24,6 +24,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -72,6 +73,9 @@ import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.Canvas
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -100,6 +104,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kyralabs.pingogram.core.ui.glass.liquid.InnerShadow
@@ -341,13 +346,21 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
  */
 
 /** Decodes the custom background like AiYuPlayer AppBackground (full res, sample only past 4320x7680). */
+// Stage 3.2 perf: one shared decode. Every screen's glassContentSource used
+// to decode the full-resolution custom background again (4+ copies in RAM).
+private var customBackgroundCacheUri: Uri? = null
+private var customBackgroundCache by mutableStateOf<ImageBitmap?>(null)
+
 @Composable
 private fun rememberCustomBackground(): ImageBitmap? {
     val context = LocalContext.current
     val uri = GlassSettings.backgroundUri
-    var bitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(uri) {
-        bitmap = if (uri == null) null else withContext(Dispatchers.IO) {
+        if (uri == customBackgroundCacheUri && (uri == null || customBackgroundCache != null)) {
+            return@LaunchedEffect
+        }
+        customBackgroundCacheUri = uri
+        customBackgroundCache = if (uri == null) null else withContext(Dispatchers.IO) {
             runCatching {
                 context.contentResolver.openInputStream(uri)?.use { input ->
                     val bytes = input.readBytes()
@@ -363,7 +376,7 @@ private fun rememberCustomBackground(): ImageBitmap? {
             }.getOrNull()
         }
     }
-    return bitmap
+    return if (uri == null) null else customBackgroundCache
 }
 
 private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
@@ -396,10 +409,7 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
 
 @Composable
 fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier, visible: Boolean = true) {
-    val colors = MaterialTheme.colorScheme
-    val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
     val custom = rememberCustomBackground()
-    val bgBlur = GlassSettings.params.backgroundBlur
     // Painted twice, deliberately: the recorded layer is what in-page
     // glass samples, the outer drawBehind is what the eye sees. Stage
     // 2.3's first cut painted only inside the recording and the aurora
@@ -408,13 +418,13 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
     // stage 2.1's blue plastic. Same drawing both times, so sampled
     // scene and visible scene match, as the floating bar's do.
     Box(
-        if (visible) modifier.drawBehind { drawAurora(colors, strength, custom, bgBlur) } else modifier
+        if (visible) modifier.cachedAuroraBackground(custom) else modifier
     ) {
         Box(
             Modifier
                 .fillMaxSize()
                 .glassBackdropSource(backdrop)
-                .drawBehind { drawAurora(colors, strength, custom, bgBlur) }
+                .cachedAuroraBackground(custom)
         )
     }
 }
@@ -422,11 +432,35 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
 /** Paints the same aurora visibly (stage 2.4: inside the content recording, so the bar refracts it too). */
 @Composable
 fun Modifier.glassAuroraBackground(): Modifier {
-    val colors = MaterialTheme.colorScheme
-    val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
     val custom = rememberCustomBackground()
-    val bgBlur = GlassSettings.params.backgroundBlur
-    return drawBehind { drawAurora(colors, strength, custom, bgBlur) }
+    return cachedAuroraBackground(custom)
+}
+
+/**
+ * Stage 3.2 perf: the aurora is ten full-screen radial gradients; painting
+ * them into every backdrop recording every frame was ~30 full-screen
+ * gradient passes at 120 Hz. Rasterise once into a bitmap (rebuilt only
+ * when size/theme/strength changes — snapshot reads inside drawWithCache
+ * invalidate the cache, not composition) and blit it. Same pixels.
+ */
+@Composable
+private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
+    val colors = MaterialTheme.colorScheme
+    return drawWithCache {
+        val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
+        val bgBlur = GlassSettings.params.backgroundBlur
+        if (custom != null) {
+            onDrawBehind { drawAurora(colors, strength, custom, bgBlur) }
+        } else {
+            val w = size.width.toInt().coerceAtLeast(1)
+            val h = size.height.toInt().coerceAtLeast(1)
+            val bitmap = ImageBitmap(w, h)
+            CanvasDrawScope().draw(this, layoutDirection, Canvas(bitmap), size) {
+                drawAurora(colors, strength, null, bgBlur)
+            }
+            onDrawBehind { drawImage(bitmap) }
+        }
+    }
 }
 
 private fun DrawScope.drawAurora(
@@ -613,7 +647,9 @@ fun Modifier.liquidGlass(
     edgeAlpha: Float = GlassCanonical.IN_PAGE_EDGE_ALPHA,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
-    val gp = GlassSettings.params
+    // Stage 3.2 perf: GlassParams is read inside the draw-phase lambdas
+    // below, not in composition — dragging a slider used to recompose
+    // every glass component in the tree (1194 call sites).
     val edge = MaterialTheme.colorScheme.outline
     val resolvedTint =
         if (tint == Color.Unspecified) GlassCanonical.surfaceTint(MaterialTheme.colorScheme) else tint
@@ -627,6 +663,7 @@ fun Modifier.liquidGlass(
             backdrop = backdrop.layerBackdrop,
             shape = { shape },
             effects = {
+                val gp = GlassSettings.params
                 val press = pressProgress().coerceIn(0f, 1f)
                 padding = maxOf(padding, 40.dp.toPx())
                 vibrancy(gp.saturation)
@@ -709,11 +746,11 @@ fun GlassButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val press by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = GlassSprings.press,
-        label = "glassPress",
-    )
+    val pressAnim = remember { Animatable(0f) }
+    LaunchedEffect(pressed) {
+        pressAnim.animateTo(if (pressed) 1f else 0f, GlassSprings.press)
+    }
+    val press: () -> Float = { pressAnim.value }
     val resolvedContentColor =
         if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor
     CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
@@ -724,7 +761,7 @@ fun GlassButton(
                 .liquidGlass(
                     shape = shape,
                     tint = tint,
-                    pressProgress = { press },
+                    pressProgress = press,
                     pressScaleX = 1.045f,
                     pressScaleY = 0.965f,
                     sampleBackdrop = sampleBackdrop,
@@ -732,9 +769,9 @@ fun GlassButton(
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
-                        radius = 8.dp * press,
+                        radius = 8.dp * press(),
                         color = Color.Black.copy(alpha = 0.18f),
-                        alpha = press,
+                        alpha = press(),
                     )
                 }
                 .clickable(
@@ -769,11 +806,11 @@ fun GlassIconButton(
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
-    val press by animateFloatAsState(
-        targetValue = if (pressed) 1f else 0f,
-        animationSpec = GlassSprings.press,
-        label = "glassIconPress",
-    )
+    val pressAnim = remember { Animatable(0f) }
+    LaunchedEffect(pressed) {
+        pressAnim.animateTo(if (pressed) 1f else 0f, GlassSprings.press)
+    }
+    val press: () -> Float = { pressAnim.value }
     val resolvedContentColor =
         if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else contentColor
     CompositionLocalProvider(LocalContentColor provides resolvedContentColor) {
@@ -785,7 +822,7 @@ fun GlassIconButton(
                 .liquidGlass(
                     shape = shape,
                     tint = tint,
-                    pressProgress = { press },
+                    pressProgress = press,
                     pressScaleX = 1.12f,
                     pressScaleY = 1.12f,
                     sampleBackdrop = sampleBackdrop,
@@ -793,9 +830,9 @@ fun GlassIconButton(
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
-                        radius = 7.dp * press,
+                        radius = 7.dp * press(),
                         color = Color.Black.copy(alpha = 0.18f),
-                        alpha = press,
+                        alpha = press(),
                     )
                 }
                 .clickable(
@@ -890,9 +927,18 @@ fun GlassBottomBar(
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
+        // Spec read without observation: bounce slider must not recompose
+        // the bar (stage 3.2); it applies on next composition of the bar.
+        val indicatorSpec = remember {
+            Snapshot.withoutReadObservation {
+                spring<androidx.compose.ui.unit.Dp>(
+                    dampingRatio = GlassSprings.slideDamping, stiffness = 380f,
+                )
+            }
+        }
         val indicatorOffset by animateDpAsState(
             targetValue = itemWidth * selectedIndex.coerceIn(0, items.lastIndex),
-            animationSpec = spring(dampingRatio = GlassSprings.slideDamping, stiffness = 380f),
+            animationSpec = indicatorSpec,
             label = "glassBottomBarIndicator",
         )
         // Sliding selected indicator (mint glass pill).
@@ -955,14 +1001,24 @@ fun GlassSlider(
     val fraction = ((value - valueRange.start) /
         (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f))
         .coerceIn(0f, 1f)
+    val trackSpec = remember {
+        Snapshot.withoutReadObservation {
+            spring<androidx.compose.ui.unit.Dp>(dampingRatio = GlassSprings.slideDamping, stiffness = 500f)
+        }
+    }
+    val thumbSpec = remember {
+        Snapshot.withoutReadObservation {
+            spring<Float>(dampingRatio = GlassSprings.popDamping, stiffness = 500f)
+        }
+    }
     val trackHeight by animateDpAsState(
         targetValue = if (dragging) 18.dp else 12.dp,
-        animationSpec = spring(dampingRatio = GlassSprings.slideDamping, stiffness = 500f),
+        animationSpec = trackSpec,
         label = "glassSliderTrack",
     )
     val thumbScale by animateFloatAsState(
         targetValue = if (dragging) 1.3f else 1f,
-        animationSpec = spring(dampingRatio = GlassSprings.popDamping, stiffness = 500f),
+        animationSpec = thumbSpec,
         label = "glassSliderThumb",
     )
 

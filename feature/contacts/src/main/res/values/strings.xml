@@ -140,7 +140,6 @@
     <string name="contacts_action_invite">Invite</string>
     <string name="contacts_action_my_qr">My QR</string>
     <string name="contacts_action_scan">Scan</string>
-    <string name="contacts_online_now">Online now</string>
     <string name="contacts_online_person">%1$s, online</string>
     <!-- The Birthdays page (FR-X18): contacts with a birthday these days. -->
     <string name="birthdays_title">Birthdays</string>

@@ -269,7 +269,18 @@ fun PingogramApp(
                                 // recording, so the bar refracts aurora + sheet + rows
                                 // (was: content only, white pill over empty areas).
                                 .glassAuroraBackground()
-                                .glassBackdropSource(contentBackdrop),
+                                // Stage 3.2 perf: recording the whole nav content
+                                // full-screen every frame only feeds the floating
+                                // bar; in a chat (bar hidden) it was pure cost and
+                                // made open/return transitions stutter. Record
+                                // only while the bar can be on screen.
+                                .then(
+                                    if (floatingBar && showNavigation && currentTab != null) {
+                                        Modifier.glassBackdropSource(contentBackdrop)
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
                         ) {
                             CompositionLocalProvider(
                                 // Stage 2.1: in-page glass (header buttons, folder bar, cards)

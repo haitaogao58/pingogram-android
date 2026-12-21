@@ -107,7 +107,6 @@
     <string name="contacts_action_invite">அழை</string>
     <string name="contacts_action_my_qr">என் QR</string>
     <string name="contacts_action_scan">ஸ்கேன்</string>
-    <string name="contacts_online_now">இப்போது ஆன்லைனில்</string>
     <string name="contacts_online_person">%1$s, ஆன்லைனில்</string>
     <string name="birthdays_title">பிறந்தநாட்கள்</string>
     <string name="birthdays_back">பின்செல்</string>

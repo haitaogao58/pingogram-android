@@ -34,9 +34,7 @@ import dev.kyralabs.pingogram.core.ui.component.LocalIsDemo
 import dev.kyralabs.pingogram.core.ui.component.TabHeader
 import dev.kyralabs.pingogram.core.ui.component.TabHeaderTitle
 import dev.kyralabs.pingogram.core.ui.component.screenContentWindowInsets
-import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
-import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
-import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
@@ -137,7 +135,6 @@ internal fun SettingsScreen(
     summaries: SettingsHomeSummaries = SettingsHomeSummaries(),
 ) {
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
-    val screenBackdrop = rememberGlassBackdrop() // stage2.6 floating header/search
     val search = rememberSettingsSearch()
     // Closing search (back, or the bar's back) follows the predictive back gesture: home cross-fades back in with its
     // progress (docs/DESIGN_SYSTEM.md §5.1, Q-08).
@@ -159,12 +156,15 @@ internal fun SettingsScreen(
         // The tabs' large header, as Chats and Contacts have it (owner decision 2026-11-07); pages keep the medium bar.
         // The header and the search bar cross-fade on the effects springs, the height between them on the default
         // spatial one (docs/DESIGN_SYSTEM.md §6 "In-chat search"), so the page below moves rather than jumps.
-        topBar = { CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) { SettingsHomeTopBar(searching, crossfade, search, scrollBehavior) } },
+        // Stage 3.2 perf: no whole-screen recording here (it re-recorded
+        // every settings row each scroll frame); the header glass samples
+        // the aurora background backdrop like other in-page glass.
+        topBar = { SettingsHomeTopBar(searching, crossfade, search, scrollBehavior) },
         snackbarHost = { SnackbarHost(snackbarHostState) },
         // The floating navigation bar covers the bottom of top-level screens.
         contentWindowInsets = screenContentWindowInsets(),
     ) { innerPadding ->
-      Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+      Box(Modifier.fillMaxSize().glassAuroraBackground()) {
         // Without headings between them the groups sit closer, as in the account menus.
         SettingsContent(innerPadding, groupSpacing = MaterialTheme.spacing.medium) {
             // Home and the results cross-fade as search opens and closes; typing changes the results in place.

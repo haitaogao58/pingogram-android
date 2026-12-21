@@ -604,9 +604,15 @@ fun GlassMaterialCard(
 
 @Composable
 internal fun Modifier.glassRow(): Modifier =
+    // Stage 3.2 performance: rows are full-width and many on screen while
+    // scrolling, so each one running the drawBackdrop lens was a main
+    // scroll-jank cost. Rows use the cheap translucent fallback instead
+    // (same tint, sheen and highlight rim, same GlassParams sliders, no
+    // backdrop sampling); only floating controls refract for real.
     clip(GlassRowShape).liquidGlass(
         shape = GlassRowShape,
         tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+        sampleBackdrop = false,
     )
 
 @Composable

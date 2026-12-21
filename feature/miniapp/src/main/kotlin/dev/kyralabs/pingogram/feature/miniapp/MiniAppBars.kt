@@ -18,11 +18,11 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as Fi
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import androidx.compose.material3.Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -103,7 +104,8 @@ internal fun MiniAppBottomBar(
     val secondary = chrome.secondaryButton
     if (main == null && secondary == null) return
     val colors = MaterialTheme.colorScheme
-    Surface(color = colors.pageColor(chrome.bottomBarColor, colors.surfaceContainer)) {
+    // Edge-to-edge bar: glass tint/highlight, but no rounded corners at the screen edge.
+    Surface(shape = RectangleShape, color = colors.pageColor(chrome.bottomBarColor, colors.surfaceContainer)) {
         val gap = Arrangement.spacedBy(MaterialTheme.spacing.small)
         val padding = Modifier.navigationBarsPadding().padding(MaterialTheme.spacing.medium)
         val first = chrome.secondaryPosition in listOf(SecondaryButtonPosition.Left, SecondaryButtonPosition.Top)
