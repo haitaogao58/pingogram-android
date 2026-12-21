@@ -131,3 +131,13 @@
 3. **补玻璃组件缺口**：GlassChip 生产启用（对齐 selectedTint）、玻璃 toggle 图标钮、GlassSwitch（或改造 CheckSwitch）、GlassSlider 支持 steps。
 4. **后续阶段**：profile/media/calls/miniapp/auth/scanner/feedback 全面换组件；宽屏 rail 玻璃化；overlay 同窗口方案只评估 chat 消息菜单/附件面板两个最高频独立窗口面。
 5. **不做/慎做**：Badge 保持实色；`ContentSheet`/整页 Surface 不折射；长列表行用半透明假玻璃而非逐行 drawBackdrop；底栏 canonical 参数勿动（§2）。
+
+## stage2.2 状态更新（2026-12-21）
+- 页内玻璃采样层改 pastel aurora + ContentSheet 半透明（sheet 0.80 /
+  surround 0.60），删饱和 primary/secondary 光晕蓝洗；文件夹 tint
+  收回 canonical（surfaceTint 0.05 / selectedTint 0.32），
+  IN_PAGE_EDGE_ALPHA 0.22。底栏玻璃参数不动，宽度 400→368dp。
+- 视觉自检 workflow `glass-selfcheck.yml` 新增；contacts record 成功，
+  chats/app screenshot test 被既有 stale 测试编译错误挡住
+  （ChatListProxyButtonTest openProxies、PingogramNavigationBarTest
+  BarNewChatButton），待清理后才能全量自检。
