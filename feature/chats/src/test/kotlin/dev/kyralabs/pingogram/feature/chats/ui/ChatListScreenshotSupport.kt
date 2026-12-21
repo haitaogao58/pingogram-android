@@ -4,7 +4,13 @@ import android.app.UiModeManager
 import android.content.ComponentName
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import dev.kyralabs.pingogram.core.ui.glass.GlassBackdropBackground
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
@@ -82,10 +88,17 @@ fun ScreenshotTheme(
         shadowOf(LocalContext.current.getSystemService(UiModeManager::class.java)).setContrast(1f)
     }
     PingogramTheme(themeMode = variant.themeMode, dynamicColor = false, amoled = variant.amoled) {
-        CompositionLocalProvider(
-            LocalLayoutDirection provides variant.layoutDirection,
-            LocalIllustrationStill provides true,
-            content = content,
-        )
+        // Stage 2.3: mirror PingogramApp's layers so goldens show the
+        // aurora wallpaper in-page glass refracts, not a bare white sheet.
+        val backdrop = rememberGlassBackdrop()
+        Box(Modifier.fillMaxSize()) {
+            GlassBackdropBackground(backdrop, Modifier.fillMaxSize())
+            CompositionLocalProvider(
+                LocalLayoutDirection provides variant.layoutDirection,
+                LocalIllustrationStill provides true,
+                LocalGlassBackdrop provides backdrop,
+                content = content,
+            )
+        }
     }
 }

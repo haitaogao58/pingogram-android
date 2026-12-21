@@ -138,3 +138,11 @@ BarNewChatButton 未解析的既有问题）；自检 run 50706278046
   对话/通讯录/设置/聊天所有页面，采样层与可见身后同一场景。
 - 外观页新增「背景强度」滑杆（`gp_background_strength`，0–150%，
   默认 85% 明显可见，0 = 纯色面），实时生效、持久化、恢复默认包含。
+构建记录 stage2.3：提交 `2af9ab18` 推 fork；CI run 50711518280
+debug apk / quick checks 成功（check 分片仍已知风格/金图红）。
+APK `~/workspace/your_files/LiquidGlassTG-stage2.3-debug.apk`
+（arm64，89,010,679 字节，包名 dev.kyralabs.pingogram.debug，
+minSdk 26，targetSdk 36，SHA256 4096b444…80ac，aapt 校验通过）。
+自检 run 50711614935 record 失败但产物已下载看图：截图测试孤立渲染
+屏幕、不带 PingogramApp 的背景层，图里看不到 aurora，不能作验收依据；
+已把背景层接进 chats/contacts 的 ScreenshotTheme 后重跑。
