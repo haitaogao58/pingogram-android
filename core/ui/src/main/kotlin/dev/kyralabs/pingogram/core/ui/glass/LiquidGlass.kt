@@ -161,7 +161,7 @@ data class GlassParams(
     // "背景强度" 0..1.5 (stage 2.3): strength of the visible aurora
     // wallpaper layer in-page glass refracts (GlassBackdropBackground).
     // Default is clearly visible; 0 turns it back to a plain surface.
-    val backgroundStrength: Float = 0.85f,
+    val backgroundStrength: Float = 0.45f,
 )
 
 object GlassSettings {
@@ -232,7 +232,7 @@ object GlassCanonical {
     const val SELECTED_TINT_ALPHA = 0.32f
     const val PRIMARY_TINT_ALPHA = 0.5f
     const val REFRACTION_SCALE = 1f
-    const val IN_PAGE_EDGE_ALPHA = 0.22f
+    const val IN_PAGE_EDGE_ALPHA = 0f
 
     fun surfaceTint(colors: ColorScheme): Color =
         colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
@@ -277,7 +277,7 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
  * ([GlassParams.backgroundStrength], default 0.85, 0 = plain surface).
  */
 @Composable
-fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
+fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier, visible: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
     // Painted twice, deliberately: the recorded layer is what in-page
@@ -288,7 +288,7 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
     // stage 2.1's blue plastic. Same drawing both times, so sampled
     // scene and visible scene match, as the floating bar's do.
     Box(
-        modifier.drawBehind { drawAurora(colors, strength) }
+        if (visible) modifier.drawBehind { drawAurora(colors, strength) } else modifier
     ) {
         Box(
             Modifier
@@ -297,6 +297,14 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
                 .drawBehind { drawAurora(colors, strength) }
         )
     }
+}
+
+/** Paints the same aurora visibly (stage 2.4: inside the content recording, so the bar refracts it too). */
+@Composable
+fun Modifier.glassAuroraBackground(): Modifier {
+    val colors = MaterialTheme.colorScheme
+    val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
+    return drawBehind { drawAurora(colors, strength) }
 }
 
 private fun DrawScope.drawAurora(colors: ColorScheme, strength: Float) {
@@ -331,28 +339,21 @@ private fun DrawScope.drawAurora(colors: ColorScheme, strength: Float) {
     // Saturated glows in every region a glass piece can sit:
     // header/folder bar (top), action rows (upper third),
     // search and list rows (middle), bottom bar zone.
-    glow(mint, Offset(w * 0.02f, h * 0.02f), w * 0.95f, 0.52f)
-    glow(violet, Offset(w * 1.02f, h * 0.08f), w * 0.90f, 0.50f)
-    glow(coral, Offset(w * 0.0f, h * 0.42f), w * 0.95f, 0.42f)
-    glow(blue, Offset(w * 1.05f, h * 0.58f), w * 0.90f, 0.44f)
-    glow(violet, Offset(w * 0.10f, h * 0.88f), w * 0.95f, 0.46f)
-    glow(mint, Offset(w * 0.95f, h * 1.02f), w * 0.90f, 0.44f)
+    glow(mint, Offset(w * 0.02f, h * 0.02f), w * 0.95f, 0.30f)
+    glow(violet, Offset(w * 1.02f, h * 0.08f), w * 0.90f, 0.28f)
+    glow(coral, Offset(w * 0.0f, h * 0.42f), w * 0.95f, 0.24f)
+    glow(blue, Offset(w * 1.05f, h * 0.58f), w * 0.90f, 0.25f)
+    glow(violet, Offset(w * 0.10f, h * 0.88f), w * 0.95f, 0.26f)
+    glow(mint, Offset(w * 0.95f, h * 1.02f), w * 0.90f, 0.25f)
     // Hard-edged shapes: sharp boundaries for the lens to bend
     // (player v1.3.1). A smooth gradient refracts invisibly.
-    fun spot(color: Color, center: Offset, radius: Float, alpha: Float) {
-        drawCircle(
-            color = color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
-            radius = radius,
-            center = center,
-        )
-    }
-    spot(mint, Offset(w * 0.80f, h * 0.17f), w * 0.17f, 0.34f)
-    spot(violet, Offset(w * 0.14f, h * 0.30f), w * 0.11f, 0.38f)
-    spot(blue, Offset(w * 0.90f, h * 0.70f), w * 0.13f, 0.36f)
-    spot(coral, Offset(w * 0.08f, h * 0.76f), w * 0.14f, 0.32f)
+    glow(mint, Offset(w * 0.80f, h * 0.17f), w * 0.22f, 0.20f)
+    glow(violet, Offset(w * 0.14f, h * 0.30f), w * 0.16f, 0.20f)
+    glow(blue, Offset(w * 0.90f, h * 0.70f), w * 0.18f, 0.20f)
+    glow(coral, Offset(w * 0.08f, h * 0.76f), w * 0.19f, 0.18f)
     // Ring, upper-left of centre.
     drawCircle(
-        color = violet.copy(alpha = (0.50f * strength).coerceIn(0f, 1f)),
+        color = violet.copy(alpha = (0.16f * strength).coerceIn(0f, 1f)),
         radius = w * 0.30f,
         center = Offset(w * 0.06f, h * 0.52f),
         style = Stroke(width = 3.dp.toPx()),
@@ -364,7 +365,7 @@ private fun DrawScope.drawAurora(colors: ColorScheme, strength: Float) {
         drawRect(
             brush = Brush.horizontalGradient(
                 listOf(
-                    coral.copy(alpha = (0.40f * strength).coerceIn(0f, 1f)),
+                    coral.copy(alpha = (0.14f * strength).coerceIn(0f, 1f)),
                     Color.Transparent,
                 )
             ),
@@ -778,6 +779,7 @@ fun GlassBottomBar(
                     shape = shape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     edgeAlpha = 0f,
+                    refractionScale = 0.5f,
                 )
         )
         Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -921,6 +923,7 @@ fun GlassSlider(
                 .liquidGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                    refractionScale = 0.5f,
                 )
         )
     }

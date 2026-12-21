@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Box
@@ -202,9 +204,9 @@ internal fun MuteToggle(
         onClick = { onSetMuted(!isMuted) },
         tint =
             if (isMuted) {
-                colors.secondaryContainer.copy(alpha = 0.5f)
+                colors.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
             } else {
-                colors.primaryContainer.copy(alpha = 0.65f)
+                colors.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
             },
         contentColor = if (isMuted) colors.onSurface else colors.onPrimaryContainer,
     ) {

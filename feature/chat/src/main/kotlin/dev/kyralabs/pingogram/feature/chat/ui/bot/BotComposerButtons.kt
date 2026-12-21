@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.bot
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -79,7 +81,7 @@ internal fun BotStartButton(
         GlassButton(
             onClick = onStart,
             enabled = !start.isStarting,
-            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
             Text(stringResource(R.string.bot_start), style = MaterialTheme.typography.labelLargeEmphasized)

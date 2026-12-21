@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
@@ -118,8 +120,7 @@ internal fun ChatTopBar(
         modifier =
             modifier.chatGlass(
                 shape = barShape,
-                tint = containerColor.copy(alpha = 0.55f),
-                refractionScale = 0.7f,
+                tint = containerColor.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
             ),
         contentKey = { it != null },
         label = "ChatTopBar",

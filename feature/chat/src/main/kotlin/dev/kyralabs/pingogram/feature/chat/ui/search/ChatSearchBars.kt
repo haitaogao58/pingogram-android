@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.search
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -100,7 +102,6 @@ internal fun ChatSearchTopBar(
             modifier.chatGlass(
                 shape = RoundedCornerShape(bottomStart = 24.dp, bottomEnd = 24.dp),
                 tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.55f),
-                refractionScale = 0.7f,
             ),
     ) {
         Box(
@@ -120,7 +121,6 @@ internal fun ChatSearchTopBar(
                         .chatGlass(
                             shape = SearchBarDefaults.inputFieldShape,
                             tint = SearchBarDefaults.colors().containerColor.copy(alpha = 0.62f),
-                            refractionScale = 0.7f,
                         ),
             ) {
                 SearchBarDefaults.InputField(
@@ -182,8 +182,7 @@ internal fun ChatSearchBottomBar(
                 .padding(horizontal = 8.dp, vertical = 4.dp)
                 .chatGlass(
                     shape = RoundedCornerShape(28.dp),
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
-                    refractionScale = 0.7f,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                 ),
     ) {
         Row(

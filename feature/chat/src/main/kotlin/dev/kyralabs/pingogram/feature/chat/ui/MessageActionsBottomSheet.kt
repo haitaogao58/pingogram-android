@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
@@ -112,7 +114,6 @@ internal fun MessageActionsBottomSheet(
                     shape = RoundedCornerShape(28.dp),
                     tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
                     sampleBackdrop = false,
-                    refractionScale = 0.7f,
                 ).padding(top = 4.dp),
         ) {
         AnimatedContent(
@@ -211,7 +212,7 @@ internal fun MoreReactionsButton(
     ChatGlassIconButton(
         onClick = onClick,
         size = IconButtonDefaults.mediumContainerSize().width,
-        tint = scheme.surfaceContainerHighest.copy(alpha = 0.55f),
+        tint = scheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
         contentColor = scheme.onSurfaceVariant,
         sampleBackdrop = sampleBackdrop,
     ) {
@@ -244,7 +245,6 @@ private fun ActionItem(
                     shape = RoundedCornerShape(20.dp),
                     tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
                     sampleBackdrop = false,
-                    refractionScale = 0.7f,
                 ),
         leadingContent = { Icon(painterResource(action.icon), contentDescription = null) },
         colors =

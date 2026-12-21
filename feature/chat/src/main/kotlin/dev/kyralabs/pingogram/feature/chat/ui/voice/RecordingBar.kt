@@ -83,7 +83,6 @@ internal fun RecordingBar(
                 .chatGlass(
                     shape = MaterialTheme.shapes.extraLarge,
                     tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f),
-                    refractionScale = 0.7f,
                 ),
     ) {
         StateCrossfade(

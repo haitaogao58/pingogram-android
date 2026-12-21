@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.AnimationSpec
@@ -95,7 +97,7 @@ internal fun JumpToBottomButton(
                     .sizeIn(minWidth = height, minHeight = height)
                     .chatGlass(
                         shape = RoundedCornerShape(50),
-                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                     )
                     .animateContentSize(motionScheme.defaultSpatialSpec())
                     .semantics { contentDescription = spokenList(resources, listOf(label, unread)) },
@@ -261,7 +263,7 @@ private fun JumpToMentionButton(
             onClick = onClick,
             modifier = Modifier.semantics { contentDescription = spokenList(resources, listOf(label, mentions)) },
             size = ButtonDefaults.MediumContainerHeight,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Text(

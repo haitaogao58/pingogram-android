@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -149,7 +151,7 @@ private fun FloatingDatePillSearch(
                 .size(IconButtonDefaults.extraSmallContainerSize())
                 .chatGlass(
                     shape = CircleShape,
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                 ),
         )
         IconButton(

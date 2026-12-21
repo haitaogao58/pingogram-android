@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.attach
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
@@ -149,7 +151,7 @@ private fun AttachTile(
                     .fillMaxWidth()
                     .height(IconButtonDefaults.mediumContainerSize().height),
             size = IconButtonDefaults.mediumContainerSize().height,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shape = RoundedCornerShape(50),
             sampleBackdrop = false,

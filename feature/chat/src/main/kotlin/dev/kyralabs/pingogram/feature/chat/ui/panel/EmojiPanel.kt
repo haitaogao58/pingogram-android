@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.panel
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -191,9 +193,9 @@ private fun PanelTabBar(
                                         },
                                     tint =
                                         if (selected) {
-                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)
+                                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
                                         } else {
-                                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.32f)
+                                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
                                         },
                                     refractionScale = 0.6f,
                                 ),

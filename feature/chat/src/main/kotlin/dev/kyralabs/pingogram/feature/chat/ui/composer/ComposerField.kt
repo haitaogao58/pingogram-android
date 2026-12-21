@@ -227,7 +227,6 @@ private fun pillDecorator(
                         shape = shape,
                         tint = containerColor.copy(alpha = 0.62f),
                         sampleBackdrop = sampleBackdrop,
-                        refractionScale = 0.7f,
                     ),
             )
             Row(Modifier.padding(spacing.extraSmall), verticalAlignment = Alignment.Bottom) {

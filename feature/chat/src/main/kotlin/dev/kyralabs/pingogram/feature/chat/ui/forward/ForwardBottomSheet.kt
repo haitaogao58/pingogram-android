@@ -128,7 +128,6 @@ internal fun ForwardBottomSheet(
                     shape = RoundedCornerShape(28.dp),
                     tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
                     sampleBackdrop = false,
-                    refractionScale = 0.7f,
                 ).padding(top = 8.dp),
         ) {
             Column {
@@ -257,7 +256,6 @@ internal fun ChatSearchField(
                     shape = SearchBarDefaults.inputFieldShape,
                     tint = SearchBarDefaults.colors().containerColor.copy(alpha = 0.62f),
                     sampleBackdrop = false,
-                    refractionScale = 0.7f,
                 ),
     ) {
         SearchBarDefaults.InputField(

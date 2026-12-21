@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -109,7 +111,7 @@ internal fun MessageChannelButton(
 private fun PaidNote(text: String) {
     GlassPanel(
         shape = MaterialTheme.shapes.large,
-        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
+        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
     ) {
         Row(
             modifier =

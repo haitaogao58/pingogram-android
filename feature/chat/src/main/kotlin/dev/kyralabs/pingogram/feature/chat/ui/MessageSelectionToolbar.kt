@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
@@ -76,7 +78,7 @@ internal fun MessageSelectionToolbar(
         modifier =
             modifier.chatGlass(
                 shape = RoundedCornerShape(50),
-                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             ),
         colors =
             FloatingToolbarDefaults.vibrantFloatingToolbarColors(
@@ -94,7 +96,7 @@ internal fun MessageSelectionToolbar(
                 ToolbarTooltip(label) {
                     ChatGlassIconButton(
                         onClick = { onAction(action) },
-                        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                        tint = MaterialTheme.colorScheme.surface.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     ) {
                         Icon(painter = painterResource(action.icon), contentDescription = label)

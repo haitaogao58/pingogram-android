@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationSpec
@@ -328,7 +330,7 @@ private fun ReactionsBar(
     Box(
         Modifier.chatGlass(
             shape = CircleShape,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
         ),
     ) {
         Row(
@@ -382,8 +384,7 @@ private fun MenuGroups(
                 modifier =
                     Modifier.chatGlass(
                         shape = MenuDefaults.groupShape(groupIndex, groups.size).shape,
-                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
-                        refractionScale = 0.7f,
+                        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                     ),
                 containerColor = Color.Transparent,
             ) {

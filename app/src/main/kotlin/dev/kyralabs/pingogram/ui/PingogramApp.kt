@@ -74,6 +74,7 @@ import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.glass.GlassBackdropBackground
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.navigation.OverlayHost
@@ -260,10 +261,14 @@ fun PingogramApp(
                         // paint, and stage 2's grey guaranteed surface read as plastic.
                         val contentBackdrop = rememberGlassBackdrop()
                         val backgroundBackdrop = rememberGlassBackdrop()
-                        GlassBackdropBackground(backgroundBackdrop, Modifier.fillMaxSize())
+                        GlassBackdropBackground(backgroundBackdrop, Modifier.fillMaxSize(), visible = false)
                         Box(
                             Modifier
                                 .fillMaxSize()
+                                // Stage 2.4: aurora painted visibly inside the content
+                                // recording, so the bar refracts aurora + sheet + rows
+                                // (was: content only, white pill over empty areas).
+                                .glassAuroraBackground()
                                 .glassBackdropSource(contentBackdrop),
                         ) {
                             CompositionLocalProvider(

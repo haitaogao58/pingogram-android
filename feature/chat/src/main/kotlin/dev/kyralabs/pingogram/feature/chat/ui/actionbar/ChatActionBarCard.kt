@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.actionbar
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -101,8 +103,7 @@ internal fun ChatActionBarCard(
                 .fillMaxWidth()
                 .chatGlass(
                     shape = MaterialTheme.shapes.large,
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
-                    refractionScale = 0.7f,
+                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                 ),
     ) {
         Column(Modifier.padding(start = spacing.medium, bottom = spacing.small)) {
@@ -147,7 +148,7 @@ private fun ActionBarButtons(
     if (canReport) {
         GlassButton(
             onClick = { onEvent(ChatEvent.ReportChat) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_report))
@@ -156,7 +157,7 @@ private fun ActionBarButtons(
     if (canAdd) {
         GlassButton(
             onClick = { onEvent(ActionBarEvent.AddContact) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_add_contact))
@@ -165,7 +166,7 @@ private fun ActionBarButtons(
     if (bar is ChatActionBar.SharePhoneNumber) {
         GlassButton(
             onClick = { onEvent(ActionBarEvent.SharePhoneNumber) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_share_phone))

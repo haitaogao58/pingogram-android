@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
@@ -81,7 +83,7 @@ internal fun SendButton(
                     // container is transparent (composerActionColors) so nothing covers it.
                     .chatGlass(
                         shape = RoundedCornerShape(18.dp),
-                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                     ).testTag(SEND_BUTTON_TEST_TAG)
                     .longPress(enabled, openMenu)
                     .semantics { customActions = actions },
@@ -191,7 +193,7 @@ internal fun SaveEditButton(onSave: () -> Unit) {
                 .size(IconButtonDefaults.mediumContainerSize())
                 .chatGlass(
                     shape = CircleShape,
-                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                 ),
         shapes = composerActionShapes(),
         colors = composerActionColors(),

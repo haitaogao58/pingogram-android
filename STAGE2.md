@@ -157,3 +157,27 @@ rememberLayerBackdrop 抛 IllegalArgumentException，产出的是仓库旧
 结构肉眼可见）+ 双画结构保证可见==采样。真机截图为最终验收。
 stage2.3 APK：CI run 50714479777 debug apk success，arm64，
 SHA256 cd8b0cc91e7e2167253fbe3cd0afd90100fca9a186648b354043defaf337664d。
+
+## stage2.4：页内参数对接底栏同一份 GlassParams（2026-12-21 10:43 截图）
+
+念海原话：「这不还是一个样吗，应该是你的参数跟下面的底栏不一样，我看了，
+它有折射的效果，但是上面有一层模糊」+「把参数对接底栏的那个不就好了吗，
+也就是对接设置里面的那些调节滑条」。
+
+源码对照结论：底栏药丸与页内玻璃本就共用同一 `liquidGlass` 与同一份
+`GlassSettings.params`（外观 8 滑杆）； perceived 差异来自三处写死例外与
+采样场景不同——页内 edgeAlpha 0.22（底栏 0）、聊天页 refractionScale
+0.7 与 tint alpha 0.35–0.65 写死、页内采样平滑 aurora（vibrancy 1.5
+放大饱和 + sheen 白渐变 = 一层雾）而底栏采样锐利文字。blur 两边同为
+`gp.blur` 默认 0、downscaleFactor=1f，无页内单独模糊。
+
+改：IN_PAGE_EDGE_ALPHA 0.22→0；聊天页全部 refractionScale 0.7 删除回
+canonical 1，tint alpha 写死改 GlassCanonical 常量（surface 0.05 /
+selected 0.32 / primary 0.5，仍经 tintScale 滑杆）；文件夹选中与
+GlassBottomBar 指示器/滑杆拇指 refractionScale 0.5 与底栏指示器一致；
+背景强度默认 85%→45%，aurora 光晕 alpha 约减半、硬边光斑改柔和径向、
+圆环/光带大幅减淡；aurora 改画在内容记录层内（visible=false 的背景层
+只供页内采样，内容层 glassAuroraBackground 可见+被底栏采样），底栏在
+空区也折射 aurora+sheet+行，不再白实心。例外保留：独立窗口
+sampleBackdrop=false 的菜单/面板 tint 较高保可读、errorContainer 功能色、
+气泡本体半透明不逐个折射。拖外观滑杆底栏与页内同步变化。

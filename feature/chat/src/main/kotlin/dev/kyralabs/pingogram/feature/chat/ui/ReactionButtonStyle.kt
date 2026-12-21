@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
@@ -84,9 +86,9 @@ internal fun ReactionToggleButton(
                     shape = CircleShape,
                     tint =
                         if (checked) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.55f)
+                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
                         },
                     sampleBackdrop = sampleBackdrop,
                 ).semantics {

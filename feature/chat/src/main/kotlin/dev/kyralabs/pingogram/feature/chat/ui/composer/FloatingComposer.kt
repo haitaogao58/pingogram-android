@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,6 +21,5 @@ internal fun Modifier.composerBars(): Modifier =
     padding(horizontal = MaterialTheme.spacing.small)
         .chatGlass(
             shape = MaterialTheme.shapes.extraLarge,
-            tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
-            refractionScale = 0.7f,
+            tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
         )

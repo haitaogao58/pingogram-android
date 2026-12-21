@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.forward
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -84,7 +86,6 @@ internal fun ForwardTargetRow(
                             alpha = if (selected) 0.6f else 0.28f,
                         ),
                     sampleBackdrop = false,
-                    refractionScale = 0.7f,
                 ),
         leadingContent = {
             Avatar(
@@ -218,9 +219,9 @@ private fun OptionChip(
         modifier = Modifier.semantics { role = Role.Checkbox },
         tint =
             if (checked) {
-                colors.secondaryContainer.copy(alpha = 0.65f)
+                colors.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
             } else {
-                colors.surfaceContainerHighest.copy(alpha = 0.5f)
+                colors.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
             },
         contentColor = if (checked) colors.onSecondaryContainer else colors.onSurface,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),

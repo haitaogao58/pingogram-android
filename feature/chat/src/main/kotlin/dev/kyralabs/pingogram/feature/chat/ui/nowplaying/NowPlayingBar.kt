@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.nowplaying
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
@@ -66,8 +68,7 @@ internal fun NowPlayingBar(
             // Liquid glass (stage 2): the now-playing bar refracts the messages behind it.
             .chatGlass(
                 shape = MaterialTheme.shapes.large,
-                tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.62f),
-                refractionScale = 0.7f,
+                tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
             )
             .semantics { paneTitle = pane }
             .padding(start = MaterialTheme.spacing.small),

@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.search
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -125,7 +127,7 @@ private fun SearchCounter(
                         liveRegion = LiveRegionMode.Polite
                         contentDescription = failed
                     },
-                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f),
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ) {
                 Text(stringResource(R.string.search_retry))
@@ -190,7 +192,7 @@ private fun SenderChip(
                     true
                 }
             },
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
     ) {

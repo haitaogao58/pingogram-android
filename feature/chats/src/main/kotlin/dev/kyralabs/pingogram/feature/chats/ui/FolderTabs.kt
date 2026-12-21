@@ -273,6 +273,7 @@ private fun FolderButton(
                                 // at 0.32, GlassCanonical.selectedTint).
                                 tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                                 edgeAlpha = 0f, // stage2.2: single rim, no double edge
+                                refractionScale = 0.5f, // stage2.4: same as bar indicator
                             )
                     } else {
                         Modifier

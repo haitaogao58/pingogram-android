@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -59,7 +61,6 @@ internal fun DatePill(
                     tint =
                         (if (floating) colors.surfaceContainerHigh else colors.surfaceContainerHighest)
                             .copy(alpha = 0.62f),
-                    refractionScale = 0.7f,
                 ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         color = if (floating) colors.onSurface else colors.onSurfaceVariant,
         maxLines = 1,
@@ -106,8 +107,7 @@ internal fun ServiceMessageRow(
                     // Liquid glass (stage 2): service messages sit in a glass pill.
                     .chatGlass(
                         shape = shape,
-                        tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                        refractionScale = 0.7f,
+                        tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                     )
                     .then(
                         if (voiceChats != null && groupCallChatId != null) {
@@ -165,7 +165,7 @@ private fun WaveButton(onWave: () -> Unit) {
             Modifier
                 .padding(start = MaterialTheme.spacing.small)
                 .heightIn(ButtonDefaults.ExtraSmallContainerHeight),
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     ) {
@@ -227,8 +227,7 @@ private fun UnreadPill(
                     // Liquid glass (stage 2): the unread count in primary glass.
                     .chatGlass(
                         shape = CircleShape,
-                        tint = colors.primary.copy(alpha = 0.65f),
-                        refractionScale = 0.7f,
+                        tint = colors.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
                     ).padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
             color = colors.onPrimary,
             style = MaterialTheme.typography.labelMediumEmphasized,

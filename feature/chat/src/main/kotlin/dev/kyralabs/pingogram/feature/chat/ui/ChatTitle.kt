@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -83,7 +85,7 @@ internal fun ChatTitle(
             .testTag(CHAT_TITLE_TEST_TAG)
             .chatGlass(
                 shape = if (compact) RoundedCornerShape(50) else RoundedCornerShape(28.dp),
-                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
             ).titleClick(
                 when {
                     userId != null && onOpenProfile != null -> openLabel to { onOpenProfile(userId) }

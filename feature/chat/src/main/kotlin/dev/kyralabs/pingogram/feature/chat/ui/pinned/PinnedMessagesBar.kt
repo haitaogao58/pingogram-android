@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.pinned
 
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -111,8 +113,7 @@ internal fun PinnedMessagesBar(
                 // Liquid glass (stage 2): the pinned bar refracts the messages scrolling under it.
                 .chatGlass(
                     shape = CircleShape,
-                    tint = colors.surfaceContainerHigh.copy(alpha = 0.62f),
-                    refractionScale = 0.7f,
+                    tint = colors.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
                 )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }
                 .semantics {
@@ -168,7 +169,7 @@ private fun PinnedButtons(
         ChatGlassIconButton(
             onClick = { onEvent(PinnedEvent.OpenList) },
             modifier = Modifier.semantics { hideFromAccessibility() },
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+            tint = MaterialTheme.colorScheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(painterResource(UiR.drawable.ic_format_list_bulleted), contentDescription = listLabel)
