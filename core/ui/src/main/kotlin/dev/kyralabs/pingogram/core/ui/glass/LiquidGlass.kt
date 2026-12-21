@@ -27,7 +27,9 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -165,6 +167,15 @@ object GlassSprings {
     val navEnter get() = spring<Float>(dampingRatio = damping(0.9f).coerceAtLeast(0.82f), stiffness = 322.2f)
     /** Page exit / pop: same family, a touch faster so touch frees at once. */
     val navExit get() = spring<Float>(dampingRatio = damping(0.92f).coerceAtLeast(0.85f), stiffness = 400f)
+    // Stage 3.5 (owner: 线性！线性！线性！): the centre unfold itself runs
+    // at one uniform speed. A spring's velocity peaks early and tails off,
+    // so the band raced then crawled — read on device as 线性流畅 sometimes,
+    // 卡几帧 other times. The unfold/fold is a linear tween; KSU springs
+    // stay on press/indicator/popup where elasticity is the point.
+    /** Centre unfold, uniform speed start to finish. */
+    val navLinearEnter get() = tween<Float>(durationMillis = 300, easing = LinearEasing)
+    /** Centre fold, uniform speed, a touch shorter so touch frees at once. */
+    val navLinearExit get() = tween<Float>(durationMillis = 260, easing = LinearEasing)
     /** Press in: KSU/Kyant pressProgress, critically damped and fast. */
     val pressIn get() = spring<Float>(dampingRatio = damping(0.9f), stiffness = 1000f)
     /** Press release: KSU/Kyant InteractiveHighlight spring(0.5f, 300f). */
@@ -334,6 +345,39 @@ object GlassCanonical {
 fun rememberGlassBackdrop(): GlassBackdrop {
     val layerBackdrop = rememberLayerBackdrop()
     return remember(layerBackdrop) { GlassBackdrop(layerBackdrop) }
+}
+
+/**
+ * Stage 3.5 first-tap warmup: the first chat opened used to stutter a few
+ * frames, every time — the AGSL lens/vibrancy programs compile on first
+ * draw, and that draw was the chat's first frame, inside the unfold.
+ * This draws one tiny glass chip over its own recorded backdrop shortly
+ * after launch (nearly invisible, bottom corner), so the programs are
+ * compiled while the list idles, not on the owner's first tap.
+ */
+@Composable
+fun GlassShaderWarmup(modifier: Modifier = Modifier) {
+    var warmed by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        // Let the first frames settle; warm during idle, not startup.
+        kotlinx.coroutines.delay(600)
+        warmed = true
+        kotlinx.coroutines.delay(1200)
+        warmed = false
+    }
+    if (!warmed) return
+    val backdrop = rememberGlassBackdrop()
+    Box(modifier.size(48.dp)) {
+        Box(Modifier.fillMaxSize().glassAuroraBackground().glassBackdropSource(backdrop))
+        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .alpha(0.02f)
+                    .liquidGlass(),
+            )
+        }
+    }
 }
 
 /**

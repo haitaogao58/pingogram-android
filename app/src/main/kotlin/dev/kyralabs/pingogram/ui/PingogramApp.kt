@@ -73,6 +73,7 @@ import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarInsets
 import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.glass.GlassBackdropBackground
+import dev.kyralabs.pingogram.core.ui.glass.GlassShaderWarmup
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
@@ -262,6 +263,9 @@ fun PingogramApp(
                         val contentBackdrop = rememberGlassBackdrop()
                         val backgroundBackdrop = rememberGlassBackdrop()
                         GlassBackdropBackground(backgroundBackdrop, Modifier.fillMaxSize(), visible = false)
+                        // Stage 3.5: compile the AGSL lens programs during
+                        // idle so the first chat tap does not pay for it.
+                        GlassShaderWarmup(Modifier.align(Alignment.BottomStart))
                         Box(
                             Modifier
                                 .fillMaxSize()

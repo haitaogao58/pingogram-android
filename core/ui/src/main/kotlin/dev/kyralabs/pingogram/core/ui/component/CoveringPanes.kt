@@ -151,13 +151,14 @@ private fun CoveredLayer(
 /** The layer below's part: shared axis X's outgoing half while the cover comes in or leaves by the button. */
 private fun Modifier.belowMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
-        val shift = state.belowShift()
-        // Settles back a touch as the cover unfolds over it; alpha still
-        // reaches 0 in, so the covered layer is never drawn (see above).
-        val scale = 1f - 0.03f * shift
-        scaleX = scale
-        scaleY = scale
-        alpha = 1f - shift * shift
+        // Stage 3.5: the layer below does not move or fade at all while the
+        // cover unfolds. It used to settle back (scale) and fade on the
+        // spring while the cover band grew on the same spring and the
+        // aurora behind both stood still — three speeds on screen, read as
+        // 背景有延迟 plus a ghost of both pages. Now one thing moves: the
+        // opaque band, at one linear speed. Fully covered, alpha 0 keeps
+        // the covered layer undrawn as before.
+        alpha = if (state.coversFully) 0f else 1f
     }
 
 /** How far the layer below has gone out with the cover (0 to 1): its alpha is 1 less this. Read in the draw phase. */
@@ -187,9 +188,10 @@ private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
                 clip = true
                 shape = CenterBandShape(progress.coerceIn(0f, 1f))
             }
-            val scale = 0.98f + 0.02f * progress.coerceIn(0f, 1f)
-            scaleX = scale
-            scaleY = scale
+            // No scale (stage 3.5): scaling the cover moved its content and
+            // its translucent sheet against the static aurora behind it —
+            // the background lag the owner recorded. The band clip is the
+            // only motion; everything inside it is already in place.
         }
         alpha = state.coverAlpha()
     }
@@ -234,9 +236,13 @@ internal fun CoveringPanesState.coverAlpha(): Float {
 
         leavesByGesture -> progress
 
-        isCovering -> progress
+        // Stage 3.5: opaque from the first frame. Alpha = progress made the
+        // whole chat translucent over the list for the whole unfold — the
+        // double-exposure ghost in the owner's recordings. The growing
+        // band is the reveal; it needs no fade.
+        isCovering -> 1f
 
-        else -> minOf(progress, LEAVING_ALPHA)
+        else -> if (progress > 0f) LEAVING_ALPHA else 0f
     }
 }
 

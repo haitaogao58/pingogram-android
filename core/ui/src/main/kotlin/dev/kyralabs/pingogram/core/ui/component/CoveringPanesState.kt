@@ -85,6 +85,19 @@ class CoveringPanesState(
      */
     internal val hasLeft: Boolean by derivedStateOf { teardownPending && !isCovering && progress.value == 0f }
 
+    /**
+     * Stage 3.5: compose the cover (progress still 0, band closed) ahead of
+     * [cover], so its first composition cost lands before the unfold clock
+     * starts instead of eating the unfold's first frames.
+     */
+    fun beginCover() {
+        if (hasLeft) generation++
+        teardownPending = false
+        isCovering = true
+        backProgress = null
+        leavesByGesture = false
+    }
+
     /** Brings the cover in over the layer below on [spec]. */
     suspend fun cover(spec: AnimationSpec<Float>) {
         // One that has left is disposed of, never shown again: it stopped as it left, and a new one starts afresh.

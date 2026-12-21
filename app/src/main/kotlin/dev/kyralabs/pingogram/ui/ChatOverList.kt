@@ -70,7 +70,21 @@ internal class ChatOverList(
         saved.value = chatId
         shownChatId = chatId
         val spec = if (listWaits) springs.value.instant else springs.value.enter
-        scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(spec) }
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            // Stage 3.5 first-tap linearity: composing the chat the first
+            // time (class loading, first backdrop record) takes a few
+            // frames. If the unfold clock starts before that composition,
+            // progress leaps past those frames and the band jumps — the
+            // 卡几帧 the owner saw on the first tap, every cold start.
+            // Let the chat compose and draw once (band still closed, list
+            // still showing), then unfold at one linear speed.
+            if (!listWaits && !panes.isCovering) {
+                panes.beginCover()
+                withFrameNanos { }
+                withFrameNanos { }
+            }
+            panes.cover(spec)
+        }
     }
 
     /** Ends [listWaits] once the conversation over the list has drawn its first frame, or at once if no chat comes. */
@@ -170,8 +184,8 @@ internal fun rememberChatOverList(
     val specs =
         remember(motionScheme) {
             ChatOverList.Springs(
-                enter = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navEnter,
-                exit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navExit,
+                enter = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearEnter,
+                exit = dev.kyralabs.pingogram.core.ui.glass.GlassSprings.navLinearExit,
                 gestureExit = motionScheme.slowEffectsSpec(),
                 instant = snap(),
             )

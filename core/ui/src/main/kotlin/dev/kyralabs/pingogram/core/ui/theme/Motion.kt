@@ -81,24 +81,23 @@ fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
     // Stage 3.4: KSU Manager pager spring (stiffness 322.2, damping 0.9)
     // via GlassSprings.navEnter, plus a slight opaque scale so the page
     // settles into place instead of only clipping open. No fade (above).
+    // Stage 3.5 (owner: 线性！): uniform-speed unfold, no scale. The spring
+    // raced then crawled and the 0.96 scale slid the page against the
+    // static aurora — 背景有延迟. One linear band, nothing else moves.
     expandVertically(
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = 0.9f, stiffness = 322.2f,
-        ),
+        animationSpec = tween(durationMillis = 300, easing = LinearEasing),
         expandFrom = Alignment.CenterVertically,
         clip = true,
-    ) + scaleIn(GlassSprings.navEnter, initialScale = 0.96f)
+    )
 
 /** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades, on the fast
  * spatial spring so its touchable band shrinks away promptly and the screen below is usable at once (stage 3.3). */
 fun centerExpandExit(motionScheme: MotionScheme): ExitTransition =
     shrinkVertically(
-        animationSpec = androidx.compose.animation.core.spring(
-            dampingRatio = 0.92f, stiffness = 400f,
-        ),
+        animationSpec = tween(durationMillis = 260, easing = LinearEasing),
         shrinkTowards = Alignment.CenterVertically,
         clip = true,
-    ) + scaleOut(GlassSprings.navExit, targetScale = 0.97f)
+    )
 
 /**
  * Material's fade-through (§5), between content of the same level (tabs, folders): the incoming content fades in on
