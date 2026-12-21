@@ -18,12 +18,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.material3.toPath
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -69,9 +66,7 @@ fun CoveringPanes(
     val stillness = remember { Stillness() }
     LaunchedEffect(state, stillness) { tearDownOnceStill(state, stillness) }
     Box(
-        modifier.watchTouches(stillness).onGloballyPositioned {
-            state.coverOffset = it.positionInWindow()
-        },
+        modifier.watchTouches(stillness),
     ) {
         CoveredLayer(state) {
             Box(
@@ -182,39 +177,29 @@ internal fun CoveringPanesState.belowShift(): Float =
 private fun Modifier.coverMotion(state: CoveringPanesState): Modifier =
     graphicsLayer {
         val back = state.backProgress
-        val origin = state.originRect
-        if (origin != null && (back != null || state.leavesByGesture || state.progress.value < 1f)) {
-            // Stage 3.6: expand out of the tapped avatar and fold back
-            // into it, the clip rect lerping linearly between the avatar
-            // and the full window. A back gesture seeks the same clip
-            // with the finger (原样回退, 跟手); the content inside never
-            // moves, scales or fades, and the list below stays opaque —
-            // no overlay, no crossfade, no blank frame (stage 3.3).
-            val p = when {
-                back != null -> (1f - back).coerceIn(0f, 1f)
-                else -> state.progress.value.coerceIn(0f, 1f)
-            }
-            if (p < 1f) {
-                clip = true
-                shape = OriginExpandShape(p, origin.translate(-state.coverOffset), state.originMorph)
-            }
-        } else if (back != null || state.leavesByGesture) {
+        if (back != null || state.leavesByGesture) {
+            // Predictive back: the cover scales with the finger over the
+            // still list (stage 3.5), then leaves from the release point.
             val scale = predictiveBackScale(back ?: state.releasedAt)
             scaleX = scale
             scaleY = scale
+            if (state.leavesByGesture && back == null) {
+                val progress = state.progress.value
+                if (progress < 1f) {
+                    clip = true
+                    shape = CenterBandShape(progress.coerceIn(0f, 1f))
+                }
+            }
         } else {
             // Unfold from the centre: clip to a rounded band that grows up
-            // and down with the progress (overshoot past 1 just unclips), the
-            // content itself undistorted and never relaid out.
+            // and down with the progress, content undistorted, never
+            // relaid out. Stage 3.8 reverts the avatar-shape diffusion
+            // (owner: 还是没有实现, 非常割裂) to this centre band.
             val progress = state.progress.value
             if (progress < 1f) {
                 clip = true
                 shape = CenterBandShape(progress.coerceIn(0f, 1f))
             }
-            // No scale (stage 3.5): scaling the cover moved its content and
-            // its translucent sheet against the static aurora behind it —
-            // the background lag the owner recorded. The band clip is the
-            // only motion; everything inside it is already in place.
         }
         alpha = state.coverAlpha()
     }
@@ -246,57 +231,6 @@ private class CenterBandShape(private val progress: Float) : Shape {
 }
 
 /**
- * Stage 3.6: the clip that grows from the tapped avatar's rect to the
- * whole window (and shrinks back into it), corner radius morphing from
- * the avatar's circle to square. Linear in [progress]: uniform speed is
- * the owner's first standard (线性), so no spring shapes the reveal.
- */
-private class OriginExpandShape(
-    private val progress: Float,
-    private val origin: androidx.compose.ui.geometry.Rect,
-    private val morph: androidx.graphics.shapes.Morph?,
-) : Shape {
-    @OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
-    override fun createOutline(
-        size: androidx.compose.ui.geometry.Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val p = progress
-        val left = origin.left * (1f - p)
-        val top = origin.top * (1f - p)
-        val right = origin.right + (size.width - origin.right) * p
-        val bottom = origin.bottom + (size.height - origin.bottom) * p
-        if (morph == null) {
-            val radius = (origin.width / 2f) * (1f - p)
-            return Outline.Rounded(
-                RoundRect(left, top, right, bottom, CornerRadius(radius.coerceAtLeast(0f))),
-            )
-        }
-        // Stage 3.7 (和头像一样的形状扩散): the clip is the avatar's own
-        // polygon morphing to a rectangle while its bounds grow linearly
-        // from the avatar rect to the window. At p=0 it is exactly the
-        // avatar's silhouette (circle / cookie petal / clover / rounded
-        // square, placed as Material's toShape places it: scaled, centred);
-        // Back runs the same morph in reverse into the avatar.
-        val path = morph.toPath(p, androidx.compose.ui.graphics.Path())
-        path.transform(
-            androidx.compose.ui.graphics.Matrix().apply {
-                scale(x = right - left, y = bottom - top)
-            },
-        )
-        val bounds = path.getBounds()
-        path.translate(
-            androidx.compose.ui.geometry.Offset(
-                (left + right) / 2f - bounds.center.x,
-                (top + bottom) / 2f - bounds.center.y,
-            ),
-        )
-        return Outline.Generic(path)
-    }
-}
-
-/**
  * The cover's alpha, read in the draw phase. From Back by the button it stays under [LEAVING_ALPHA], so Back's first
  * frame, which draws the cover anyway, draws it into its layer, and the next one, which draws the layer below's for the
  * first time, only places it: the two first renders never share a frame.
@@ -308,9 +242,9 @@ internal fun CoveringPanesState.coverAlpha(): Float {
         // Opaque while the gesture is held, so the list below shows around the cover rather than through it (§5).
         back != null -> 1f
 
-        // With an avatar origin the fold-back clip is the exit; fading
-        // too would ghost the chat over the list (stage 3.5).
-        leavesByGesture -> if (originRect != null) 1f else progress
+        // The fold-back clip is the exit; fading too would ghost the
+        // chat over the list (stage 3.5).
+        leavesByGesture -> 1f
 
         // Stage 3.5: opaque from the first frame. Alpha = progress made the
         // whole chat translucent over the list for the whole unfold — the

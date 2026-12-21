@@ -173,9 +173,11 @@ object GlassSprings {
     // 卡几帧 other times. The unfold/fold is a linear tween; KSU springs
     // stay on press/indicator/popup where elasticity is the point.
     /** Centre unfold, uniform speed start to finish. */
-    val navLinearEnter get() = tween<Float>(durationMillis = 300, easing = LinearEasing)
+    const val NAV_ENTER_MS = 300
+    const val NAV_EXIT_MS = 260
+    val navLinearEnter get() = tween<Float>(durationMillis = NAV_ENTER_MS, easing = LinearEasing)
     /** Centre fold, uniform speed, a touch shorter so touch frees at once. */
-    val navLinearExit get() = tween<Float>(durationMillis = 260, easing = LinearEasing)
+    val navLinearExit get() = tween<Float>(durationMillis = NAV_EXIT_MS, easing = LinearEasing)
     /** Press in: KSU/Kyant pressProgress, critically damped and fast. */
     val pressIn get() = spring<Float>(dampingRatio = damping(0.9f), stiffness = 1000f)
     /** Press release: KSU/Kyant InteractiveHighlight spring(0.5f, 300f). */

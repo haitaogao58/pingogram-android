@@ -60,7 +60,6 @@ import dev.kyralabs.pingogram.core.ui.theme.avatarPlaceholderColorsOnSelection
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.transition.recordAvatarOrigin
 import dev.kyralabs.pingogram.core.ui.transition.snapWhenReducedMotion
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
@@ -141,10 +140,6 @@ fun Avatar(
     val polygon = shape.rememberPolygon(size)
     Box(
         modifier
-            // Stage 3.6: publish the avatar's window bounds so the page it
-            // opens can expand out of it (AvatarOrigins). Row/card sizes
-            // only; a call screen's huge avatar is not an entry point.
-            .then(if (size <= 72.dp) Modifier.recordAvatarOrigin(id, polygon) else Modifier)
             .size(size)
             .avatarSemantics(contentDescription)
             // Outside the online dot, which fades out with the avatar.

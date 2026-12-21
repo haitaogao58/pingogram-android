@@ -25,7 +25,6 @@ import dev.kyralabs.pingogram.core.ui.component.CoveringPanes
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanesState
 import dev.kyralabs.pingogram.core.ui.component.HideNavigationBar
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
-import dev.kyralabs.pingogram.core.ui.transition.AvatarOrigins
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -68,9 +67,8 @@ internal class ChatOverList(
 
     /** Opens chat [chatId] over the list, in place of the one open; at once while the list waits, as none shows. */
     fun open(chatId: Long) {
-        // Stage 3.6: expand out of the tapped row's avatar, captured now
-        // while only the list's avatar exists; Back folds back into it.
-        panes.setOrigin(AvatarOrigins.origin(chatId))
+        // Stage 3.8: avatar-shape diffusion reverted (owner: 割裂); the
+        // centre band unfolds linearly and Back folds it back the same way.
         saved.value = chatId
         shownChatId = chatId
         val spec = if (listWaits) springs.value.instant else springs.value.enter
@@ -127,7 +125,6 @@ internal class ChatOverList(
 
     /** The window lost its second pane: chat [chatId], which the detail pane showed, covers the list at once. */
     fun takeOver(chatId: Long) {
-        panes.setOrigin(null)
         saved.value = chatId
         shownChatId = chatId
         scope.launch(start = CoroutineStart.UNDISPATCHED) { panes.cover(springs.value.instant) }
@@ -222,9 +219,8 @@ internal fun ChatOverListLayout(
 ) {
     // Read here, not in the layout around, so closing composes only this.
     val open = overList.chatId != null
-    // Stage 3.7: the bottom bar returns only once the cover has folded
-    // back into the avatar; popping it in at Back's first frame read as
-    // the whole screen flashing back with no return animation.
+    // The bottom bar returns only once the cover has folded away;
+    // popping it in at Back's first frame read as a flash.
     HideNavigationBar(hidden = open || overList.panes.coverShown)
     PredictiveBackHandler(enabled = open) { events ->
         var gesture = false

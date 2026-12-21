@@ -41,9 +41,6 @@ import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopEnter
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackPopExit
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandEnter
 import dev.kyralabs.pingogram.core.ui.theme.centerExpandExit
-import dev.kyralabs.pingogram.core.ui.theme.originExpandEnter
-import dev.kyralabs.pingogram.core.ui.theme.originExpandExit
-import dev.kyralabs.pingogram.core.ui.transition.AvatarOrigins
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.ProvideSharedTransitionScope
 import dev.kyralabs.pingogram.feature.auth.navigation.authScreen
@@ -138,16 +135,11 @@ internal fun PingogramNavHost(
         popExitTransition = { popExit(motionScheme) },
         predictivePopEnterTransition = { predictiveBackPopEnter() },
         // Full-screen pages too (the QR code scanner, New story's picking): the gesture shrinks them as it does others.
-        // Stage 3.7: a predictive back from an avatar-opened page seeks
-        // the same origin fold-back as the button, following the finger
-        // into the avatar; other pages keep the scale-and-fade.
         predictivePopExitTransition = {
-            if (isPop()) {
-                initialState.originFraction()?.let { (x, y) -> originExpandExit(x, y) }
-                    ?: predictiveBackPopExit(motionScheme)
-            } else {
-                predictiveBackPopExit(motionScheme)
-            }
+            // Stage 3.8: a pushed page's predictive back seeks the same
+            // centre fold as the button (原路返回, 跟手), not a separate
+            // scale+fade on another clock — that mismatch read as 割裂.
+            if (isPop()) centerExpandExit(motionScheme) else predictiveBackPopExit(motionScheme)
         },
     ) {
         // MainActivityUiState turns SignedIn on the same step, and the effect below leaves the flow then.
@@ -170,10 +162,9 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(
 ): EnterTransition =
     when {
         targetState.destination.isFullScreen() -> fadeIn(motionScheme.defaultEffectsSpec())
-        // Stage 3.6 (owner direction): a pushed page with an avatar/badge
-        // expands out of that avatar; the rest unfold from the centre.
-        isPush() -> targetState.originFraction()?.let { (x, y) -> originExpandEnter(x, y) }
-            ?: centerExpandEnter(motionScheme)
+        // Stage 3.8: avatar-origin expand reverted (owner: 割裂); every
+        // pushed page unfolds from the centre, one linear band.
+        isPush() -> centerExpandEnter(motionScheme)
         // Stage 3.7 (owner recording, 代理↔设置): fade-through faded the
         // incoming tab in translucent over the outgoing one — content
         // first, its sheet/background solidifying after, both pages
@@ -220,9 +211,8 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(
 ): ExitTransition =
     when {
         initialState.destination.isFullScreen() -> effectsExit(motionScheme)
-        // Back: folds back into the avatar it expanded from, else centre.
-        isPop() -> initialState.originFraction()?.let { (x, y) -> originExpandExit(x, y) }
-            ?: centerExpandExit(motionScheme)
+        // Back: folds back into the centre band it unfolded from.
+        isPop() -> centerExpandExit(motionScheme)
         else -> ExitTransition.None
     }
 
@@ -323,22 +313,3 @@ private fun SessionNavigationEffect(
     }
 }
 
-/**
- * Stage 3.6: the window fraction of the avatar/badge this destination was
- * opened from (chat, profile, chat info, contact…), from [AvatarOrigins];
- * null when the destination has no avatar id or none is on screen, and the
- * centre expand stands in. The destination below stays opaque and this
- * page is measured once — no shared overlay, no crossfade, so the stage
- * 3.3 blank/ghost return cannot recur.
- */
-private fun NavBackStackEntry.originFraction(): Pair<Float, Float>? {
-    val args = arguments ?: return null
-    val id = listOf("chatId", "userId", "id").firstNotNullOfOrNull { key ->
-        if (args.containsKey(key)) args.getLong(key).takeIf { it != 0L } else null
-    } ?: return null
-    val rect = AvatarOrigins.origin(id)?.rect ?: return null
-    val w = AvatarOrigins.windowWidthPx
-    val h = AvatarOrigins.windowHeightPx
-    if (w <= 0 || h <= 0) return null
-    return (rect.center.x / w).coerceIn(0f, 1f) to (rect.center.y / h).coerceIn(0f, 1f)
-}

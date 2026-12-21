@@ -10,7 +10,6 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.graphics.shapes.rectangle
 import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 
 /**
@@ -27,36 +26,6 @@ class CoveringPanesState(
      * alpha (this) reaches 0, so the way out ends there, where an underdamped spring would overshoot and run on.
      */
     internal val progress = Animatable(if (covering) 1f else 0f).apply { updateBounds(lowerBound = 0f) }
-
-    /**
-     * Stage 3.6: window bounds of the avatar the cover expands out of and
-     * folds back into (AvatarOrigins), captured when it was tapped; null
-     * keeps the centre band. Read in the draw phase.
-     */
-    var originRect by mutableStateOf<androidx.compose.ui.geometry.Rect?>(null)
-
-    /**
-     * Stage 3.7: morph from the tapped avatar's actual polygon (circle,
-     * cookie/petal, clover, rounded square) to the full-screen rectangle,
-     * built once when the origin is captured, not per frame.
-     */
-    var originMorph by mutableStateOf<androidx.graphics.shapes.Morph?>(null)
-        private set
-
-    fun setOrigin(origin: dev.kyralabs.pingogram.core.ui.transition.AvatarOrigin?) {
-        originRect = origin?.rect
-        originMorph = origin?.let {
-            androidx.graphics.shapes.Morph(
-                it.polygon,
-                androidx.graphics.shapes.RoundedPolygon.rectangle(
-                    width = 1f, height = 1f, centerX = 0.5f, centerY = 0.5f,
-                ),
-            )
-        }
-    }
-
-    /** The cover's own window offset, so [originRect] can be made local. */
-    internal var coverOffset by mutableStateOf(androidx.compose.ui.geometry.Offset.Zero)
 
     /** Whether the cover is wanted. */
     var isCovering by mutableStateOf(covering)
