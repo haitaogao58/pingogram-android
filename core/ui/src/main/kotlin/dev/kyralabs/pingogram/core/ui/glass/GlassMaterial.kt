@@ -141,36 +141,28 @@ private fun Modifier.glassShadow(elevation: Dp, shape: Shape): Modifier =
     if (elevation > 0.dp) shadow(elevation, shape, clip = false) else this
 
 @Composable
-private fun ButtonElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
-    if (this == null) return 0.dp
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(enabled, source)
-    return shadow
-}
+// ButtonElevation.shadowElevation is internal in material3 (CI-verified), so a caller
+// elevation cannot be resolved to a shadow here; glass stays flat (wrapper
+// defaults are null, so nothing changes unless a call site asks).
+private fun ButtonElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp = 0.dp
 
 @Composable
-private fun CardElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
-    if (this == null) return 0.dp
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(enabled, source)
-    return shadow
-}
+// CardElevation.shadowElevation is internal in material3 (CI-verified), so a caller
+// elevation cannot be resolved to a shadow here; glass stays flat (wrapper
+// defaults are null, so nothing changes unless a call site asks).
+private fun CardElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp = 0.dp
 
 @Composable
-private fun ChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
-    if (this == null) return 0.dp
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(enabled, source)
-    return shadow
-}
+// ChipElevation.shadowElevation is internal in material3 (CI-verified), so a caller
+// elevation cannot be resolved to a shadow here; glass stays flat (wrapper
+// defaults are null, so nothing changes unless a call site asks).
+private fun ChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp = 0.dp
 
 @Composable
-private fun SelectableChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp {
-    if (this == null) return 0.dp
-    val source = interactionSource ?: remember { MutableInteractionSource() }
-    val shadow by shadowElevation(enabled, source)
-    return shadow
-}
+// SelectableChipElevation.shadowElevation is internal in material3 (CI-verified), so a caller
+// elevation cannot be resolved to a shadow here; glass stays flat (wrapper
+// defaults are null, so nothing changes unless a call site asks).
+private fun SelectableChipElevation?.shadowDp(enabled: Boolean, interactionSource: MutableInteractionSource?): Dp = 0.dp
 
 @Composable
 // FloatingActionButtonElevation.shadowElevation is internal in material3, so a
