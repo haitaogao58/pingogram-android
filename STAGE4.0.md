@@ -111,3 +111,19 @@ stage3.3–3.8 叠补丁被真机判「都还是不行，基本上都没有修�
    记录不开关；装上看设置滑到底与整体帧感。
 
 编译通过不等于效果成立，等念海真机验收。
+
+## 交付记录（2026-12-22）
+
+- 私有仓 `haitaogao58/liquid-glass-telegram` main 提交
+  `6c5408dff5ff0183b87ea57342eb3214394499e4`，GitHub Actions
+  CI run 50876666226 success（assembleFossDebug，仅 arm64-v8a）。
+- APK：`LiquidGlassTG-stage4.0-debug.apk`，78,367,273 字节，
+  SHA256 `c7031c6148335b77e5023604d24cc952a8f8a8e811fa3bbcc8b1ef88f4cb4d3a`，
+  lib 目录只有 arm64-v8a。
+- 旧 fork `haitaogao58/pingogram-android` 同步提交
+  `87d42102c19e0020afe0b6d92de3ac84171140bd`（同步前 fork head
+  为 ff21d950，与本地有漂移，本次以本地树为准对齐）。
+- 构建途中修了三处编译错误（coverMotion 的 layoutDirection、
+  KeepUntilTransitionsFinished 为 internal 改零偏移 slide、
+  两文件 import 位置、ForumTabs ExitTransition 未限定名），
+  均已在上述成功 run 中验证编译通过。效果等真机验收。
