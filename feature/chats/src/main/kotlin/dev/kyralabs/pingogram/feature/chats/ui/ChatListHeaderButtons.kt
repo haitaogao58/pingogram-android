@@ -140,14 +140,14 @@ internal fun HeaderAccountButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                            ).padding(3.dp),
+                                tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
+                            ).padding(5.dp),
                     ) {
                         Avatar(
                             photo = shown.photo,
                             name = shown.name.resolve(),
                             id = shown.id,
-                            size = avatarSize - 6.dp,
+                            size = avatarSize - 10.dp,
                             shape = AvatarShape.Circle,
                             onSelection = true,
                         )

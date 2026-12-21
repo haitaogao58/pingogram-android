@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
@@ -24,8 +25,8 @@ import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 @Composable
 internal fun Modifier.chatsGlass(
     shape: Shape,
-    tint: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
-    refractionScale: Float = 0.85f,
+    tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
+    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
 ): Modifier =
     clip(shape).liquidGlass(shape = shape, tint = tint, refractionScale = refractionScale)
 
@@ -36,7 +37,7 @@ internal fun ChatsGlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Dp = 40.dp,
-    tint: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+    tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     contentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {

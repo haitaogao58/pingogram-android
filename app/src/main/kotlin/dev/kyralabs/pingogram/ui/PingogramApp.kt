@@ -72,6 +72,7 @@ import dev.kyralabs.pingogram.core.ui.component.TabReselection
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarInsets
 import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
+import dev.kyralabs.pingogram.core.ui.glass.GlassBackdropBackground
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
@@ -250,20 +251,27 @@ fun PingogramApp(
                     containerColor = Color.Transparent,
                 ) {
                     Box(Modifier.fillMaxSize()) {
-                        // Liquid glass (stage 0): the navigation content records itself as the
-                        // backdrop the floating bar refracts. The bar stays outside this box so
-                        // it samples the content (text bends at the pill's edges), not itself.
+                        // Liquid glass, dual backdrop (stage 2.1, AiYuPlayer architecture;
+                        // owner: copy the floating bar's source and position relationship).
+                        // The bar refracts the recorded navigation content from outside it.
+                        // In-page glass refracts the recorded background layer below from
+                        // outside that recording — it used to sample the content backdrop
+                        // from inside its own recording layer, where drawBackdrop does not
+                        // paint, and stage 2's grey guaranteed surface read as plastic.
                         val contentBackdrop = rememberGlassBackdrop()
+                        val backgroundBackdrop = rememberGlassBackdrop()
+                        GlassBackdropBackground(backgroundBackdrop, Modifier.fillMaxSize())
                         Box(
                             Modifier
                                 .fillMaxSize()
                                 .glassBackdropSource(contentBackdrop),
                         ) {
                             CompositionLocalProvider(
-                                // Stage 1: in-page glass (header buttons, folder bar, cards) samples the
-                                // same recorded content as the floating bar; miuix's capture excludes
-                                // the glass surfaces themselves, so they refract what is behind them.
-                                LocalGlassBackdrop provides contentBackdrop,
+                                // Stage 2.1: in-page glass (header buttons, folder bar, cards)
+                                // samples the background backdrop, a sibling behind this content
+                                // box — the same outside-the-recording position the bar has
+                                // towards the content backdrop it samples below.
+                                LocalGlassBackdrop provides backgroundBackdrop,
                                 LocalNavigationBarInsets provides nowPlaying.insets(floatingBarSpace, inMainGraph),
                                 LocalRailPill provides nowPlaying.panePill.takeUnless { floatingBar },
                                 LocalNavigationBarVisibility provides navigationBarVisibility,

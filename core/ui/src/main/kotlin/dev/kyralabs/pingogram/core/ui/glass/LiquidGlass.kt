@@ -212,21 +212,20 @@ object GlassSettings {
  * refraction/dispersion/highlight come from [GlassSettings.params] at
  * [REFRACTION_SCALE] with the white highlight edge.
  *
- * The one deliberate addition in-page is显形: on a flat background the bar's
- * recipe alone has no silhouette (its refraction needs content behind it),
- * so in-page glass keeps the outline edge ([IN_PAGE_EDGE_ALPHA]) and the
- * guaranteed surface drawing (see guaranteedGlassSurface) over the exact
- * canonical tint — same material, readable outline. The bar itself passes
- * edgeAlpha 0 and stays byte-for-byte the approved original. Functional
- * opacity exceptions (the folder bar muting rows scrolling under it) say
- * so at the call site.
+ * The one deliberate addition in-page is a whisper of outline
+ * ([IN_PAGE_EDGE_ALPHA], stage 2.1 thinned from 0.85: at 0.85 with a
+ * guaranteed grey surface under it the owner's screenshot read as solid
+ * grey plastic, nothing like the bar). The bar itself passes edgeAlpha 0
+ * and stays byte-for-byte the approved original. Functional opacity
+ * exceptions (the folder bar muting rows scrolling under it) say so at
+ * the call site and stay thin.
  */
 object GlassCanonical {
     const val SURFACE_TINT_ALPHA = 0.05f
     const val SELECTED_TINT_ALPHA = 0.32f
     const val PRIMARY_TINT_ALPHA = 0.5f
     const val REFRACTION_SCALE = 1f
-    const val IN_PAGE_EDGE_ALPHA = 0.85f
+    const val IN_PAGE_EDGE_ALPHA = 0.30f
 
     fun surfaceTint(colors: ColorScheme): Color =
         colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
@@ -247,6 +246,65 @@ fun rememberGlassBackdrop(): GlassBackdrop {
 /** Marks the app background as the backdrop source for glass buttons. */
 fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
     layerBackdrop(backdrop.layerBackdrop)
+
+/**
+ * The background layer in-page glass refracts (stage 2.1, the AiYuPlayer
+ * dual-backdrop architecture, owner direction: copy the floating bar's
+ * source and position relationship instead of tuning a second recipe).
+ *
+ * The bar looks right because it sits *outside* the layer it samples
+ * (the recorded navigation content). In-page glass used to sit *inside*
+ * that same recording layer, where miuix's drawBackdrop does not paint;
+ * stage 2 papered over it with a guaranteed grey surface, which read as
+ * plastic. The fix is positional, not chromatic: this layer records only
+ * the app background as a sibling *behind* the content, in-page glass
+ * samples it from outside the recording, and the bar keeps sampling the
+ * recorded content from outside that. Same drawBackdrop path, same
+ * canonical parameters, both sides.
+ *
+ * What it paints is what already showed behind the content — the theme's
+ * surround colour at the top easing into the sheet colour — plus two very
+ * soft primary/secondary glows, so the lens has colour variation to bend
+ * at the rim the way the bar bends the rows behind it. It is mostly
+ * covered by the content sheet; where it shows (headers), it stays within
+ * the theme's own colours.
+ */
+@Composable
+fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Box(
+        modifier
+            .glassBackdropSource(backdrop)
+            .drawBehind {
+                drawRect(
+                    Brush.verticalGradient(
+                        0f to colors.surfaceContainer,
+                        0.45f to colors.surface,
+                        1f to colors.surfaceContainerLow,
+                    )
+                )
+                val glowRadius = size.maxDimension * 0.75f
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(colors.primary.copy(alpha = 0.12f), Color.Transparent),
+                        center = Offset(size.width * 0.9f, size.height * 0.08f),
+                        radius = glowRadius,
+                    ),
+                    radius = glowRadius,
+                    center = Offset(size.width * 0.9f, size.height * 0.08f),
+                )
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        colors = listOf(colors.secondary.copy(alpha = 0.10f), Color.Transparent),
+                        center = Offset(size.width * 0.05f, size.height * 0.95f),
+                        radius = glowRadius,
+                    ),
+                    radius = glowRadius,
+                    center = Offset(size.width * 0.05f, size.height * 0.95f),
+                )
+            }
+    )
+}
 
 private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = Color.Transparent) {
     val p = GlassSettings.params
@@ -287,7 +345,7 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
                 (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
                 (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
             ),
-            style = Stroke(width = 1.5.dp.toPx()),
+            style = Stroke(width = 1.dp.toPx()),
         )
         val shadeInset = 2.25.dp.toPx()
         drawRoundRect(
@@ -302,7 +360,7 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
                 (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
                 (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
             ),
-            style = Stroke(width = 3.dp.toPx()),
+            style = Stroke(width = 2.dp.toPx()),
         )
     }
     val inset = 1.5.dp.toPx()
@@ -339,46 +397,6 @@ private fun DrawScope.shapePath(shape: Shape): androidx.compose.ui.graphics.Path
 }
 
 /**
- * Stage 2 root fix for in-page glass vanishing on device (three screenshot
- * rounds: folder capsule, header circles, cards all invisible, rows showing
- * through the folder bar). In-page glass sits *inside* the layer
- * [glassBackdropSource] records for the floating bar to refract, and miuix's
- * drawBackdrop does not paint there — neither the sampled backdrop nor its
- * onDrawSurface/onDrawFront run, so the surface, tint and edge simply never
- * reach the screen (the bar, outside the recording layer, is fine).
- *
- * This wrapper guarantees the surface with plain drawing, which always
- * records: tint + sheen clipped to [shape] under the content, the outline
- * highlight over it, both following the press squash. Where drawBackdrop
- * does paint (outside a recording layer) the sampled backdrop covers the
- * under-tint and only the edge stroke lands twice, slightly stronger —
- * acceptable, and the refraction is untouched. Callers with edgeAlpha 0
- * (the navigation bar, owner-approved as-is) never get this wrapper.
- */
-private fun Modifier.guaranteedGlassSurface(
-    shape: Shape,
-    tint: Color,
-    pressProgress: () -> Float,
-    pressScaleX: Float,
-    pressScaleY: Float,
-    edge: Color,
-    edgeAlpha: Float,
-): Modifier = drawWithContent {
-    val press = pressProgress().coerceIn(0f, 1f)
-    val scaleX = 1f + (pressScaleX - 1f) * press
-    val scaleY = 1f + (pressScaleY - 1f) * press
-    withTransform({ scale(scaleX, scaleY, center) }) {
-        clipPath(shapePath(shape)) {
-            drawGlassSurface(tint, press, body = edge.copy(alpha = 0.07f * edgeAlpha))
-        }
-    }
-    drawContent()
-    withTransform({ scale(scaleX, scaleY, center) }) {
-        drawGlassHighlight(shape, press, edge, edgeAlpha)
-    }
-}
-
-/**
  * The liquid-glass surface. [pressProgress] (0 resting, 1 pressed) is read
  * in the draw phase; [pressScaleX]/[pressScaleY] are the droplet squash at
  * full press.
@@ -403,25 +421,12 @@ fun Modifier.liquidGlass(
     val resolvedTint =
         if (tint == Color.Unspecified) GlassCanonical.surfaceTint(MaterialTheme.colorScheme) else tint
     if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
-        // Stage 2: in-page glass (edgeAlpha > 0) gets the guaranteed surface
-        // under/over drawBackdrop, which does not paint inside the backdrop
-        // recording layer (see guaranteedGlassSurface). edgeAlpha 0 (the
-        // navigation bar) keeps the exact original chain.
-        val guarantee =
-            if (edgeAlpha > 0f) {
-                Modifier.guaranteedGlassSurface(
-                    shape = shape,
-                    tint = resolvedTint,
-                    pressProgress = pressProgress,
-                    pressScaleX = pressScaleX,
-                    pressScaleY = pressScaleY,
-                    edge = edge,
-                    edgeAlpha = edgeAlpha,
-                )
-            } else {
-                Modifier
-            }
-        guarantee.drawBackdrop(
+        // Stage 2.1: exactly the floating bar's code path, nothing stacked
+        // under or over it. In-page glass samples the background backdrop
+        // (a sibling layer it is not inside, see GlassBackdropBackground),
+        // the bar samples the content backdrop from outside it — same
+        // position relationship, same drawBackdrop, same parameters.
+        Modifier.drawBackdrop(
             backdrop = backdrop.layerBackdrop,
             shape = { shape },
             effects = {
@@ -450,7 +455,7 @@ fun Modifier.liquidGlass(
                 drawGlassSurface(
                     resolvedTint,
                     pressProgress().coerceIn(0f, 1f),
-                    body = if (edgeAlpha > 0f) edge.copy(alpha = 0.07f * edgeAlpha) else Color.Transparent,
+                    body = Color.Transparent,
                 )
             },
             onDrawFront = {
@@ -471,16 +476,16 @@ fun Modifier.liquidGlass(
                 drawRect(
                     brush = Brush.verticalGradient(
                         listOf(
-                            Color.White.copy(alpha = 0.22f),
-                            Color.White.copy(alpha = 0.07f),
-                            Color.Black.copy(alpha = 0.10f),
+                            Color.White.copy(alpha = 0.14f),
+                            Color.White.copy(alpha = 0.04f),
+                            Color.Black.copy(alpha = 0.04f),
                         )
                     )
                 )
                 drawGlassSurface(
                     resolvedTint,
                     press,
-                    body = if (edgeAlpha > 0f) edge.copy(alpha = 0.07f * edgeAlpha) else Color.Transparent,
+                    body = Color.Transparent,
                 )
                 }
                 drawGlassHighlight(shape, press, edge, edgeAlpha)

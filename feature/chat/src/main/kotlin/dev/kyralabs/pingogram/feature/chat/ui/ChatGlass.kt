@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
@@ -35,7 +36,7 @@ import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 @Composable
 internal fun Modifier.chatGlass(
     shape: Shape,
-    tint: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+    tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     sampleBackdrop: Boolean = true,
     refractionScale: Float = 1f,
 ): Modifier =
@@ -56,7 +57,7 @@ internal fun ChatGlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Dp = 40.dp,
-    tint: Color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
+    tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     contentColor: Color = Color.Unspecified,
     sampleBackdrop: Boolean = true,
     content: @Composable () -> Unit,

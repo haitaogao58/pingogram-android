@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.contacts.ui
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +20,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.ButtonShapes
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DividerDefaults
@@ -139,7 +138,7 @@ internal fun ContactActionGroup(
                 // containers sit spacing.extraSmall inside their 48 dp targets.
                 .padding(top = MaterialTheme.spacing.small, bottom = MaterialTheme.spacing.small)
                 .semantics { paneTitle = description },
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
     ) {
         val actions =
             listOf(
@@ -148,7 +147,7 @@ internal fun ContactActionGroup(
                 Triple(UiR.drawable.ic_qr_code_scanner, R.string.contacts_action_scan, onScanQrCode),
             )
         actions.forEachIndexed { index, (icon, label, onClick) ->
-            GroupButton(icon, label, connectedShapes(index, actions.size), onClick, Modifier.weight(1f))
+            GroupButton(icon, label, onClick, Modifier.weight(1f))
         }
     }
 }
@@ -158,22 +157,23 @@ internal fun ContactActionGroup(
 private fun GroupButton(
     @DrawableRes icon: Int,
     @StringRes label: Int,
-    shapes: ButtonShapes,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     // From 150% font the labels need the icons' room.
     val showsIcon = LocalDensity.current.fontScale < LARGE_FONT_SCALE
-    // Stage 1: liquid-glass buttons (Invite / My QR / Scan), keeping the connected
-    // shapes. Stage 2: canonical glass (GlassCanonical default tint, as the bar)
+    // Stage 1: liquid-glass buttons (Invite / My QR / Scan). Stage 2.1: all
+    // three the same capsule (owner screenshot: Invite was a capsule, My QR /
+    // Scan connected-group rectangles) at one height, spaced apart.
+    // Stage 2: canonical glass (GlassCanonical default tint, as the bar)
     // and tighter content so "我的二维码" fits its third at large font scales
     // instead of truncating to "我的二…": smaller icon/gap/padding, label
     // auto-shrinks before it would ellipsize.
     GlassButton(
         onClick = onClick,
         modifier = modifier,
-        shape = shapes.shape,
-        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 10.dp),
+        shape = CircleShape,
+        contentPadding = PaddingValues(horizontal = MaterialTheme.spacing.extraSmall, vertical = 8.dp),
     ) {
         if (showsIcon) {
             Icon(
@@ -197,21 +197,6 @@ private fun GroupButton(
                 ),
         )
     }
-}
-
-/** The connected shapes of the button at [index] of [count]. */
-@Composable
-private fun connectedShapes(
-    index: Int,
-    count: Int,
-): ButtonShapes {
-    val shapes =
-        when (index) {
-            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-            count - 1 -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-            else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-        }
-    return ButtonShapes(shape = shapes.shape, pressedShape = shapes.pressedShape)
 }
 
 /** Folds this content away as [state] collapses: its height and opacity follow, read in the layout and draw phases. */

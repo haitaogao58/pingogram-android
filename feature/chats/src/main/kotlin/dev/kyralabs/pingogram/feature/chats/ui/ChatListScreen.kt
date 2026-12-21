@@ -82,6 +82,7 @@ import dev.kyralabs.pingogram.core.ui.component.ScrollToTopOnReselect
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
 import dev.kyralabs.pingogram.core.ui.component.floatingToolbarInsets
 import dev.kyralabs.pingogram.core.ui.component.listRowInset
+import dev.kyralabs.pingogram.core.ui.component.plusBottom
 import dev.kyralabs.pingogram.core.ui.component.plusSides
 import dev.kyralabs.pingogram.core.ui.component.rememberScrollingListState
 import dev.kyralabs.pingogram.core.ui.component.rememberSelectionBack
@@ -311,9 +312,14 @@ private fun ChatListBody(
     val folderBar = remember { FolderBarSpace() }
     ContentSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
+        // Stage 2.1: extra bottom room so the last rows rest clear of the
+        // floating bar instead of under it (owner screenshot: row text
+        // showing through the bar). Scrolling rows still pass under the
+        // glass, as the bar is meant to refract them.
         val listPadding =
             remember(sheetPadding, showsTabs, tabsAtBottom) {
-                if (showsTabs) folderBar.padding(sheetPadding, tabsAtBottom) else sheetPadding
+                (if (showsTabs) folderBar.padding(sheetPadding, tabsAtBottom) else sheetPadding)
+                    .plusBottom(72.dp)
             }
         Column(Modifier.fillMaxSize()) {
             // Takes no room while it shows nothing.

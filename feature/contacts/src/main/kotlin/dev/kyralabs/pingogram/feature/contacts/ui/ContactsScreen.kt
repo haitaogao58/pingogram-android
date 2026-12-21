@@ -71,6 +71,7 @@ import dev.kyralabs.pingogram.core.ui.component.TabHeader
 import dev.kyralabs.pingogram.core.ui.component.TabHeaderTitle
 import dev.kyralabs.pingogram.core.ui.component.animateItem
 import dev.kyralabs.pingogram.core.ui.component.listRowInset
+import dev.kyralabs.pingogram.core.ui.component.plusBottom
 import dev.kyralabs.pingogram.core.ui.component.plusSides
 import dev.kyralabs.pingogram.core.ui.component.rememberItemMotion
 import dev.kyralabs.pingogram.core.ui.component.screenContentWindowInsets
@@ -306,7 +307,12 @@ private fun ContactsList(
     val maxWidth = MaterialTheme.sizes.contentMaxWidth - inset * 2
     val motionScheme = MaterialTheme.motionScheme
     val itemMotion = rememberItemMotion(motionScheme)
-    val listPadding = remember(contentPadding, inset) { contentPadding.withTop(0.dp).plusSides(inset) }
+    // Stage 2.1: extra bottom room so the last rows (and the add-contact
+    // button floating above the bar) rest clear of the floating bar
+    // instead of under it (owner screenshot: rows under the bar, rainbow
+    // refraction stripe across them).
+    val listPadding =
+        remember(contentPadding, inset) { contentPadding.withTop(0.dp).plusSides(inset).plusBottom(72.dp) }
     val showsIndex = content is ContactsContent.Contacts && content.showsIndex
     // The rows end before the index, so their trailing icons and buttons never sit under its letters.
     val indexWidth = LocalMinimumInteractiveComponentSize.current.takeOrElse { 0.dp }

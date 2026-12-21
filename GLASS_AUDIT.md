@@ -34,7 +34,7 @@
 | 胶囊 tint | `GlassCanonical.surfaceTint()` = `surfaceContainerHigh` @ alpha **0.05**（`SURFACE_TINT_ALPHA`） |
 | 选中指示器 tint | `GlassCanonical.selectedTint()` = `secondaryContainer` @ alpha **0.32**（`SELECTED_TINT_ALPHA`），内容色 `onSecondaryContainer`，形状 `CircleShape` |
 | 主操作 tint（同配方延伸） | `GlassCanonical.primaryTint()` = `primary` @ alpha **0.5**（`PRIMARY_TINT_ALPHA`，白字） |
-| edgeAlpha | 底栏胶囊与选中指示器都传 **`edgeAlpha = 0f`**：只留白色高光边，不加 outline 描边、不加 guaranteed surface 兜底绘制，保持已验收原样。页内玻璃默认 `edgeAlpha = IN_PAGE_EDGE_ALPHA = 0.85`（平背景上显形用） |
+| edgeAlpha | 底栏胶囊与选中指示器都传 **`edgeAlpha = 0f`**：只留白色高光边，不加 outline 描边、不加 guaranteed surface 兜底绘制，保持已验收原样。页内玻璃默认 `edgeAlpha = IN_PAGE_EDGE_ALPHA = 0.30`（stage2.1 由 0.85 减薄：0.85+灰兜底读作塑料） |
 | refractionScale | `GlassCanonical.REFRACTION_SCALE = 1f`（底栏与页内一致；chats 封装 0.85、folder bar 等个别处另有注明） |
 | 折射/色散/高光 | 来自 `GlassSettings.params`（默认 refractionHeight 24 / refractionAmount 28 / chromaticAberration 0.5 / highlight 1 / sheen 0.13 / blur 0 / saturation 1.5），全分辨率采样 `downscaleFactor=1f`，不叠高光层/不加深底色（第一定律） |
 

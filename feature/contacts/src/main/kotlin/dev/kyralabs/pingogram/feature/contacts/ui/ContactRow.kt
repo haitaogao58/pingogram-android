@@ -120,7 +120,9 @@ internal fun ContactRow(
             supportingContent = { RowText(item.status.resolve(), MaterialTheme.typography.bodyMedium) },
             shapes = listItemShapes(rounded = menuOpen),
             colors = colors,
-            contentPadding = insetContentPadding(insets),
+            // Stage 2.1: slimmer than the stock two-line padding (owner
+            // screenshot: rows read as oversized grey capsules).
+            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
             trailingContent = if (item.fromPhone) ({ FromPhoneIcon() }) else null,
             content = { RowText(item.name, MaterialTheme.typography.titleMedium.userContent) },
         )

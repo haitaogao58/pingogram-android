@@ -125,15 +125,15 @@ internal fun FolderTabs(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 2: the guaranteed surface (LiquidGlass) finally paints
-                // this tint inside the backdrop recording layer; 0.94 keeps rows
-                // scrolling under the floating bar from showing through and
-                // overlapping its labels at all, while the rim still reads glass.
-                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.94f)),
+                // Stage 2.1: thin, like the floating bar (owner screenshot:
+                // 0.94 read as a solid lavender plastic capsule). 0.38 mutes
+                // rows scrolling under the floating bar enough to keep its
+                // labels readable while the rim refracts like the bar's.
+                .liquidGlass(shape = CircleShape, tint = barColor.copy(alpha = 0.38f)),
     ) {
         Row(
             modifier =
-                Modifier.padding(horizontal = MaterialTheme.spacing.small, vertical = MaterialTheme.spacing.small),
+                Modifier.padding(horizontal = MaterialTheme.spacing.extraSmall, vertical = MaterialTheme.spacing.extraSmall),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // As wide as its chips, or the room left beside "Edit folders", then scrolling.
@@ -263,10 +263,11 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .liquidGlass(
                                 shape = CircleShape,
-                                // Functional opacity exception to GlassCanonical:
-                                // inside the near-opaque capsule the canonical
-                                // selected tint would not read as selected.
-                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.96f),
+                                // Stage 2.1: was primaryContainer at 0.96 (solid
+                                // pill inside a solid capsule, double grey rim in
+                                // the owner's screenshot). 0.55 still reads as
+                                // selected inside the thin bar, as glass.
+                                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
                             )
                     } else {
                         Modifier
@@ -315,7 +316,7 @@ private fun FolderToggleButton(
     ToggleButton(
         checked = selected,
         onCheckedChange = { onSelect(tab.folderId) },
-        modifier = Modifier.height(48.dp),
+        modifier = Modifier.height(40.dp),
         enabled = enabled,
         shapes = shapes,
         colors = colors,

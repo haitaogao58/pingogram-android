@@ -38,3 +38,34 @@ quick checks 成功，check 分片仍为已知风格/金图红。APK
 包名 dev.kyralabs.pingogram.debug，versionName 0.0.0-dev，minSdk 26，
 targetSdk 36，SHA256 d8ba84ff…b7d4f，aapt 校验通过，含 zh-CN 资源）。
 本地子任务分别 compileDebugKotlin 验证；app 层由 CI 验证。
+
+## stage2.1：照底栏源码抄（2026-12-21 08:22 截图）
+
+念海原话：「你直接把底栏的源码扒出来照着填不就差不多了吗」+ 已有完整
+现成库（miuix-blur drawBackdrop + 底栏那套），不要自己再创造一套。
+
+逐条根因+改法：
+
+1. **页内灰塑料胶囊** → 根因是位置不是颜色：底栏在它采样的记录层**外**，
+   页内玻璃在记录层**内**（drawBackdrop 不绘制），stage2 用自创灰实心表面
+   兜底冒充，tint 0.94/0.96 + 深描边 = 塑料。修：删掉 guaranteedGlassSurface
+   兜底路径，改爱欲播放器双 backdrop 架构——背景层单独记录
+   （`GlassBackdropBackground`：主题 surround→sheet 渐变 + 两团极淡
+   primary/secondary 光晕，给透镜颜色可折）作内容 sibling 在其后，页内玻璃
+   从记录层外采样它，与底栏采样内容层的位置关系完全一致；同一条
+   `Modifier.drawBackdrop` 官方管线、同一套参数。`IN_PAGE_EDGE_ALPHA`
+   0.85→0.30、描边 1.5→1dp、本体灰填充删除，fallback 渐变减薄。
+   chat/chats 封装默认 tint 由 secondaryContainer@0.32 改底栏同款
+   `surfaceTint`（surfaceContainerHigh@0.05），折射系数 0.85→1。
+2. **通讯录三按钮形状不一** → 邀请胶囊、我的二维码/扫一扫是 connected
+   group 方角形状；统一 CircleShape 胶囊等高、间距 small。联系人行
+   contentPadding 纵向减薄（行高过大）。加号钮浮在底栏上方，列表底部
+   留白 +72dp 后可滚开（悬浮钮压行是悬浮形态本身）。
+3. **文件夹条过大过高、双层灰边** → bar tint 0.94→0.38、选中
+   primaryContainer 0.96→0.55、chip 高 48→40dp、内边距 small→extraSmall。
+4. **顶右灰圆钮+头像实色偏大** → 三钮本就等大 40dp；头像外圈 tint
+   selected→surface、内头像 34→30dp，玻璃环显形不抢。
+5. **底栏叠字/彩虹条纹** → 底栏参数不动；对话/通讯录列表底部留白
+   +72dp，末行静止时避开底栏；滚动时行从玻璃下过是底栏折射的本意。
+   选中槽 stage2 已固定等宽+自动缩字，本版未动。
+6. 保持：文件夹显形、中文、外观滑杆、Q 弹滑杆、聊天页玻璃、审计清单。
