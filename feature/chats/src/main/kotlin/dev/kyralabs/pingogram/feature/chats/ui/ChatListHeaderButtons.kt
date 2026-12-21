@@ -40,7 +40,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -138,7 +138,7 @@ internal fun HeaderAccountButton(
                         Modifier
                             .size(avatarSize)
                             .clip(CircleShape)
-                            .liquidGlass(
+                            .canonicalGlass(
                                 shape = CircleShape,
                                 tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
                             ).padding(7.dp),

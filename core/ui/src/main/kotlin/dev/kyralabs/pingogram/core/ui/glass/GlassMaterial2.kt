@@ -88,7 +88,7 @@ fun GlassMaterialAlertDialog(
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
         dismissButton = dismissButton,
         icon = icon,
         title = title,
@@ -119,7 +119,7 @@ fun GlassMaterialBasicAlertDialog(
         Box(
             Modifier
                 .clip(DialogShape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = DialogShape,
                     tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
                     sampleBackdrop = false,
@@ -136,7 +136,7 @@ fun GlassMaterialSnackbarHost(
         val shape = RoundedCornerShape(16.dp)
         MaterialSnackbar(
             snackbarData = data,
-            modifier = Modifier.clip(shape).liquidGlass(
+            modifier = Modifier.clip(shape).canonicalGlass(
                 shape = shape,
                 tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),
                 sampleBackdrop = false,
@@ -168,7 +168,7 @@ fun GlassMaterialSnackbar(
             containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
         }
     MaterialSnackbar(
-        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
         action = action,
         dismissAction = dismissAction,
         actionOnNewLine = actionOnNewLine,
@@ -186,7 +186,7 @@ fun GlassMaterialSnackbar(
 private fun Modifier.topBarGlass(colors: TopAppBarColors?): Modifier {
     val container = colors?.containerColor ?: Color.Transparent
     if (container != Color.Transparent && container.alpha > 0.9f) return this
-    return liquidGlass(
+    return canonicalGlass(
         shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
         tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
     )
@@ -292,7 +292,7 @@ fun GlassMaterialToggleButton(
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .liquidGlass(shape = RoundedCornerShape(50), tint = tint, sampleBackdrop = false),
+            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampleBackdrop = false),
     ) {
         MaterialToggleButton(
             checked = checked,
@@ -373,7 +373,7 @@ fun GlassMaterialBadge(
             containerColor.copy(alpha = maxOf(containerColor.alpha, 0.85f))
         }
     MaterialBadge(
-        modifier = modifier.clip(RoundedCornerShape(50)).liquidGlass(
+        modifier = modifier.clip(RoundedCornerShape(50)).canonicalGlass(
             shape = RoundedCornerShape(50),
             tint = tint,
             sampleBackdrop = false,
@@ -392,7 +392,7 @@ fun GlassMaterialPlainTooltip(
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(12.dp)).liquidGlass(
+        modifier.clip(RoundedCornerShape(12.dp)).canonicalGlass(
             shape = RoundedCornerShape(12.dp),
             tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
             sampleBackdrop = false,
@@ -414,7 +414,7 @@ fun GlassMaterialRichTooltip(
     content: @Composable () -> Unit,
 ) {
     Box(
-        modifier.clip(RoundedCornerShape(16.dp)).liquidGlass(
+        modifier.clip(RoundedCornerShape(16.dp)).canonicalGlass(
             shape = RoundedCornerShape(16.dp),
             tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
             sampleBackdrop = false,
@@ -444,7 +444,7 @@ fun GlassMaterialDatePickerDialog(
     MaterialDatePickerDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.clip(shape).liquidGlass(
+        modifier = modifier.clip(shape).canonicalGlass(
             shape = shape,
             tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
             sampleBackdrop = false,
@@ -479,7 +479,7 @@ fun GlassMaterialSnackbar(
         }
     MaterialSnackbar(
         snackbarData = snackbarData,
-        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
         actionOnNewLine = actionOnNewLine,
         shape = shape,
         containerColor = Color.Transparent,

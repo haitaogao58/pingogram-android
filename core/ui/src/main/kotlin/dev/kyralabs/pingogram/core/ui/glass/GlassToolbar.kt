@@ -31,7 +31,7 @@ fun Modifier.glassToolbarPill(
     tint: Color = Color.Unspecified,
 ): Modifier {
     val shape = RoundedCornerShape(50)
-    return clip(shape).liquidGlass(
+    return clip(shape).canonicalGlass(
         shape = shape,
         tint = if (tint == Color.Unspecified) {
             GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
@@ -39,7 +39,6 @@ fun Modifier.glassToolbarPill(
             tint
         },
         sampleBackdrop = sampleBackdrop,
-        edgeAlpha = 0.35f,
     )
 }
 

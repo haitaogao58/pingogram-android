@@ -41,7 +41,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.AvatarShape
 import dev.kyralabs.pingogram.core.ui.component.LocalIsDemo
 import dev.kyralabs.pingogram.core.ui.text.LocalPhoneNumbersHidden
@@ -85,7 +85,7 @@ internal fun AccountCard(
                 .clip(GlassRowShape)
                 // Stage 1: the account card as liquid glass (was solid primaryContainer) —
                 // translucent tint so the page behind refracts through it.
-                .liquidGlass(
+                .canonicalGlass(
                     shape = GlassRowShape,
                     tint = GlassCanonical.selectedTint(colors),
                 ).padding(spacing.large),
@@ -302,7 +302,7 @@ private fun AccountMenuItems(
 ) {
     val groups = (if (switcher.accounts.isEmpty()) 0 else 1) + (if (switcher.canAdd) 1 else 0)
     if (switcher.accounts.isNotEmpty()) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             switcher.accounts.forEachIndexed { index, account ->
                 DropdownMenuItem(
                     onClick = {
@@ -342,7 +342,7 @@ private fun AccountMenuItems(
         }
     }
     if (switcher.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = {
                     onDone()

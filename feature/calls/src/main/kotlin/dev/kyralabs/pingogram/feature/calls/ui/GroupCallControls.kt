@@ -39,7 +39,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The call screen's panel: Mute or Raise hand, the audio route, and Leave. [docked] at the bottom, the window's width
@@ -142,7 +142,7 @@ internal fun LeaveButton(
             HangUpButton(R.string.group_call_leave, onLeave)
         }
         DropdownMenuPopup(expanded = menu && canEnd, onDismissRequest = { menu = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.group_call_leave)) },
                     onClick = {

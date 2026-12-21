@@ -14,7 +14,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 // Liquid glass for global search and the New chat screen (stage 2): the search field is a glass
 // capsule, the selected tab a glass pill, rows glass cards and back a glass circle, all sampling
@@ -28,7 +28,7 @@ internal fun Modifier.chatsGlass(
     tint: Color = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
     refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
 ): Modifier =
-    clip(shape).liquidGlass(shape = shape, tint = tint, refractionScale = refractionScale)
+    clip(shape).canonicalGlass(shape = shape, tint = tint, refractionScale = refractionScale)
 
 /** A round glass icon button of [size] centred in the standard 48 dp touch target. */
 @Composable

@@ -62,7 +62,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 // The list of Settings → Stickers (or its Emoji page): Trending and Archived, Emoji on the stickers' page, then the
 // user's sets in their order (dragged into another one by a handle or a long press), each opening its menu.
@@ -310,7 +310,7 @@ private fun SetMenu(
                 R.string.settings_stickers_share to actions.onShare,
                 R.string.settings_stickers_archive to actions.onArchive,
             )
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             everyday.forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     onClick = {
@@ -322,7 +322,7 @@ private fun SetMenu(
                 )
             }
         }
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = {
                     onDismiss()

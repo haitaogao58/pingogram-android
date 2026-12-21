@@ -43,7 +43,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * "More options" (⋮) and its menu: "Reload", the bot's "Settings" while the page has them, "Location" once the bot
@@ -74,7 +74,7 @@ internal fun MiniAppMenu(
             Icon(painterResource(UiR.drawable.ic_more_vert), stringResource(R.string.miniapp_more_options))
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 items.forEachIndexed { index, (label, icon, action) ->
                     DropdownMenuItem(
                         onClick = {

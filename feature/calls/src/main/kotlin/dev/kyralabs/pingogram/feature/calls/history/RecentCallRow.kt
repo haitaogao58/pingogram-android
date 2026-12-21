@@ -52,7 +52,7 @@ import dev.kyralabs.pingogram.feature.calls.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * A call of Recent calls (`docs/DESIGN_SYSTEM.md` §6), as the chat list's rows: an M3 [ListItem], Material's
@@ -217,7 +217,7 @@ private fun DeleteMenu(
     onDelete: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
             val error = MaterialTheme.colorScheme.error
             DropdownMenuItem(
                 onClick = onDelete,

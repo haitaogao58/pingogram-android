@@ -60,7 +60,7 @@ import dev.kyralabs.pingogram.feature.media.ui.formatDuration
 import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The playlist (board 13b), a [PingogramBottomSheet] from the card's cover: "Profile music" over how many songs there
@@ -307,7 +307,7 @@ private fun OptionGroup(
     onPick: (ProfileMusicEvent) -> Unit,
 ) {
     if (options.isEmpty()) return
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groupCount), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groupCount), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
         options.forEachIndexed { i, option ->
             val color = if (option.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             DropdownMenuItem(

@@ -68,7 +68,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The Reminders page (the owner's boards 29e, 29f): hoists [RemindersViewModel]. A reminder opens its chat at its
@@ -309,7 +309,7 @@ private fun SortMenu(
             Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.reminders_sort))
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                 ReminderSort.entries.forEachIndexed { index, option ->
                     DropdownMenuItem(
                         onClick = {

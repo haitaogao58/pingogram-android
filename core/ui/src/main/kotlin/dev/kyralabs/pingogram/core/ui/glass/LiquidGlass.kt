@@ -52,7 +52,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.CornerBasedShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
@@ -78,7 +77,6 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -291,13 +289,13 @@ object GlassSettings {
  * refraction/dispersion/highlight come from [GlassSettings.params] at
  * [REFRACTION_SCALE] with the white highlight edge.
  *
- * The one deliberate addition in-page is a whisper of outline
- * ([IN_PAGE_EDGE_ALPHA], stage 2.1 thinned from 0.85: at 0.85 with a
- * guaranteed grey surface under it the owner's screenshot read as solid
- * grey plastic, nothing like the bar). The bar itself passes edgeAlpha 0
- * and stays byte-for-byte the approved original. Functional opacity
- * exceptions (the folder bar muting rows scrolling under it) say so at
- * the call site and stay thin.
+ * Stage 4.2 (owner): the bar is the one standard, everywhere — no
+ * in-page outline addition. The grey edge / white rim variants other
+ * surfaces had (stage 4.1's IN_PAGE_EDGE_ALPHA) read cheap next to the
+ * bar and are deleted: every glass surface draws exactly the bar's
+ * highlight (see drawGlassHighlight) over the same thin tint and lens.
+ * Functional opacity exceptions (the folder bar muting rows scrolling
+ * under it) say so at the call site and stay thin.
  */
 /** Stage 3.1 (owner): every settings/profile row and card is the same
  * rounded rectangle — no segmented square/round mix. */
@@ -308,11 +306,6 @@ object GlassCanonical {
     const val SELECTED_TINT_ALPHA = 0.32f
     const val PRIMARY_TINT_ALPHA = 0.5f
     const val REFRACTION_SCALE = 1f
-    // Stage 4.1: restored from 0 — with no outline edge, in-page glass was
-    // only the hard white rim, which read rough and washed out on light
-    // surfaces (owner: 边缘有点粗糙). The bar passes edgeAlpha 0 explicitly
-    // and stays canonical; in-page surfaces get this soft silhouette.
-    const val IN_PAGE_EDGE_ALPHA = 0.6f
 
     fun surfaceTint(colors: ColorScheme): Color =
         colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
@@ -357,7 +350,7 @@ fun GlassShaderWarmup(modifier: Modifier = Modifier) {
                 Modifier
                     .size(40.dp)
                     .alpha(0.02f)
-                    .liquidGlass(),
+                    .canonicalGlass(),
             )
         }
     }
@@ -638,10 +631,8 @@ private fun DrawScope.drawAurora(
 
 private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = Color.Transparent) {
     val p = GlassSettings.params
-    // Stage 1.2: a whisper of the outline role in the body, so glass on a flat
-    // near-white background has a silhouette at all (owner screenshots: buttons
-    // read as bare icons/text). Callers with edgeAlpha 0 (the navigation bar,
-    // owner-approved as-is) pass no body and are unchanged.
+    // No outline-coloured body (stage 4.2): the bar passes none, so
+    // nothing else does either.
     if (body != Color.Transparent) drawRect(body)
     drawRect(tint.copy(alpha = (tint.alpha * p.tintScale).coerceIn(0f, 1f)))
     drawRect(
@@ -655,70 +646,27 @@ private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = 
     )
 }
 
-private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color, edgeAlpha: Float = 0.85f) {
+private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
     val h = GlassSettings.params.highlight
-    val cornerRadiusPx = (shape as? CornerBasedShape)
-        ?.topStart?.toPx(size, this)
-        ?.coerceAtMost(size.minDimension / 2f)
-        ?: size.minDimension / 2f
-    // Stage 4.1 edge polish (owner: 原型不光滑，边缘有点粗糙): every stroke
-    // is inset by half its width so the clip every caller applies cannot
-    // shear its outer half into a hard aliased line, and the alphas are
-    // softened so the rim is a gradient of light, not a white wire. The
-    // silhouette is the outline role at a readable alpha (a white rim
-    // alone is invisible on the light theme), plus a soft bottom shade
-    // inside the rim.
-    if (edgeAlpha > 0f) {
-        val edgeInset = 0.5.dp.toPx()
-        drawRoundRect(
-            color = edge.copy(alpha = 0.38f * edgeAlpha),
-            topLeft = Offset(edgeInset, edgeInset),
-            size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
-            cornerRadius = CornerRadius(
-                (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
-                (cornerRadiusPx - edgeInset).coerceAtLeast(0f),
-            ),
-            style = Stroke(width = 1.dp.toPx()),
-        )
-        val shadeInset = 2.75.dp.toPx()
-        drawRoundRect(
-            brush = Brush.verticalGradient(
-                0f to Color.Transparent,
-                0.55f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.10f * edgeAlpha),
-            ),
-            topLeft = Offset(shadeInset, shadeInset),
-            size = androidx.compose.ui.geometry.Size(size.width - 2 * shadeInset, size.height - 2 * shadeInset),
-            cornerRadius = CornerRadius(
-                (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
-                (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
-            ),
-            style = Stroke(width = 2.5.dp.toPx()),
-        )
-    }
-    // The white rim, inset so it sits inside the silhouette and fades
-    // around the corner instead of clipping against it. edgeAlpha 0 is
-    // the canonical navigation bar: its rim stays byte-for-byte the
-    // approved original (no inset, full-strength gradient).
-    val canonical = edgeAlpha == 0f
-    val rimInset = if (canonical) 0f else 0.625.dp.toPx()
-    drawRoundRect(
+    // Stage 4.2: exactly the floating navigation bar's highlight, for
+    // every glass surface — the white rim gradient the lens edge catches,
+    // nothing else. No grey outline stroke, no bottom shade, no softened
+    // in-page variant (owner: 白边/灰边/高光都要按照悬浮底栏的代码和标准).
+    // Stroked on the shape's exact outline: identical geometry on the
+    // bar's uniform pill, and correct on asymmetric shapes (a bubble's
+    // small tail corner) where a uniform round-rect would overshoot.
+    drawPath(
+        path = shapePath(shape),
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = ((if (canonical) 1f else 0.8f) * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = ((if (canonical) 0.35f else 0.22f) * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = ((if (canonical) 0.75f else 0.5f) * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        topLeft = Offset(rimInset, rimInset),
-        size = androidx.compose.ui.geometry.Size(size.width - 2 * rimInset, size.height - 2 * rimInset),
-        cornerRadius = CornerRadius(
-            (cornerRadiusPx - rimInset).coerceAtLeast(0f),
-            (cornerRadiusPx - rimInset).coerceAtLeast(0f),
-        ),
-        style = Stroke(width = (if (canonical) 1.5f else 1.25f).dp.toPx()),
+        style = Stroke(width = 1.5f.dp.toPx()),
     )
 }
 
@@ -735,11 +683,43 @@ private fun DrawScope.shapePath(shape: Shape): androidx.compose.ui.graphics.Path
 }
 
 /**
- * The liquid-glass surface. [pressProgress] (0 resting, 1 pressed) is read
- * in the draw phase; [pressScaleX]/[pressScaleY] are the droplet squash at
- * full press.
+ * Stage 4.2 (owner: 悬浮底栏源码是最完美的液态玻璃，克隆它的源码和接口
+ * 直接接入别的组件): the one glass entry for the whole app, cloned from
+ * the floating navigation bar pill's own call — thin canonical tint,
+ * true lens refraction of the backdrop, the bar's highlight rim, zero
+ * outline stroke. The bar itself, its selected indicator, folder chips,
+ * message bubbles, cards, rows, buttons, toolbars, menus and sheets all
+ * come through here; callers pass only [shape] and, where semantics
+ * demand it, a [tint] colour (selected / primary / error / a bubble's
+ * container) — tint alpha recipe, blur, refraction and highlight are
+ * never per-component. [sampleBackdrop] off is the performance tier for
+ * small/repeated surfaces (bubbles, rows): same surface recipe and rim,
+ * no per-item lens.
  */
-fun Modifier.liquidGlass(
+fun Modifier.canonicalGlass(
+    shape: Shape = RoundedCornerShape(50),
+    tint: Color = Color.Unspecified,
+    pressProgress: () -> Float = { 0f },
+    pressScaleX: Float = 1f,
+    pressScaleY: Float = 1f,
+    sampleBackdrop: Boolean = true,
+    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+): Modifier = liquidGlass(
+    shape = shape,
+    tint = tint,
+    pressProgress = pressProgress,
+    pressScaleX = pressScaleX,
+    pressScaleY = pressScaleY,
+    sampleBackdrop = sampleBackdrop,
+    refractionScale = refractionScale,
+)
+
+/**
+ * The bar pill's glass implementation, behind [canonicalGlass].
+ * [pressProgress] (0 resting, 1 pressed) is read in the draw phase;
+ * [pressScaleX]/[pressScaleY] are the droplet squash at full press.
+ */
+private fun Modifier.canonicalGlass(
     shape: Shape = RoundedCornerShape(50),
     // Unspecified resolves to the canonical bar-pill tint (GlassCanonical).
     tint: Color = Color.Unspecified,
@@ -749,15 +729,11 @@ fun Modifier.liquidGlass(
     sampleBackdrop: Boolean = true,
     // Canonical refraction (GlassCanonical); the bar and in-page glass match.
     refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
-    // In-page显形 edge over the canonical white highlight; 0 keeps the
-    // original white-only highlight (navigation bar, owner-approved as-is).
-    edgeAlpha: Float = GlassCanonical.IN_PAGE_EDGE_ALPHA,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     // Stage 3.2 perf: GlassParams is read inside the draw-phase lambdas
     // below, not in composition — dragging a slider used to recompose
     // every glass component in the tree (1194 call sites).
-    val edge = MaterialTheme.colorScheme.outline
     val resolvedTint =
         if (tint == Color.Unspecified) GlassCanonical.surfaceTint(MaterialTheme.colorScheme) else tint
     if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
@@ -799,7 +775,7 @@ fun Modifier.liquidGlass(
                 )
             },
             onDrawFront = {
-                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge, edgeAlpha)
+                drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f))
             },
         )
     } else {
@@ -813,22 +789,16 @@ fun Modifier.liquidGlass(
             .drawBehind {
                 val press = pressProgress().coerceIn(0f, 1f)
                 clipPath(shapePath(shape)) {
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        listOf(
-                            Color.White.copy(alpha = 0.14f),
-                            Color.White.copy(alpha = 0.04f),
-                            Color.Black.copy(alpha = 0.04f),
-                        )
-                    )
-                )
+                // Stage 4.2: the fallback is the bar's surface recipe
+                // only (thin tint + sheen + canonical rim) — no extra
+                // white/black gradient stacked under it.
                 drawGlassSurface(
                     resolvedTint,
                     press,
                     body = Color.Transparent,
                 )
                 }
-                drawGlassHighlight(shape, press, edge, edgeAlpha)
+                drawGlassHighlight(shape, press)
             }
     }
 }
@@ -865,7 +835,7 @@ fun GlassButton(
             modifier = modifier
                 .alpha(if (enabled) 1f else 0.45f)
                 .clip(shape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = shape,
                     tint = tint,
                     pressProgress = press,
@@ -930,7 +900,7 @@ fun GlassIconButton(
                 .size(size)
                 .alpha(if (enabled) 1f else disabledAlpha)
                 .clip(shape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = shape,
                     tint = tint,
                     pressProgress = press,
@@ -1010,7 +980,7 @@ fun GlassPanel(
     Box(
         modifier = modifier
             .clip(shape)
-            .liquidGlass(shape = shape, tint = tint, sampleBackdrop = sampleBackdrop)
+            .canonicalGlass(shape = shape, tint = tint, sampleBackdrop = sampleBackdrop)
     ) {
         content()
     }
@@ -1034,7 +1004,7 @@ fun GlassBottomBar(
             .fillMaxWidth()
             .height(56.dp)
             .clip(shape)
-            .liquidGlass(shape = shape)
+            .canonicalGlass(shape = shape)
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
@@ -1065,7 +1035,7 @@ fun GlassBottomBar(
                     scaleY = 1f - stretch * 0.35f
                 }
                 .clip(shape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = shape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                 )
@@ -1200,7 +1170,7 @@ fun GlassSlider(
                 .fillMaxWidth()
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50))
-                .liquidGlass(shape = RoundedCornerShape(50), sampleBackdrop = false)
+                .canonicalGlass(shape = RoundedCornerShape(50), sampleBackdrop = false)
         ) {
             // Glowing fill.
             Box(
@@ -1228,7 +1198,7 @@ fun GlassSlider(
                     scaleY = thumbScale
                 }
                 .clip(CircleShape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     // A 30 dp thumb refracting with a 28 dp lens fringes;

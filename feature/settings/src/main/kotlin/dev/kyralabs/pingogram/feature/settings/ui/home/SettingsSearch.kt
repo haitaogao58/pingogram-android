@@ -50,7 +50,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
 import dev.kyralabs.pingogram.core.ui.component.LocalBookmarksLauncher
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.tabHeaderActionSize
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -138,7 +138,7 @@ internal fun SettingsSearchBar(
                 .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
                 .fillMaxWidth()
                 .clip(SearchBarDefaults.inputFieldShape)
-                .liquidGlass(shape = SearchBarDefaults.inputFieldShape),
+                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

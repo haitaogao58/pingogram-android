@@ -8,20 +8,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 // Liquid glass for the conversation (stage 2): every button and floating surface of the chat page is
 // glass, sampling the messages scrolling behind it through the app backdrop (LocalGlassBackdrop).
@@ -40,7 +33,7 @@ internal fun Modifier.chatGlass(
     sampleBackdrop: Boolean = true,
     refractionScale: Float = 1f,
 ): Modifier =
-    clip(shape).liquidGlass(
+    clip(shape).canonicalGlass(
         shape = shape,
         tint = tint,
         sampleBackdrop = sampleBackdrop,
@@ -77,57 +70,23 @@ internal fun ChatGlassIconButton(
 }
 
 /**
- * A message bubble's glass feel without per-bubble refraction (a scrolling list of drawBackdrop
- * surfaces would drop frames): the bubble's [container] colour at a translucent alpha so the
- * wallpaper and sheet show through a little, a top sheen, and a bright rim with a soft outline
- * under it. Drawn once per bubble in its draw phase, cached by size and shape.
+ * A message bubble on the canonical glass entry (stage 4.2): the bar's
+ * own material, only the shape and the bubble's semantic container tint
+ * differ. [sampleBackdrop] stays off — a scrolling list of per-bubble
+ * lenses would drop frames — so the bubble is the bar's surface recipe
+ * (thin tint, sheen, highlight rim on the exact outline) with no grey
+ * outline stroke and no hand-drawn fake highlight.
  */
 @Composable
 internal fun Modifier.chatGlassBubble(
     container: Color,
     shape: Shape,
-): Modifier {
-    val edge = MaterialTheme.colorScheme.outline
-    return drawWithCache {
-        val outline = shape.createOutline(size, layoutDirection, this)
-        val path =
-            Path().apply {
-                when (outline) {
-                    is Outline.Rectangle -> addRect(outline.rect)
-                    is Outline.Rounded -> addRoundRect(outline.roundRect)
-                    is Outline.Generic -> addPath(outline.path)
-                }
-            }
-        val sheen =
-            Brush.verticalGradient(
-                0f to Color.White.copy(alpha = 0.16f),
-                0.4f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.05f),
-            )
-        onDrawBehind {
-            clipPath(path) {
-                drawRect(container.copy(alpha = container.alpha * BUBBLE_ALPHA))
-                drawRect(sheen)
-            }
-            // The rim: a white highlight just inside the edge, over a whisper of outline so the
-            // bubble keeps its silhouette on a near-white sheet.
-            drawPath(path, edge.copy(alpha = 0.22f), style = Stroke(width = 1.dp.toPx()))
-            drawPath(
-                path,
-                Brush.linearGradient(
-                    listOf(
-                        Color.White.copy(alpha = 0.65f),
-                        Color.White.copy(alpha = 0.18f),
-                        Color.White.copy(alpha = 0.45f),
-                    ),
-                    start = Offset.Zero,
-                    end = Offset(size.width, size.height),
-                ),
-                style = Stroke(width = 1.dp.toPx()),
-            )
-        }
-    }
-}
+): Modifier =
+    canonicalGlass(
+        shape = shape,
+        tint = container.copy(alpha = container.alpha * BUBBLE_ALPHA),
+        sampleBackdrop = false,
+    )
 
 /** How opaque a bubble's container stays: translucent glass, still readable over a wallpaper. */
 private const val BUBBLE_ALPHA = 0.86f

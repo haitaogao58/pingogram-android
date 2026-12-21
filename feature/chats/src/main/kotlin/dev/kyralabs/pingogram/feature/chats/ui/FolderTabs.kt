@@ -55,7 +55,7 @@ import dev.kyralabs.pingogram.core.domain.repository.FolderTabStyle
 import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -131,7 +131,7 @@ internal fun FolderTabs(
                 // 0.38 over the hidden blue backdrop read as a solid
                 // lavender capsule; rows under the bar are muted by the
                 // sampled backdrop the glass draws, not by tint.
-                .liquidGlass(
+                .canonicalGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
                 ),
@@ -266,7 +266,7 @@ private fun FolderButton(
                     if (selected) {
                         Modifier
                             .clip(CircleShape)
-                            .liquidGlass(
+                            .canonicalGlass(
                                 shape = CircleShape,
                                 // Stage 2.2: the floating bar's selected
                                 // indicator tint exactly (secondaryContainer

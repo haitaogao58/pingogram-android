@@ -10,7 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 // Stage 4.1: rows are fallback glass (sampleBackdrop = false) — sampling
 // the aurora behind full-width text rows fringed the edge and embossed
@@ -36,7 +36,7 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -64,7 +64,7 @@ internal fun SettingsListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -94,7 +94,7 @@ internal fun SettingsListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

@@ -50,7 +50,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 // The controls the call screen and the voice chat's screen share (docs/DESIGN_SYSTEM.md §6, "Call screen", "Voice chat
 // screen"): "Back to the app", the panel's toggles and audio route, their labels, and the red hang-up pill.
@@ -200,7 +200,7 @@ internal fun RouteButton(
                 }
             }
             DropdownMenuPopup(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.liquidGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
                     routes.forEachIndexed { index, item ->
                         val selected = item == route
                         DropdownMenuItem(

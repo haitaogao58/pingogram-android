@@ -20,7 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * Material's [ModalBottomSheet], which never rises behind the status bar: every sheet of the app goes through it.
@@ -70,7 +70,7 @@ internal fun PingogramBottomSheet(
         // sample the backdrop, so translucent glass fallback (sampleBackdrop
         // = false) over a transparent container; every sheet inherits it.
         modifier = Modifier.windowInsetsPadding(topInset).then(modifier)
-            .liquidGlass(
+            .canonicalGlass(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
                 tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
                 sampleBackdrop = false,

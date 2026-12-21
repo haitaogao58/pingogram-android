@@ -19,8 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -40,7 +38,7 @@ import androidx.compose.material3.Tab as MaterialTab
  * names kept at the call sites.
  *
  * Performance contract: nothing here samples the backdrop. Every surface is
- * the cheap translucent fallback of [liquidGlass] (`sampleBackdrop = false`:
+ * the cheap translucent fallback of [canonicalGlass] (`sampleBackdrop = false`:
  * a tint rect whose alpha is scaled by the tint slider, the sheen gradient
  * and the highlight rim, all driven by the one [GlassParams] slider set),
  * never a per-card `drawBackdrop` lens. A list of cards or a screen of
@@ -108,7 +106,8 @@ fun GlassMaterialSurface(
         contentColor = surfaceContentColor(color, contentColor),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        border = border,
+        // Stage 4.2: no caller border on glass — the bar has none.
+        border = null,
         content = content,
     )
 }
@@ -137,7 +136,8 @@ fun GlassMaterialSurface(
         contentColor = surfaceContentColor(color, contentColor),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
-        border = border,
+        // Stage 4.2: no caller border on glass — the bar has none.
+        border = null,
         interactionSource = interactionSource,
         content = content,
     )
@@ -148,7 +148,7 @@ private fun Modifier.glassSurface(shape: Shape, color: Color, tonalElevation: Dp
     if (color == Color.Transparent) {
         this
     } else {
-        clip(shape).liquidGlass(
+        clip(shape).canonicalGlass(
             shape = shape,
             tint = surfaceTint(color, tonalElevation),
             sampleBackdrop = false,
@@ -176,7 +176,7 @@ fun GlassMaterialLoadingIndicator(
         Box(
             Modifier
                 .clip(CircleShape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     sampleBackdrop = false,
@@ -200,7 +200,7 @@ fun GlassMaterialLoadingIndicator(
         Box(
             Modifier
                 .clip(CircleShape)
-                .liquidGlass(
+                .canonicalGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
                     sampleBackdrop = false,
@@ -280,7 +280,7 @@ fun GlassMaterialLinearWavyProgressIndicator(
 @Composable
 private fun Modifier.glassProgressPill(): Modifier {
     val shape = RoundedCornerShape(50)
-    return clip(shape).liquidGlass(
+    return clip(shape).canonicalGlass(
         shape = shape,
         tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
         sampleBackdrop = false,
@@ -347,11 +347,10 @@ fun GlassMaterialTab(
 
 /**
  * Glass divider: the caller's line color at an alpha that follows the tint
- * slider (floored, so a functional divider never vanishes at tint 0), with
- * a sheen highlight that brightens towards the middle and follows the
- * sheen/highlight sliders. One rect and one gradient; no backdrop sampling,
- * no extra layout beyond the line's own height. A fully transparent color
- * stays invisible.
+ * slider (floored, so a functional divider never vanishes at tint 0).
+ * Stage 4.2: no sheen gradient and no white hairline on top — fake
+ * highlight the bar does not have. A fully transparent color stays
+ * invisible.
  */
 @Composable
 fun GlassMaterialHorizontalDivider(
@@ -367,26 +366,6 @@ fun GlassMaterialHorizontalDivider(
                 if (color.alpha <= 0f) return@drawBehind
                 val alphaFactor = (0.45f + 0.55f * params.tintScale).coerceIn(0.45f, 1f)
                 drawRect(color.copy(alpha = color.alpha * alphaFactor))
-                val sheenAlpha = (params.sheen + 0.10f * params.highlight).coerceIn(0f, 0.6f)
-                drawRect(
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            Color.White.copy(alpha = 0f),
-                            Color.White.copy(alpha = sheenAlpha),
-                            Color.White.copy(alpha = 0f),
-                        ),
-                        startX = 0f,
-                        endX = size.width,
-                    ),
-                )
-                // A hairline of light along the top edge, the divider's
-                // share of the glass highlight rim.
-                drawLine(
-                    color = Color.White.copy(alpha = (0.35f * params.highlight).coerceIn(0f, 0.7f)),
-                    start = Offset(0f, 0f),
-                    end = Offset(size.width, 0f),
-                    strokeWidth = 1f,
-                )
             },
     )
 }

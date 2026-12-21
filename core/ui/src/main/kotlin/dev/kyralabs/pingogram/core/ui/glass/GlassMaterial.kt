@@ -80,7 +80,7 @@ import androidx.compose.material3.TextField as MaterialTextField
 /**
  * Stage 3.1 global glass (owner: "所有组件都要用上玻璃…直到所有组件按钮实现
  * 液态玻璃"): Material component names keep their call sites, but every one
- * renders through the liquid-glass pipeline ([liquidGlass] / [GlassButton] /
+ * renders through the liquid-glass pipeline ([canonicalGlass] / [GlassButton] /
  * [GlassIconButton] / [GlassSlider] / miuix switch), driven by the one
  * [GlassParams] slider set. Import aliases point the old Material names here.
  * Independent-window surfaces (menus/sheets/dialogs) use sampleBackdrop=false
@@ -453,7 +453,7 @@ fun GlassMaterialCheckbox(
             .size(24.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(RoundedCornerShape(7.dp))
-            .liquidGlass(
+            .canonicalGlass(
                 shape = RoundedCornerShape(7.dp),
                 tint = if (checked) {
                     scheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA)
@@ -461,7 +461,6 @@ fun GlassMaterialCheckbox(
                     GlassCanonical.surfaceTint(scheme)
                 },
                 sampleBackdrop = false,
-                edgeAlpha = 0f,
             )
             .border(
                 width = 2.dp,
@@ -512,7 +511,7 @@ fun GlassMaterialRadioButton(
             .size(24.dp)
             .alpha(if (enabled) 1f else 0.45f)
             .clip(CircleShape)
-            .liquidGlass(
+            .canonicalGlass(
                 shape = CircleShape,
                 tint = if (selected) {
                     scheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA)
@@ -520,7 +519,6 @@ fun GlassMaterialRadioButton(
                     GlassCanonical.surfaceTint(scheme)
                 },
                 sampleBackdrop = false,
-                edgeAlpha = 0f,
             )
             .border(
                 width = 2.dp,
@@ -603,7 +601,7 @@ fun GlassMaterialCard(
     Column(
         modifier = modifier
             .clip(shape)
-            .liquidGlass(
+            .canonicalGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
                 // Cards are large text surfaces: fallback glass keeps the
@@ -630,7 +628,7 @@ fun GlassMaterialCard(
     Column(
         modifier = modifier
             .clip(shape)
-            .liquidGlass(
+            .canonicalGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
                 sampleBackdrop = false,
@@ -649,7 +647,7 @@ internal fun Modifier.glassRow(): Modifier =
     // scroll-jank cost. Rows use the cheap translucent fallback instead
     // (same tint, sheen and highlight rim, same GlassParams sliders, no
     // backdrop sampling); only floating controls refract for real.
-    clip(GlassRowShape).liquidGlass(
+    clip(GlassRowShape).canonicalGlass(
         shape = GlassRowShape,
         tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
         sampleBackdrop = false,
@@ -1237,7 +1235,7 @@ fun GlassMaterialSlider(
                 Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .liquidGlass(shape = CircleShape, tint = GlassCanonical.selectedTint(scheme)),
+                    .canonicalGlass(shape = CircleShape, tint = GlassCanonical.selectedTint(scheme)),
             )
         } },
         track = { st -> if (track != null) track(st) else androidx.compose.material3.SliderDefaults.Track(sliderState = st) },

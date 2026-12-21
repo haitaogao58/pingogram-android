@@ -29,7 +29,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
@@ -62,7 +62,7 @@ internal fun ContactsSearchField(
                 .padding(bottom = MaterialTheme.spacing.small)
                 .clip(SearchBarDefaults.inputFieldShape)
                 // Stage 2: canonical glass capsule (GlassCanonical), as the bar.
-                .liquidGlass(shape = SearchBarDefaults.inputFieldShape),
+                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

@@ -63,7 +63,7 @@ import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -205,12 +205,11 @@ internal fun PingogramNavigationBar(
                         .widthIn(max = 368.dp) // stage2.2: floating capsule again, not near-full-width (glass params unchanged)
                         .fillMaxWidth()
                         .clip(pillShape)
-                        .liquidGlass(
+                        .canonicalGlass(
                             shape = pillShape,
                             tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                            // Canonical bar: no in-page outline edge (stage 4.1
-                            // restored it for in-page glass only).
-                            edgeAlpha = 0f,
+                            // The canonical bar (stage 4.2: every glass
+                            // surface now draws exactly this).
                         ),
                 ) {
                     NavigationTabs(selected, onSelect, accountMenu)
@@ -354,7 +353,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f), // canonical bar
+                .canonicalGlass(shape = CircleShape, tint = indicatorColor), // canonical bar
         )
         Row(
             modifier =

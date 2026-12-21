@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
-import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.feature.chat.R
@@ -135,7 +135,7 @@ private fun LinkMenuGroup(
         )
     DropdownMenuGroup(
         shapes = MenuDefaults.groupShape(index = 0, count = 1),
-        modifier = Modifier.testTag(LINK_MENU_TAG).liquidGlass(
+        modifier = Modifier.testTag(LINK_MENU_TAG).canonicalGlass(
             shape = MenuDefaults.groupShape(index = 0, count = 1).shape,
             tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
             sampleBackdrop = false,
