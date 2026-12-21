@@ -459,3 +459,32 @@ fun GlassMaterialDatePickerDialog(
         content = content,
     )
 }
+
+@Composable
+fun GlassMaterialSnackbar(
+    snackbarData: SnackbarData,
+    modifier: Modifier = Modifier,
+    actionOnNewLine: Boolean = false,
+    shape: Shape = RoundedCornerShape(16.dp),
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    actionContentColor: Color = Color.Unspecified,
+    dismissActionContentColor: Color = Color.Unspecified,
+) {
+    val tint =
+        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
+            MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
+        } else {
+            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
+        }
+    MaterialSnackbar(
+        snackbarData = snackbarData,
+        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        actionOnNewLine = actionOnNewLine,
+        shape = shape,
+        containerColor = Color.Transparent,
+        contentColor = contentColor,
+        actionContentColor = actionContentColor,
+        dismissActionContentColor = dismissActionContentColor,
+    )
+}
