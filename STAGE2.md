@@ -69,3 +69,12 @@ targetSdk 36，SHA256 d8ba84ff…b7d4f，aapt 校验通过，含 zh-CN 资源）
    +72dp，末行静止时避开底栏；滚动时行从玻璃下过是底栏折射的本意。
    选中槽 stage2 已固定等宽+自动缩字，本版未动。
 6. 保持：文件夹显形、中文、外观滑杆、Q 弹滑杆、聊天页玻璃、审计清单。
+
+构建记录 stage2.1：提交 `f1878ab9` 推 fork；CI run 50702205778 debug apk /
+quick checks 成功，check 分片仍为已知风格/金图红。APK
+`~/workspace/your_files/LiquidGlassTG-stage2.1-debug.apk`（arm64，
+89,010,679 字节，包名 dev.kyralabs.pingogram.debug，versionName
+0.0.0-dev，minSdk 26，targetSdk 36，SHA256 6e660dd0…8d，aapt 校验通过）。
+本地 core/ui、feature/chats、feature/contacts compileDebugKotlin 通过；
+chat/app 本地卡已知 javac Worker Daemon 拦截，由 CI 验证。效果待念海
+真机截图，不宣称达标。
