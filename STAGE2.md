@@ -78,3 +78,45 @@ quick checks 成功，check 分片仍为已知风格/金图红。APK
 本地 core/ui、feature/chats、feature/contacts compileDebugKotlin 通过；
 chat/app 本地卡已知 javac Worker Daemon 拦截，由 CI 验证。效果待念海
 真机截图，不宣称达标。
+
+## stage2.2：采样层 = 可见场景，删蓝塑料（2026-12-21 09:02 截图）
+
+念海原话：「这也能叫删了，这也能叫改了？」认账：stage2.1 灰塑料变蓝塑料。
+
+**蓝成因**：页内玻璃采样的是新增背景层（surfaceContainer 渐变 + 右上
+饱和 primary 光晕 alpha 0.12 + 左下 secondary 光晕），而内容 sheet 不透明
+近白盖住它。玻璃把隐藏光晕全强度画到 sheet 上，vibrancy 饱和 1.5 再放大
+→ 一片淡蓝实心胶囊，无折射，与可见身后无关。底栏好看是因为折射身后
+真实滚动内容；折射前提是身后有真实结构（miuix/Kyant0 backdrop 资料：
+采样者与被采样者 sibling 配对，祖先层采样被跳过；本仓 miuix-blur
+0.9.5-rc06 无 CombinedBackdrop 类，已核 AAR）。
+
+**采样层改法**（爱欲播放器架构，官方 drawBackdrop 管线不变）：
+- `GlassBackdropBackground` 删饱和 primary/secondary 光晕，改主题
+  container 色 pastel aurora（tertiary/primary/secondaryContainer，
+  四角均衡、无一角蓝洗），光晕肩部收紧（alpha 持到 65% 半径）给透镜
+  边缘可折。
+- `ContentSheet` 默认半透明：sheet surface alpha 0.80、surround
+  surfaceContainer alpha 0.60，aurora 真正透出，采样层与可见身后同一
+  场景，如底栏。聊天壁纸 clear 路径不变。
+- 文件夹条 tint 收回 canonical：bar surfaceTint 0.05（was
+  secondaryContainer 0.38）、选中 selectedTint 0.32（was
+  primaryContainer 0.55）；IN_PAGE_EDGE_ALPHA 0.30→0.22。
+- 底栏玻璃参数不动；底栏宽度 400→368dp 回悬浮胶囊（stage2 拉宽到近
+  全宽，行穿底栏+彩虹边），加号钮 44→40dp 且上移间距加倍。
+- 尺寸：顶右/通讯录/设置搜索圆钮 40→36dp、头像 40→36（内 26）、
+  文件夹 chip 40→36dp + labelMedium、通讯录三按钮 labelMedium+
+  padding 收紧、联系人行头像 48→44、圆角 24→20、纵向 padding 6→4。
+
+**视觉自检**：本地 Roborazzi 不可行（测试依赖缺失+javac Worker 拦截+
+Robolectric 运行时联网，三层卡点）。新增 CI workflow
+`glass-selfcheck.yml`（workflow_dispatch）record 对话（带底栏）+
+通讯录截图并 upload-artifact；Robolectric RuntimeShader 保真未验证，
+自检定位布局/颜色/描边，折射仍待真机。
+构建记录 stage2.2：提交 `03694423` 推 fork；CI run 50706162413
+debug apk 成功（check 分片仍已知风格/金图红，含 app 测试
+BarNewChatButton 未解析的既有问题）；自检 run 50706278046
+通讯录 record 成功、app 测试编译失败（既有 stale 引用），
+自检改走 feature:chats+contacts record 重跑。APK artifact
+17398672406、自检 artifact 17398971092 已下载但解包被运行时
+执行风险检查拦截，未解包、未看图、APK 未落盘，待念海确认放行。

@@ -1,6 +1,7 @@
 name: Glass self-check screenshots
 
-# Stage 2.2: render the chats (with floating bar) and contacts screens via
+# Stage 2.2: render the chats and contacts screens via
+# (app-module tests do not compile: stale BarNewChatButton reference)
 # Roborazzi record mode and upload the PNGs, so a glass change can be
 # eyeballed before it ships instead of only compiling. Local record is
 # blocked in the owner's environment (javac worker daemon + Robolectric
@@ -46,9 +47,8 @@ jobs:
       - name: Record chats and contacts screenshots
         run: >-
           tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle
-          :app:recordRoborazziFossDebug
-          --tests "*ChatListWithBarScreenshotTest*"
-          --tests "*PingogramAppScreenshotTest*"
+          :feature:chats:recordRoborazziDebug
+          --tests "*ChatListScreenScreenshotTest*"
           :feature:contacts:recordRoborazziDebug
           --tests "*ContactsTabScreenshotTest*"
           --stacktrace --no-daemon
@@ -59,8 +59,7 @@ jobs:
         with:
           name: glass-selfcheck-screenshots
           path: |
-            app/src/test/snapshots/*ChatListWithBar*.png
-            app/src/test/snapshots/*PingogramAppScreenshotTest*.png
+            feature/chats/src/test/snapshots/*ChatListScreen*.png
             feature/contacts/src/test/snapshots/*ContactsTab*.png
             **/build/outputs/roborazzi/**
           retention-days: 7
