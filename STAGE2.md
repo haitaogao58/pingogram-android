@@ -221,3 +221,11 @@ ambient 式亮侧白/暗侧黑、克制 tint+柔影）：
   保行可读，aurora 柔和档作底。
 - 聊天：顶栏/输入栏/回到底部采样消息记录层（Scaffold slot sibling）。
 - 搜索结果行（SearchRows）去玻璃药丸平整；底栏不动。
+- 补充（念海原话「播放器的源码不是你做的吗…再回头看看」）：翻爱欲播放器
+  LiquidGlass.kt 逐项对照，差异表见交付报告；默认值回播放器定型
+  （lens 24/28、tintScale 1、sheen 0.13、saturation 1.5、blur 0、
+  全分辨率、白色 1.5dp 高光边 1.0/0.35/0.75、depthEffect 仅按压、
+  色散全量、去 ambient 暗边/厚度带/静息内阴影），迁移 gp_defaults_v=26。
+  Lens.kt 与播放器除包名外一致。自定义背景照播放器：外观页 SAF 选图、
+  持久化授权+重启恢复、原图直出无遮罩（sheet 降至 0.22）、恢复默认、
+  背景图模糊滑杆默认 0；无图柔和 aurora。

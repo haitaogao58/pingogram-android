@@ -20,6 +20,9 @@
 package dev.kyralabs.pingogram.core.ui.glass
 
 import android.content.Context
+import android.content.Intent
+import android.graphics.BitmapFactory
+import android.net.Uri
 import android.os.Build
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -55,6 +58,7 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
@@ -73,6 +77,15 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -147,14 +160,14 @@ object GlassSprings {
 
 /** User-tunable liquid-glass parameters (Settings page), applied app-wide. */
 data class GlassParams(
-    val refractionHeight: Float = 12f,
-    val refractionAmount: Float = 32f,
+    val refractionHeight: Float = 24f, // AiYuPlayer default
+    val refractionAmount: Float = 28f,
     val chromaticAberration: Float = 0.5f,
     val highlight: Float = 1f,
-    val tintScale: Float = 0.7f,
-    val sheen: Float = 0.05f,
+    val tintScale: Float = 1f,
+    val sheen: Float = 0.13f,
     val blur: Float = 0f,
-    val saturation: Float = 1.25f,
+    val saturation: Float = 1.5f,
     // "Q弹强度" 0..1 (stage 2): drives every GlassSprings damping ratio;
     // the default is the natural档 (see GlassSprings.NATURAL_BOUNCE).
     val bounce: Float = GlassSprings.NATURAL_BOUNCE,
@@ -162,10 +175,28 @@ data class GlassParams(
     // wallpaper layer in-page glass refracts (GlassBackdropBackground).
     // Default is clearly visible; 0 turns it back to a plain surface.
     val backgroundStrength: Float = 0.30f,
+    // Custom-background blur (AiYuPlayer bg_blur), default 0 = original image.
+    val backgroundBlur: Float = 0f,
 )
 
 object GlassSettings {
     var params by mutableStateOf(GlassParams())
+
+    /** Custom background image (AiYuPlayer background_uri), null = aurora. */
+    var backgroundUri by mutableStateOf<Uri?>(null)
+
+    fun setBackground(context: Context, uri: Uri?) {
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+        backgroundUri = uri
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+            .putString("background_uri", uri?.toString()).apply()
+    }
 
     /**
      * Loads the persisted parameters (same `gp_*` keys and defaults as
@@ -178,7 +209,7 @@ object GlassSettings {
         // Stage 2.5 defaults migration: persisted stage<=2.4 defaults
         // (lens 24/28, sheen 0.13, saturation 1.5, bg 0.45) would mask
         // the Kyant-tightened defaults forever; reset those five once.
-        if (prefs.getInt("gp_defaults_v", 0) < 25) {
+        if (prefs.getInt("gp_defaults_v", 0) < 26) {
             prefs.edit()
                 .putFloat("gp_refraction_height", d.refractionHeight)
                 .putFloat("gp_refraction_amount", d.refractionAmount)
@@ -186,7 +217,7 @@ object GlassSettings {
                 .putFloat("gp_sheen", d.sheen)
                 .putFloat("gp_saturation", d.saturation)
                 .putFloat("gp_background_strength", d.backgroundStrength)
-                .putInt("gp_defaults_v", 25)
+                .putInt("gp_defaults_v", 26)
                 .apply()
         }
         params = GlassParams(
@@ -200,7 +231,9 @@ object GlassSettings {
             saturation = prefs.getFloat("gp_saturation", d.saturation),
             bounce = prefs.getFloat("gp_bounce", d.bounce),
             backgroundStrength = prefs.getFloat("gp_background_strength", d.backgroundStrength),
+            backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur),
         )
+        backgroundUri = prefs.getString("background_uri", null)?.let { Uri.parse(it) }
     }
 
     /** Persists [params]; call after the settings sliders change it. */
@@ -217,6 +250,7 @@ object GlassSettings {
             .putFloat("gp_saturation", gp.saturation)
             .putFloat("gp_bounce", gp.bounce)
             .putFloat("gp_background_strength", gp.backgroundStrength)
+            .putFloat("bg_blur", gp.backgroundBlur)
             .apply()
     }
 
@@ -301,10 +335,67 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
  * Strength is the owner's "背景强度" slider
  * ([GlassParams.backgroundStrength], default 0.85, 0 = plain surface).
  */
+
+/** Decodes the custom background like AiYuPlayer AppBackground (full res, sample only past 4320x7680). */
+@Composable
+private fun rememberCustomBackground(): ImageBitmap? {
+    val context = LocalContext.current
+    val uri = GlassSettings.backgroundUri
+    var bitmap by remember(uri) { mutableStateOf<ImageBitmap?>(null) }
+    LaunchedEffect(uri) {
+        bitmap = if (uri == null) null else withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    val bytes = input.readBytes()
+                    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                    BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+                    var sample = 1
+                    while (bounds.outWidth / sample > 4320 || bounds.outHeight / sample > 7680) sample *= 2
+                    BitmapFactory.decodeByteArray(
+                        bytes, 0, bytes.size,
+                        BitmapFactory.Options().apply { inSampleSize = sample },
+                    )?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
+    }
+    return bitmap
+}
+
+private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
+    // Original image, centre-crop, no scrim/darkening (owner rule).
+    val scale = maxOf(size.width / bitmap.width, size.height / bitmap.height)
+    val srcW = (size.width / scale).toInt().coerceIn(1, bitmap.width)
+    val srcH = (size.height / scale).toInt().coerceIn(1, bitmap.height)
+    val srcX = (bitmap.width - srcW) / 2
+    val srcY = (bitmap.height - srcH) / 2
+    if (blurDp > 0.05f) {
+        val paint = android.graphics.Paint().apply {
+            isFilterBitmap = true
+            maskFilter = android.graphics.BlurMaskFilter(blurDp.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+        }
+        drawContext.canvas.nativeCanvas.drawBitmap(
+            bitmap.asAndroidBitmap(),
+            android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
+            android.graphics.RectF(0f, 0f, size.width, size.height),
+            paint,
+        )
+    } else {
+        drawImage(
+            image = bitmap,
+            srcOffset = IntOffset(srcX, srcY),
+            srcSize = IntSize(srcW, srcH),
+            dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+        )
+    }
+}
+
 @Composable
 fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier, visible: Boolean = true) {
     val colors = MaterialTheme.colorScheme
     val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
+    val custom = rememberCustomBackground()
+    val bgBlur = GlassSettings.params.backgroundBlur
     // Painted twice, deliberately: the recorded layer is what in-page
     // glass samples, the outer drawBehind is what the eye sees. Stage
     // 2.3's first cut painted only inside the recording and the aurora
@@ -313,13 +404,13 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
     // stage 2.1's blue plastic. Same drawing both times, so sampled
     // scene and visible scene match, as the floating bar's do.
     Box(
-        if (visible) modifier.drawBehind { drawAurora(colors, strength) } else modifier
+        if (visible) modifier.drawBehind { drawAurora(colors, strength, custom, bgBlur) } else modifier
     ) {
         Box(
             Modifier
                 .fillMaxSize()
                 .glassBackdropSource(backdrop)
-                .drawBehind { drawAurora(colors, strength) }
+                .drawBehind { drawAurora(colors, strength, custom, bgBlur) }
         )
     }
 }
@@ -329,10 +420,21 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
 fun Modifier.glassAuroraBackground(): Modifier {
     val colors = MaterialTheme.colorScheme
     val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
-    return drawBehind { drawAurora(colors, strength) }
+    val custom = rememberCustomBackground()
+    val bgBlur = GlassSettings.params.backgroundBlur
+    return drawBehind { drawAurora(colors, strength, custom, bgBlur) }
 }
 
-private fun DrawScope.drawAurora(colors: ColorScheme, strength: Float) {
+private fun DrawScope.drawAurora(
+    colors: ColorScheme,
+    strength: Float,
+    custom: ImageBitmap? = null,
+    bgBlur: Float = 0f,
+) {
+    if (custom != null) {
+        drawCustomBackground(custom, bgBlur)
+        return
+    }
     val w = size.width
     val h = size.height
     drawRect(
@@ -457,46 +559,21 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
             style = Stroke(width = 2.dp.toPx()),
         )
     }
-    // Stage 2.5 ambient rim (Kyant Highlight.Ambient recipe): bright
-    // top-left, dark bottom-right. A white-only rim is invisible on the
-    // light theme (owner stage2.4: "还是均无液态玻璃效果" — pink/cyan
-    // wash, no edge); the dark lower rim is what gives the piece a
-    // silhouette and thickness on a pale background.
-    val inset = 0.75.dp.toPx()
+    // AiYuPlayer drawGlassHighlight verbatim (v1.4.3: 1.5dp white rim
+    // 1.0 -> 0.35 -> 0.75, no inset): stage2.5's ambient dark rim +
+    // thickness band + resting inner shadow were not player-verified.
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (0.95f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.25f * h).coerceIn(0f, 1f)),
-                Color.Black.copy(alpha = (0.30f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        topLeft = Offset(inset, inset),
-        size = androidx.compose.ui.geometry.Size(size.width - 2 * inset, size.height - 2 * inset),
-        cornerRadius = CornerRadius(
-            (cornerRadiusPx - inset).coerceAtLeast(0f),
-            (cornerRadiusPx - inset).coerceAtLeast(0f),
-        ),
+        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
         style = Stroke(width = 1.5.dp.toPx()),
-    )
-    // Inner bottom shade + top light, inside the rim: thickness cue.
-    val shadeInset = 2.dp.toPx()
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
-            0.35f to Color.Transparent,
-            0.7f to Color.Transparent,
-            1f to Color.Black.copy(alpha = (0.22f * h).coerceIn(0f, 1f)),
-        ),
-        topLeft = Offset(shadeInset, shadeInset),
-        size = androidx.compose.ui.geometry.Size(size.width - 2 * shadeInset, size.height - 2 * shadeInset),
-        cornerRadius = CornerRadius(
-            (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
-            (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
-        ),
-        style = Stroke(width = 2.5.dp.toPx()),
     )
 }
 
@@ -557,9 +634,8 @@ fun Modifier.liquidGlass(
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
                     refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() * refractionScale,
-                    depthEffect = true,
-                    chromaticAberration =
-                        (gp.chromaticAberration + 0.5f * press) * (0.35f + 0.65f * refractionScale),
+                    depthEffect = press > 0.01f, // AiYuPlayer
+                    chromaticAberration = gp.chromaticAberration + 0.5f * press, // AiYuPlayer
                 )
             },
             layerBlock = {
@@ -577,17 +653,7 @@ fun Modifier.liquidGlass(
             onDrawFront = {
                 drawGlassHighlight(shape, pressProgress().coerceIn(0f, 1f), edge, edgeAlpha)
             },
-        ).innerShadow(shape = shape) {
-            // Resting inner shadow (Kyant Default-ish, thinned): the
-            // top-inner shade that reads as glass thickness. Press
-            // deepens it via the components' own press innerShadow.
-            InnerShadow(
-                radius = 10.dp,
-                offset = androidx.compose.ui.unit.DpOffset(0.dp, 8.dp),
-                color = Color.Black.copy(alpha = 0.10f),
-                alpha = 1f,
-            )
-        }
+        )
     } else {
         // Fallback glass for API < 33 or lightweight buttons.
         Modifier

@@ -1,5 +1,8 @@
 package dev.kyralabs.pingogram.feature.settings.ui.home
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -43,6 +46,11 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
         GlassSettings.params = newParams
     }
     fun save() = GlassSettings.save(context)
+    // AiYuPlayer custom background: SAF OpenDocument, persistable grant,
+    // original image app-wide; restore returns to the aurora.
+    val pickBackground = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri: Uri? -> if (uri != null) GlassSettings.setBackground(context, uri) }
 
     GlassPanel(
         modifier = modifier.fillMaxWidth(),
@@ -140,6 +148,34 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 range = 0f..1.5f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
                 onChange = { update(params.copy(backgroundStrength = it)) },
+                onFinished = ::save,
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "自定义背景",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                GlassButton(
+                    onClick = { pickBackground.launch(arrayOf("image/*")) },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                ) { Text("选图", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                if (GlassSettings.backgroundUri != null) {
+                    GlassButton(
+                        onClick = { GlassSettings.setBackground(context, null) },
+                        modifier = Modifier.padding(start = spacing.small),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                    ) { Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                }
+            }
+            GlassParamSlider(
+                label = "背景图模糊",
+                value = params.backgroundBlur,
+                range = 0f..30f,
+                format = { "%.0f".format(Locale.US, it) },
+                onChange = { update(params.copy(backgroundBlur = it)) },
                 onFinished = ::save,
             )
             GlassParamSlider(

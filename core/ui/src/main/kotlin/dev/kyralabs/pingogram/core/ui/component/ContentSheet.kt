@@ -62,7 +62,9 @@ fun ContentSheet(
     // the visible background of every page, as in AiYuPlayer; the sheet
     // only veils it enough for text contrast, so sampled layer and
     // visible background are the same scene, as the floating bar's are.
-    color: Color = MaterialTheme.colorScheme.surface.copy(alpha = 0.52f),
+    color: Color = MaterialTheme.colorScheme.surface.copy(
+        alpha = if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri != null) 0.22f else 0.52f,
+    ),
     surround: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
     content: @Composable BoxScope.(contentPadding: PaddingValues) -> Unit,
 ) {
