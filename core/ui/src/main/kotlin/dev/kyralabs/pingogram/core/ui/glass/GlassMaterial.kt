@@ -117,6 +117,7 @@ private fun buttonImpl(
 @Composable
 fun GlassMaterialButton(
     onClick: () -> Unit,
+    shapes: ButtonShapes? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = GlassRowShape,
@@ -125,13 +126,13 @@ fun GlassMaterialButton(
     border: BorderStroke? = null,
     contentPadding: PaddingValues? = null,
     interactionSource: MutableInteractionSource? = null,
-    shapes: ButtonShapes? = null,
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(onClick, modifier, enabled, colors, contentPadding, shape, content)
 
 @Composable
 fun GlassMaterialFilledTonalButton(
     onClick: () -> Unit,
+    shapes: ButtonShapes? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = GlassRowShape,
@@ -140,7 +141,6 @@ fun GlassMaterialFilledTonalButton(
     border: BorderStroke? = null,
     contentPadding: PaddingValues? = null,
     interactionSource: MutableInteractionSource? = null,
-    shapes: ButtonShapes? = null,
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(
     onClick, modifier, enabled,
@@ -156,6 +156,7 @@ fun GlassMaterialFilledTonalButton(
 @Composable
 fun GlassMaterialOutlinedButton(
     onClick: () -> Unit,
+    shapes: ButtonShapes? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = GlassRowShape,
@@ -164,13 +165,13 @@ fun GlassMaterialOutlinedButton(
     border: BorderStroke? = null,
     contentPadding: PaddingValues? = null,
     interactionSource: MutableInteractionSource? = null,
-    shapes: ButtonShapes? = null,
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(onClick, modifier, enabled, colors, contentPadding, shape, content)
 
 @Composable
 fun GlassMaterialTextButton(
     onClick: () -> Unit,
+    shapes: ButtonShapes? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = GlassRowShape,
@@ -179,7 +180,6 @@ fun GlassMaterialTextButton(
     border: BorderStroke? = null,
     contentPadding: PaddingValues? = null,
     interactionSource: MutableInteractionSource? = null,
-    shapes: ButtonShapes? = null,
     content: @Composable RowScope.() -> Unit,
 ) = buttonImpl(onClick, modifier, enabled, colors, contentPadding, shape, content)
 
@@ -578,6 +578,7 @@ fun GlassMaterialCard(
 @Composable
 fun GlassMaterialCard(
     onClick: () -> Unit,
+    shapes: ButtonShapes? = null,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     shape: Shape = GlassRowShape,
