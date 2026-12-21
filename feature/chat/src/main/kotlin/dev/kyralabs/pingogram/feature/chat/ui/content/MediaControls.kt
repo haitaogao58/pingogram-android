@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularWavyProgressIndicator
-import androidx.compose.material3.FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.WavyProgressIndicatorDefaults

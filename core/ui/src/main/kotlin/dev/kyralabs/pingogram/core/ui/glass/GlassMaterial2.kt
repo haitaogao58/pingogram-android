@@ -1,0 +1,461 @@
+package dev.kyralabs.pingogram.core.ui.glass
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.material3.AlertDialog as MaterialAlertDialog
+import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
+import androidx.compose.material3.Badge as MaterialBadge
+import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.material3.ToggleButtonElevation
+import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.CenterAlignedTopAppBar as MaterialCenterAlignedTopAppBar
+import androidx.compose.material3.DatePickerColors
+import androidx.compose.material3.DatePickerDialog as MaterialDatePickerDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SecureTextField as MaterialSecureTextField
+import androidx.compose.material3.Snackbar as MaterialSnackbar
+import androidx.compose.material3.SnackbarData
+import androidx.compose.material3.SnackbarHost as MaterialSnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.TextFieldColors
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.TextFieldLabelScope
+import androidx.compose.material3.ToggleButton as MaterialToggleButton
+import androidx.compose.material3.TopAppBar as MaterialTopAppBar
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TopAppBarScrollBehavior
+import androidx.compose.material3.TwoRowsTopAppBar as MaterialTwoRowsTopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
+
+/**
+ * Stage 3.1 second wave: dialogs, snackbars, top bars, toggle buttons and
+ * secure fields join the glass pipeline. Dialogs and snackbars live in
+ * independent windows, so they use the translucent glass surface
+ * (sampleBackdrop = false) driven by the same [GlassParams] sliders; top
+ * bars float over the aurora backdrop and sample it for real.
+ */
+
+private val DialogShape = RoundedCornerShape(28.dp)
+
+@Composable
+fun GlassMaterialAlertDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    icon: (@Composable () -> Unit)? = null,
+    title: (@Composable () -> Unit)? = null,
+    text: (@Composable () -> Unit)? = null,
+    shape: Shape = DialogShape,
+    containerColor: Color = Color.Unspecified,
+    iconContentColor: Color = Color.Unspecified,
+    titleContentColor: Color = Color.Unspecified,
+    textContentColor: Color = Color.Unspecified,
+    tonalElevation: Dp = 0.dp,
+    properties: DialogProperties = DialogProperties(),
+) {
+    val tint =
+        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
+        } else {
+            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
+        }
+    MaterialAlertDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        dismissButton = dismissButton,
+        icon = icon,
+        title = title,
+        text = text,
+        shape = shape,
+        containerColor = Color.Transparent,
+        iconContentColor = iconContentColor,
+        titleContentColor = titleContentColor,
+        textContentColor = textContentColor,
+        tonalElevation = 0.dp,
+        properties = properties,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialBasicAlertDialog(
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+    properties: DialogProperties = DialogProperties(),
+    content: @Composable () -> Unit,
+) {
+    MaterialBasicAlertDialog(
+        onDismissRequest = onDismissRequest,
+        modifier = modifier,
+        properties = properties,
+    ) {
+        Box(
+            Modifier
+                .clip(DialogShape)
+                .liquidGlass(
+                    shape = DialogShape,
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
+                    sampleBackdrop = false,
+                ),
+        ) { content() }
+    }
+}
+
+@Composable
+fun GlassMaterialSnackbarHost(
+    hostState: SnackbarHostState,
+    modifier: Modifier = Modifier,
+    snackbar: @Composable (SnackbarData) -> Unit = { data ->
+        val shape = RoundedCornerShape(16.dp)
+        MaterialSnackbar(
+            snackbarData = data,
+            modifier = Modifier.clip(shape).liquidGlass(
+                shape = shape,
+                tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),
+                sampleBackdrop = false,
+            ),
+            containerColor = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
+            shape = shape,
+        )
+    },
+) = MaterialSnackbarHost(hostState = hostState, modifier = modifier, snackbar = snackbar)
+
+@Composable
+fun GlassMaterialSnackbar(
+    modifier: Modifier = Modifier,
+    action: (@Composable () -> Unit)? = null,
+    dismissAction: (@Composable () -> Unit)? = null,
+    actionOnNewLine: Boolean = false,
+    shape: Shape = RoundedCornerShape(16.dp),
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    actionContentColor: Color = Color.Unspecified,
+    dismissActionContentColor: Color = Color.Unspecified,
+    content: @Composable () -> Unit,
+) {
+    val tint =
+        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
+            MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
+        } else {
+            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
+        }
+    MaterialSnackbar(
+        modifier = modifier.clip(shape).liquidGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        action = action,
+        dismissAction = dismissAction,
+        actionOnNewLine = actionOnNewLine,
+        shape = shape,
+        containerColor = Color.Transparent,
+        contentColor = contentColor,
+        actionContentColor = actionContentColor,
+        dismissActionContentColor = dismissActionContentColor,
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Modifier.topBarGlass(colors: TopAppBarColors?): Modifier {
+    val container = colors?.containerColor ?: Color.Transparent
+    if (container != Color.Transparent && container.alpha > 0.9f) return this
+    return liquidGlass(
+        shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
+        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialTopAppBar(
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    windowInsets: androidx.compose.foundation.layout.WindowInsets = TopAppBarDefaults.windowInsets,
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) = MaterialTopAppBar(
+    title = title,
+    modifier = modifier.topBarGlass(colors),
+    navigationIcon = navigationIcon,
+    actions = actions,
+    windowInsets = windowInsets,
+    colors = colors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+    scrollBehavior = scrollBehavior,
+    expandedHeight = expandedHeight,
+    contentPadding = contentPadding,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialCenterAlignedTopAppBar(
+    title: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    windowInsets: androidx.compose.foundation.layout.WindowInsets = TopAppBarDefaults.windowInsets,
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    contentPadding: PaddingValues = PaddingValues(0.dp),
+) = MaterialCenterAlignedTopAppBar(
+    title = title,
+    modifier = modifier.topBarGlass(colors),
+    navigationIcon = navigationIcon,
+    actions = actions,
+    windowInsets = windowInsets,
+    colors = colors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+    scrollBehavior = scrollBehavior,
+    expandedHeight = expandedHeight,
+    contentPadding = contentPadding,
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialTwoRowsTopAppBar(
+    title: @Composable (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: (@Composable (Boolean) -> Unit)? = null,
+    navigationIcon: @Composable () -> Unit = {},
+    actions: @Composable RowScope.() -> Unit = {},
+    windowInsets: androidx.compose.foundation.layout.WindowInsets = TopAppBarDefaults.windowInsets,
+    colors: TopAppBarColors = TopAppBarDefaults.topAppBarColors(),
+    scrollBehavior: TopAppBarScrollBehavior? = null,
+    titleHorizontalAlignment: androidx.compose.ui.Alignment.Horizontal = androidx.compose.ui.Alignment.Start,
+    collapsedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
+    expandedHeight: Dp = TopAppBarDefaults.LargeAppBarExpandedHeight,
+) = MaterialTwoRowsTopAppBar(
+    title = title,
+    modifier = modifier.topBarGlass(colors),
+    subtitle = subtitle,
+    navigationIcon = navigationIcon,
+    actions = actions,
+    windowInsets = windowInsets,
+    colors = colors.copy(containerColor = Color.Transparent, scrolledContainerColor = Color.Transparent),
+    scrollBehavior = scrollBehavior,
+    titleHorizontalAlignment = titleHorizontalAlignment,
+    collapsedHeight = collapsedHeight,
+    expandedHeight = expandedHeight,
+)
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun GlassMaterialToggleButton(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    shapes: ToggleButtonShapes? = null,
+    colors: ToggleButtonColors? = null,
+    elevation: ToggleButtonElevation? = null,
+    interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    content: @Composable RowScope.() -> Unit,
+) {
+    // Glass pill; the checked state carries the selected tint.
+    val tint =
+        if (checked) {
+            GlassCanonical.selectedTint(MaterialTheme.colorScheme)
+        } else {
+            GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
+        }
+    Box(
+        modifier
+            .clip(RoundedCornerShape(50))
+            .liquidGlass(shape = RoundedCornerShape(50), tint = tint),
+    ) {
+        MaterialToggleButton(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            enabled = enabled,
+            colors = androidx.compose.material3.ToggleButtonDefaults.colors(
+                containerColor = Color.Transparent,
+                checkedContainerColor = Color.Transparent,
+            ),
+            elevation = null,
+            contentPadding = contentPadding,
+            content = content,
+        )
+    }
+}
+
+@Composable
+fun GlassMaterialSecureTextField(
+    state: TextFieldState,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    textStyle: TextStyle = TextStyle.Default,
+    labelPosition: TextFieldLabelPosition = TextFieldLabelPosition.Attached(),
+    label: (@Composable TextFieldLabelScope.() -> Unit)? = null,
+    placeholder: (@Composable () -> Unit)? = null,
+    leadingIcon: (@Composable () -> Unit)? = null,
+    trailingIcon: (@Composable () -> Unit)? = null,
+    prefix: (@Composable () -> Unit)? = null,
+    suffix: (@Composable () -> Unit)? = null,
+    supportingText: (@Composable () -> Unit)? = null,
+    isError: Boolean = false,
+    inputTransformation: InputTransformation? = null,
+    outputTransformation: OutputTransformation? = null,
+    keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
+    lineLimits: TextFieldLineLimits = TextFieldLineLimits.Default,
+    onTextLayout: (Density.(() -> TextLayoutResult?) -> Unit)? = null,
+    scrollState: ScrollState = ScrollState(0),
+    shape: Shape = GlassRowShape,
+    colors: TextFieldColors? = null,
+    contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
+) {
+    MaterialSecureTextField(
+        state = state,
+        modifier = modifier.glassRow(),
+        enabled = enabled,
+        textStyle = textStyle,
+        labelPosition = labelPosition,
+        label = label,
+        placeholder = placeholder,
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        prefix = prefix,
+        suffix = suffix,
+        supportingText = supportingText,
+        isError = isError,
+        inputTransformation = inputTransformation,
+        keyboardOptions = keyboardOptions,
+        onKeyboardAction = onKeyboardAction,
+        onTextLayout = onTextLayout,
+        shape = shape,
+        colors = transparentFieldColors(colors),
+        contentPadding = contentPadding,
+    )
+}
+
+@Composable
+fun GlassMaterialBadge(
+    modifier: Modifier = Modifier,
+    containerColor: Color = Color.Unspecified,
+    contentColor: Color = Color.Unspecified,
+    content: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
+) {
+    val tint =
+        if (containerColor == Color.Unspecified) {
+            MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
+        } else {
+            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.85f))
+        }
+    MaterialBadge(
+        modifier = modifier.clip(RoundedCornerShape(50)).liquidGlass(
+            shape = RoundedCornerShape(50),
+            tint = tint,
+            sampleBackdrop = false,
+        ),
+        containerColor = Color.Transparent,
+        contentColor = contentColor,
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialPlainTooltip(
+    modifier: Modifier = Modifier,
+    caretShape: Shape? = null,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.clip(RoundedCornerShape(12.dp)).liquidGlass(
+            shape = RoundedCornerShape(12.dp),
+            tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
+            sampleBackdrop = false,
+        ).padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides MaterialTheme.colorScheme.inverseOnSurface,
+        ) { content() }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialRichTooltip(
+    modifier: Modifier = Modifier,
+    title: (@Composable () -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+    caretShape: Shape? = null,
+    content: @Composable () -> Unit,
+) {
+    Box(
+        modifier.clip(RoundedCornerShape(16.dp)).liquidGlass(
+            shape = RoundedCornerShape(16.dp),
+            tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+            sampleBackdrop = false,
+        ).padding(12.dp),
+    ) {
+        androidx.compose.foundation.layout.Column {
+            title?.invoke()
+            content()
+            action?.invoke()
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun GlassMaterialDatePickerDialog(
+    onDismissRequest: () -> Unit,
+    confirmButton: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    dismissButton: (@Composable () -> Unit)? = null,
+    shape: Shape = DialogShape,
+    tonalElevation: Dp = 0.dp,
+    colors: DatePickerColors? = null,
+    properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    MaterialDatePickerDialog(
+        onDismissRequest = onDismissRequest,
+        confirmButton = confirmButton,
+        modifier = modifier.clip(shape).liquidGlass(
+            shape = shape,
+            tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
+            sampleBackdrop = false,
+        ),
+        dismissButton = dismissButton,
+        shape = shape,
+        tonalElevation = 0.dp,
+        colors = (colors ?: androidx.compose.material3.DatePickerDefaults.colors()).copy(
+            containerColor = Color.Transparent,
+        ),
+        properties = properties,
+        content = content,
+    )
+}

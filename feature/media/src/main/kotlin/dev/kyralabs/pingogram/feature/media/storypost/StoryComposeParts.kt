@@ -12,8 +12,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAssistChip as AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
@@ -26,10 +26,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TextField
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextField as TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

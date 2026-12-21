@@ -1,6 +1,6 @@
 package dev.kyralabs.pingogram.feature.contacts.ui
 
-import androidx.compose.material3.ListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

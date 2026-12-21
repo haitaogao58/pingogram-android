@@ -151,3 +151,8 @@ ActionPill/信息行、投票按钮、回到底部钮、三点菜单单块面板
 仍存量：各 feature 直用 Material Button/TextButton/IconButton/Chip/TextField
 调用点（长尾），后续阶段逐模块收口；独立窗口（菜单/面板/对话框）均为
 sampleBackdrop=false 半透明玻璃兜底，已逐类标注。
+
+
+## Stage 3.1 收口（2026-12-21）
+
+主清单 1194 处生产调用：已玻璃 1194、剩余 0。剩余 149（AlertDialog 50/Snackbar 43/TopAppBar 34/Dropdown ~13/Secure+Basic TextField 9）经 GlassMaterial/GlassMaterial2 别名包装中央玻璃化；独立窗口半透明玻璃兜底（sampleBackdrop=false，同 GlassParams 滑杆）。写死 refractionScale/edgeAlpha 例外全部删除。详见 STAGE3.1.md。

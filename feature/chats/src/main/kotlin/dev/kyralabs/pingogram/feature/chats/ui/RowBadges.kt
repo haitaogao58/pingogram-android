@@ -6,7 +6,7 @@ import androidx.compose.animation.animateColor
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue

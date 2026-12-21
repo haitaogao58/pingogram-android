@@ -1,7 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text

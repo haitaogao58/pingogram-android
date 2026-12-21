@@ -15,7 +15,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TopAppBarState
-import androidx.compose.material3.TwoRowsTopAppBar
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTwoRowsTopAppBar as TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.Stable

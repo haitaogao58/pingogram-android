@@ -24,16 +24,16 @@ import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Button
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconToggleButton as IconToggleButton
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -197,7 +197,6 @@ private fun PanelTabBar(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
                                         },
-                                    refractionScale = 0.6f,
                                 ),
                             checked = selected,
                             onCheckedChange = { onSelect(entry) },

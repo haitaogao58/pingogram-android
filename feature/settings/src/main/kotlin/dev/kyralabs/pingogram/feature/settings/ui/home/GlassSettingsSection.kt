@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.glass.GlassParams
 import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
@@ -54,7 +55,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
 
     GlassPanel(
         modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
+        shape = GlassRowShape,
     ) {
         Column(
             Modifier.padding(spacing.large),

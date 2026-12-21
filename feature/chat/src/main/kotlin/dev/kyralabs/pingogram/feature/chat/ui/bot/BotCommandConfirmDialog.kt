@@ -1,9 +1,9 @@
 package dev.kyralabs.pingogram.feature.chat.ui.bot
 
-import androidx.compose.material3.AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview

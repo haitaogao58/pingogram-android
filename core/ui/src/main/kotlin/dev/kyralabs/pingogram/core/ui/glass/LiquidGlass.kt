@@ -275,6 +275,10 @@ object GlassSettings {
  * exceptions (the folder bar muting rows scrolling under it) say so at
  * the call site and stay thin.
  */
+/** Stage 3.1 (owner): every settings/profile row and card is the same
+ * rounded rectangle — no segmented square/round mix. */
+val GlassRowShape: Shape = RoundedCornerShape(20.dp)
+
 object GlassCanonical {
     const val SURFACE_TINT_ALPHA = 0.05f
     const val SELECTED_TINT_ALPHA = 0.32f
@@ -882,7 +886,7 @@ fun GlassBottomBar(
             .fillMaxWidth()
             .height(56.dp)
             .clip(shape)
-            .liquidGlass(shape = shape, edgeAlpha = 0f)
+            .liquidGlass(shape = shape)
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
@@ -901,8 +905,6 @@ fun GlassBottomBar(
                 .liquidGlass(
                     shape = shape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                    edgeAlpha = 0f,
-                    refractionScale = 0.5f,
                 )
         )
         Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -1046,7 +1048,6 @@ fun GlassSlider(
                 .liquidGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                    refractionScale = 0.5f,
                 )
         )
     }

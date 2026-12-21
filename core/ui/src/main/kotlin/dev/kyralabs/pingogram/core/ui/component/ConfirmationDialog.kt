@@ -1,7 +1,7 @@
 package dev.kyralabs.pingogram.core.ui.component
 
 import androidx.annotation.DrawableRes
-import androidx.compose.material3.AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

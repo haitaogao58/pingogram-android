@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -23,7 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
@@ -271,9 +271,7 @@ private fun FolderButton(
                                 // Stage 2.2: the floating bar's selected
                                 // indicator tint exactly (secondaryContainer
                                 // at 0.32, GlassCanonical.selectedTint).
-                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                                edgeAlpha = 0f, // stage2.2: single rim, no double edge
-                                refractionScale = 0.5f, // stage2.4: same as bar indicator
+                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme), // stage2.2: single rim, no double edge // stage2.4: same as bar indicator
                             )
                     } else {
                         Modifier

@@ -73,7 +73,6 @@ private fun Person(
                 .chatsGlass(
                     shape = RoundedCornerShape(24.dp),
                     tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.32f),
-                    refractionScale = 0.7f,
                 ).clickable(role = Role.Button, onClick = onClick)
                 .padding(vertical = spacing.small)
                 .clearAndSetSemantics { contentDescription = description },

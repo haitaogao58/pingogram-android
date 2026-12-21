@@ -4,11 +4,12 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import androidx.compose.material3.SegmentedListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 // Every settings row is Material's segmented list item with its title in `titleMedium` (owner decision 2026-11-19,
@@ -31,8 +32,8 @@ internal fun SettingsListItem(
     content: @Composable () -> Unit,
 ) {
     SegmentedListItem(
-        shapes = shapes,
-        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+        shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -59,8 +60,8 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         onClick = onClick,
-        shapes = shapes,
-        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+        shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -89,8 +90,8 @@ internal fun SettingsListItem(
     SegmentedListItem(
         selected = selected,
         onClick = onClick,
-        shapes = shapes,
-        modifier = modifier.clip(shapes.shape).liquidGlass(shape = shapes.shape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+        shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
+        modifier = modifier.clip(GlassRowShape).liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

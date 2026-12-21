@@ -201,7 +201,6 @@ internal fun PingogramNavigationBar(
                         .liquidGlass(
                             shape = pillShape,
                             tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                            edgeAlpha = 0f,
                         ),
                 ) {
                     NavigationTabs(selected, onSelect, accountMenu)
@@ -345,7 +344,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f, refractionScale = 0.5f), // stage2.2: less double dispersion
+                .liquidGlass(shape = CircleShape, tint = indicatorColor), // stage2.2: less double dispersion
         )
         Row(
             modifier =

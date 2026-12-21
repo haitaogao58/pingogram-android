@@ -18,7 +18,7 @@ import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
@@ -132,7 +132,6 @@ internal fun SavedTabs(
                                         } else {
                                             MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
                                         },
-                                    refractionScale = 0.6f,
                                 ).animateWidth(interactionSource)
                                 .onPlaced { scroll.buttonBounds[index] = it.boundsInParent() }
                                 .semantics { role = Role.Tab }

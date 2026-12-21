@@ -11,12 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -38,6 +38,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
@@ -81,11 +82,11 @@ internal fun AccountCard(
         modifier =
             modifier
                 .fillMaxWidth()
-                .clip(MaterialTheme.shapes.extraLargeIncreased)
+                .clip(GlassRowShape)
                 // Stage 1: the account card as liquid glass (was solid primaryContainer) —
                 // translucent tint so the page behind refracts through it.
                 .liquidGlass(
-                    shape = MaterialTheme.shapes.extraLargeIncreased,
+                    shape = GlassRowShape,
                     tint = GlassCanonical.selectedTint(colors),
                 ).padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
@@ -233,6 +234,7 @@ private fun EditProfileButton(
     GlassButton(
         onClick = onClick,
         modifier = modifier,
+        shape = GlassRowShape,
         tint = GlassCanonical.primaryTint(colors),
         contentColor = colors.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
@@ -256,6 +258,7 @@ private fun QrCodeButton(
     GlassButton(
         onClick = onClick,
         modifier = modifier,
+        shape = GlassRowShape,
         tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
     ) {

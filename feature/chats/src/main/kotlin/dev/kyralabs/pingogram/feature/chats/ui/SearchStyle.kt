@@ -58,7 +58,7 @@ internal fun Modifier.headerBackground(
     shape: Shape,
     bottomPadding: Dp,
 ): Modifier =
-    chatsGlass(shape = shape, tint = color.copy(alpha = 0.55f), refractionScale = 0.7f)
+    chatsGlass(shape = shape, tint = color.copy(alpha = 0.55f))
         .padding(bottom = bottomPadding)
 
 /**

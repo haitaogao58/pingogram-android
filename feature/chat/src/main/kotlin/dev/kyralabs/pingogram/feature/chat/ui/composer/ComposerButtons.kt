@@ -11,7 +11,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
@@ -228,7 +228,7 @@ internal fun SendOptionsMenu(
         modifier =
             Modifier.chatGlass(
                 shape = RoundedCornerShape(16.dp),
-                tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                 sampleBackdrop = false,
             ),
         containerColor = Color.Transparent,

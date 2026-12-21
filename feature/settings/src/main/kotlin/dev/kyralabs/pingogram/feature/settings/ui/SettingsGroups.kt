@@ -14,7 +14,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SegmentedListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.core.ui.theme.growInVertically
 import top.yukonga.miuix.kmp.preference.ArrowPreference
@@ -174,7 +175,8 @@ internal fun SettingsSegment(
         modifier =
             modifier
                 .fillMaxWidth()
-                .background(settingsRowColors().containerColor, shapes.shape),
+                .clip(GlassRowShape)
+                .liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
         content = content,
     )
 }
@@ -270,9 +272,9 @@ internal fun PageItem(
         summary = summary,
         modifier =
             Modifier
-                .clip(shapes.shape)
+                .clip(GlassRowShape)
                 .liquidGlass(
-                    shape = shapes.shape,
+                    shape = GlassRowShape,
                     tint =
                         if (selected == true) {
                             MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)

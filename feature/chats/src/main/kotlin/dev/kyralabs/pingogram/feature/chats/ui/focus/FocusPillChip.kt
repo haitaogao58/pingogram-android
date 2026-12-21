@@ -1,7 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.focus
 
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AssistChip
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAssistChip as AssistChip
 import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme

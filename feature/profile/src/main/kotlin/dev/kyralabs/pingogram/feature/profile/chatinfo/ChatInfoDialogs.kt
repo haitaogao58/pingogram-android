@@ -1,6 +1,6 @@
 package dev.kyralabs.pingogram.feature.profile.chatinfo
 
-import androidx.compose.material3.AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.domain.model.GroupKind

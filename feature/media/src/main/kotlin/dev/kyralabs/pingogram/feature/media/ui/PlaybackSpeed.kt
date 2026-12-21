@@ -1,7 +1,7 @@
 package dev.kyralabs.pingogram.feature.media.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.material3.AssistChip
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAssistChip as AssistChip
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup

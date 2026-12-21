@@ -23,14 +23,14 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.Button
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
-import androidx.compose.material3.SnackbarHost
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
@@ -337,7 +337,8 @@ private fun ChatListBody(
                 (if (showsTabs) folderBar.padding(sheetPadding, tabsAtBottom) else sheetPadding)
                     // Stage 2.6: rows scroll under the floating header; at rest
                     // the first row sits below it (header height in top padding).
-                    .plusTopOf(innerPadding)
+                    // Stage 3.1: header box above already reserves innerPadding;
+                    // adding it again left the big blank the owner circled.
                     .plusBottom(0.dp)
             }
         Column(Modifier.fillMaxSize()) {
@@ -391,7 +392,7 @@ private fun ChatListBody(
                             space = folderBar,
                             sheetPadding = sheetPadding,
                             atBottom = tabsAtBottom,
-                            topInset = innerPadding.calculateTopPadding(),
+                            topInset = 0.dp, // stage 3.1: fixed under title, moves down with pull
                         )
                     }
                 }

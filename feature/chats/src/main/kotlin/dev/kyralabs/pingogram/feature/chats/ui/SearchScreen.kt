@@ -35,7 +35,7 @@ import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SelectableChipColors
-import androidx.compose.material3.SnackbarHost
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
@@ -245,7 +245,6 @@ private fun SearchField(
             modifier.chatsGlass(
                 shape = SearchBarDefaults.inputFieldShape,
                 tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
-                refractionScale = 0.7f,
             ),
     ) {
     SearchBarDefaults.InputField(

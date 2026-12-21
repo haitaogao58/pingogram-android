@@ -8,7 +8,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.PlainTooltip
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -53,7 +53,7 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
             modifier =
                 Modifier.chatGlass(
                     shape = RoundedCornerShape(16.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
                     sampleBackdrop = false,
                 ),
             containerColor = Color.Transparent,

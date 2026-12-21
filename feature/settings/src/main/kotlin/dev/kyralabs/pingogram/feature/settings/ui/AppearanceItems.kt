@@ -17,10 +17,10 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
-import androidx.compose.material3.SegmentedListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialRadioButton as RadioButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -47,6 +47,7 @@ import dev.kyralabs.pingogram.core.ui.component.performToggle
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 import dev.kyralabs.pingogram.feature.settings.R
 import top.yukonga.miuix.kmp.preference.SwitchPreference
@@ -290,9 +291,9 @@ internal fun SwitchItem(
         summary = summary,
         modifier =
             modifier
-                .clip(shapes.shape)
+                .clip(GlassRowShape)
                 .liquidGlass(
-                    shape = shapes.shape,
+                    shape = GlassRowShape,
                     tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
