@@ -43,15 +43,22 @@ class AndroidApplicationConventionPlugin : Plugin<Project> {
                 // (docs/RELEASE.md). The ABIs are the ones TDLib is built for. AGP cannot build an app
                 // bundle while ABI splits are on (https://issuetracker.google.com/402800800), so a build
                 // that packages a bundle makes no split APKs; release.yml runs the two separately.
+                // Stage 3.1: CI passes -PciArm64Only=true to build only the arm64-v8a APK
+                // (no universal/other-ABI packages), saving CI time and artifact size.
+                val ciArm64Only = providers.gradleProperty("ciArm64Only").orNull == "true"
                 splits.abi {
                     isEnable = !requestsBundle()
                     reset()
-                    include(
-                        *PingogramVersion.ABI_INDEX.keys
-                            .filterNotNull()
-                            .toTypedArray(),
-                    )
-                    isUniversalApk = true
+                    if (ciArm64Only) {
+                        include("arm64-v8a")
+                    } else {
+                        include(
+                            *PingogramVersion.ABI_INDEX.keys
+                                .filterNotNull()
+                                .toTypedArray(),
+                        )
+                    }
+                    isUniversalApk = !ciArm64Only
                 }
                 // Some AndroidX libraries (androidx.graphics:graphics-path) also ship native code for ABIs
                 // TDLib is not built for. Packaging it would let such devices install the app and crash
