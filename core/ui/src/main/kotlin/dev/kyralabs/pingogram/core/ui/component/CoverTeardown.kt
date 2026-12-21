@@ -82,6 +82,13 @@ internal fun CoverLayer(
                 }
             }
         }
+    // Stage 3.3 (owner bug): from the first frame of the way out the cover
+    // takes no touches — its content sits in a zero-size inner layout (still
+    // drawn, clipped by the cover layer's centre band) so the list below is
+    // scrollable at once instead of after the exit spring settles, the same
+    // trick OverlayNavigator's GoingOut uses. Semantics and focus leave with
+    // it ([Covered]).
+    val goingOut = !state.isCovering && !left
     Box(
         modifier
             .layout { measurable, constraints ->
@@ -92,15 +99,26 @@ internal fun CoverLayer(
                     layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                 }
             }.onFocusChanged { focus.has = it.hasFocus }
-            .then(if (left) Covered else Modifier),
+            .then(if (left || goingOut) Covered else Modifier),
     ) {
-        CompositionLocalProvider(
-            LocalLifecycleOwner provides owner,
-            LocalAnimationsPaused provides paused,
-            LocalSurfacePlayback provides playback,
-            LocalCoverEntering provides entering,
-            content = content,
-        )
+        Box(
+            Modifier.layout { measurable, constraints ->
+                val placeable = measurable.measure(constraints)
+                if (goingOut) {
+                    layout(0, 0) { placeable.place(0, 0) }
+                } else {
+                    layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                }
+            },
+        ) {
+            CompositionLocalProvider(
+                LocalLifecycleOwner provides owner,
+                LocalAnimationsPaused provides paused,
+                LocalSurfacePlayback provides playback,
+                LocalCoverEntering provides entering,
+                content = content,
+            )
+        }
     }
 }
 

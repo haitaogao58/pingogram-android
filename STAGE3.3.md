@@ -43,3 +43,14 @@
   新故事步骤：centerExpandEnter/Exit（expandVertically/shrinkVertically 从中心，
   内容全尺寸测一次、只动 placement+clip），下层只淡出/淡入，不再左右推。
 - tab 切换保持 fade-through，全屏页保持淡入淡出。
+
+## 返回后触摸延迟 / 点开返回不灵敏（念海追加）
+根因三处：
+1. 点对话先等 prefetch：ChatTap 在单窗格时等消息预读（最长 CHAT_PREFETCH_TIMEOUT=150ms）
+   才开始转场——点开有延迟、立马返回也像不响应。改：同帧打开，预读并行，消息在展开中落地。
+2. 返回动画期间退出页盖在上面吃触摸：CoveringPanes 的 cover 在 uncover 全程全尺寸在上层，
+   列表要等退出弹簧 settle（0 点几秒）才滑得动。改：way out 第一帧起 cover 内容进
+   零尺寸内层 layout（照 OverlayNavigator GoingOut），只画不吃触摸，语义/焦点同步离开；
+   列表即刻可滑。NavHost pushed 页同理靠 shrink 中心带缩小可触摸区。
+3. 退出弹簧尾巴长：返回改 fastSpatialSpec（CoveringPanes 与 centerExpandExit），
+   进场保持 defaultSpatial。转场可打断：Animatable/NavHost 本就可逆，返回优先。

@@ -97,7 +97,7 @@ internal class ChatOverList(
         saved.value = null
         listWaits = false
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
-            panes.uncover(if (gesture) springs.value.gestureExit else springs.value.enter)
+            panes.uncover(if (gesture) springs.value.gestureExit else springs.value.exit)
         }
         scope.launch {
             withFrameNanos { }
@@ -143,6 +143,10 @@ internal class ChatOverList(
     /** The motion scheme's springs it moves on: shared axis X's, and the gesture's fade as it leaves. */
     class Springs(
         val enter: AnimationSpec<Float>,
+        // Stage 3.3: Back by the button folds away on the fast spring, and
+        // the cover stops taking touches from its first frame (CoverLayer),
+        // so the list is scrollable immediately, not after the spring settles.
+        val exit: AnimationSpec<Float>,
         val gestureExit: AnimationSpec<Float>,
         val instant: AnimationSpec<Float>,
     )
@@ -167,6 +171,7 @@ internal fun rememberChatOverList(
         remember(motionScheme) {
             ChatOverList.Springs(
                 enter = motionScheme.defaultSpatialSpec(),
+                exit = motionScheme.fastSpatialSpec(),
                 gestureExit = motionScheme.slowEffectsSpec(),
                 instant = snap(),
             )

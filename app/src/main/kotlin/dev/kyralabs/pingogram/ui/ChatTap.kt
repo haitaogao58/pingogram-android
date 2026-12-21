@@ -9,12 +9,13 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /**
- * A tap on a chat in the chat list (`docs/audit/smoothness-audit-2026-12.md`, F1): the tap's feedback shows at once,
- * its open-chat trace begins ([begin]), and the chat's messages are read ahead ([prefetch]). Where a slide brings the
- * conversation in ([slides]), it opens ([open]) once they are ready, or at the prefetch's timeout, so it composes them
- * before the slide rather than in its middle; where none does (the list-detail layout) it opens at once, and the
- * conversation joins the reading. A second tap on the chat it waits for does nothing; a tap on another chat takes its
- * place, its reading cancelling the first. Main thread only.
+ * A tap on a chat in the chat list: the tap's feedback shows at once, its open-chat trace begins ([begin]), the
+ * conversation opens ([open]) in the same frame, and its messages are read ahead ([prefetch]) in parallel, the
+ * conversation joining the reading. Stage 3.3 (owner direction): it used to wait for the prefetch (up to
+ * CHAT_PREFETCH_TIMEOUT, 150 ms) before the transition even started, which read as tap and Back both lagging;
+ * opening at once and letting the messages land during the centre-expand is the responsive trade. A second tap on
+ * the chat just opened does nothing; a tap on another chat takes its place, its reading cancelling the first.
+ * Main thread only.
  */
 internal class ChatTap(
     private val prefetch: PrefetchChatHistory,
@@ -29,23 +30,9 @@ internal class ChatTap(
     fun tap(chatId: Long) {
         if (waitingFor == chatId) return
         begin(chatId)
-        if (slides()) {
-            waitingFor = chatId
-            OpenChatTrace.beginStep(OpenChatTrace.PREFETCH_WAIT)
-            scope.launch {
-                prefetch.prefetch(chatId)
-                if (waitingFor == chatId) {
-                    waitingFor = null
-                    OpenChatTrace.endStep(OpenChatTrace.PREFETCH_WAIT)
-                    open(chatId)
-                }
-            }
-        } else {
-            waitingFor = null
-            OpenChatTrace.endStep(OpenChatTrace.PREFETCH_WAIT)
-            scope.launch { prefetch.prefetch(chatId) }
-            open(chatId)
-        }
+        waitingFor = null
+        scope.launch { prefetch.prefetch(chatId) }
+        open(chatId)
     }
 
     /** The chat list left the screen: nothing opens, and the reading stops unless the conversation joined it. */

@@ -80,10 +80,11 @@ fun centerExpandEnter(motionScheme: MotionScheme): EnterTransition =
         clip = true,
     ) + fadeIn(motionScheme.defaultEffectsSpec())
 
-/** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades. */
+/** The outgoing half of [centerExpandEnter]: the screen folds back into the centre band and fades, on the fast
+ * spatial spring so its touchable band shrinks away promptly and the screen below is usable at once (stage 3.3). */
 fun centerExpandExit(motionScheme: MotionScheme): ExitTransition =
     shrinkVertically(
-        animationSpec = motionScheme.defaultSpatialSpec(),
+        animationSpec = motionScheme.fastSpatialSpec(),
         shrinkTowards = Alignment.CenterVertically,
         clip = true,
     ) + fadeOut(motionScheme.fastEffectsSpec())
