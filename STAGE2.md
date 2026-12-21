@@ -146,3 +146,8 @@ minSdk 26，targetSdk 36，SHA256 4096b444…80ac，aapt 校验通过）。
 自检 run 50711614935 record 失败但产物已下载看图：截图测试孤立渲染
 屏幕、不带 PingogramApp 的背景层，图里看不到 aurora，不能作验收依据；
 已把背景层接进 chats/contacts 的 ScreenshotTheme 后重跑。
+自检重跑（run 50713030079）看图发现 aurora 仍未上屏：背景层只被录制
+采样、没有画到屏幕（像素为均匀近白），按钮采到隐藏颜色平铺——与
+stage2.1 蓝塑料同一陷阱。修：`GlassBackdropBackground` 双画同一
+aurora，外层 drawBehind 给眼睛、内层记录层给玻璃采样，采样场景与
+可见场景一致。

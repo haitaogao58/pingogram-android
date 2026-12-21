@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
@@ -279,84 +280,98 @@ fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
 fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
+    // Painted twice, deliberately: the recorded layer is what in-page
+    // glass samples, the outer drawBehind is what the eye sees. Stage
+    // 2.3's first cut painted only inside the recording and the aurora
+    // never reached the screen (self-check pixels: uniform near-white),
+    // while buttons sampled the hidden colours flat — the same trap as
+    // stage 2.1's blue plastic. Same drawing both times, so sampled
+    // scene and visible scene match, as the floating bar's do.
     Box(
-        modifier
-            .glassBackdropSource(backdrop)
-            .drawBehind {
-                val w = size.width
-                val h = size.height
-                drawRect(
-                    brush = Brush.verticalGradient(
-                        listOf(colors.surface, colors.surfaceContainer),
-                    )
-                )
-                if (strength <= 0.01f) return@drawBehind
-                // AiYuPlayer's hues: Mint / Violet / Coral / sky blue.
-                val mint = Color(0xFF5EEAD4)
-                val violet = Color(0xFFA78BFA)
-                val coral = Color(0xFFFB7185)
-                val blue = Color(0xFF38BDF8)
-                fun glow(color: Color, center: Offset, radius: Float, alpha: Float) {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colorStops = arrayOf(
-                                0f to color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
-                                0.65f to color.copy(alpha = (alpha * 0.55f * strength).coerceIn(0f, 1f)),
-                                1f to Color.Transparent,
-                            ),
-                            center = center,
-                            radius = radius,
-                        ),
-                        radius = radius,
-                        center = center,
-                    )
-                }
-                // Saturated glows in every region a glass piece can sit:
-                // header/folder bar (top), action rows (upper third),
-                // search and list rows (middle), bottom bar zone.
-                glow(mint, Offset(w * 0.02f, h * 0.02f), w * 0.95f, 0.52f)
-                glow(violet, Offset(w * 1.02f, h * 0.08f), w * 0.90f, 0.50f)
-                glow(coral, Offset(w * 0.0f, h * 0.42f), w * 0.95f, 0.42f)
-                glow(blue, Offset(w * 1.05f, h * 0.58f), w * 0.90f, 0.44f)
-                glow(violet, Offset(w * 0.10f, h * 0.88f), w * 0.95f, 0.46f)
-                glow(mint, Offset(w * 0.95f, h * 1.02f), w * 0.90f, 0.44f)
-                // Hard-edged shapes: sharp boundaries for the lens to bend
-                // (player v1.3.1). A smooth gradient refracts invisibly.
-                fun spot(color: Color, center: Offset, radius: Float, alpha: Float) {
-                    drawCircle(
-                        color = color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
-                        radius = radius,
-                        center = center,
-                    )
-                }
-                spot(mint, Offset(w * 0.80f, h * 0.17f), w * 0.17f, 0.34f)
-                spot(violet, Offset(w * 0.14f, h * 0.30f), w * 0.11f, 0.38f)
-                spot(blue, Offset(w * 0.90f, h * 0.70f), w * 0.13f, 0.36f)
-                spot(coral, Offset(w * 0.08f, h * 0.76f), w * 0.14f, 0.32f)
-                // Ring, upper-left of centre.
-                drawCircle(
-                    color = violet.copy(alpha = (0.50f * strength).coerceIn(0f, 1f)),
-                    radius = w * 0.30f,
-                    center = Offset(w * 0.06f, h * 0.52f),
-                    style = Stroke(width = 3.dp.toPx()),
-                )
-                // Diagonal coral band across the lower middle.
-                withTransform({
-                    rotate(degrees = -16f, pivot = Offset(w * 0.5f, h * 0.66f))
-                }) {
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            listOf(
-                                coral.copy(alpha = (0.40f * strength).coerceIn(0f, 1f)),
-                                Color.Transparent,
-                            )
-                        ),
-                        topLeft = Offset(-w * 0.2f, h * 0.62f),
-                        size = androidx.compose.ui.geometry.Size(w * 1.1f, h * 0.075f),
-                    )
-                }
-            }
+        modifier.drawBehind { drawAurora(colors, strength) }
+    ) {
+        Box(
+            Modifier
+                .fillMaxSize()
+                .glassBackdropSource(backdrop)
+                .drawBehind { drawAurora(colors, strength) }
+        )
+    }
+}
+
+private fun DrawScope.drawAurora(colors: ColorScheme, strength: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(
+        brush = Brush.verticalGradient(
+            listOf(colors.surface, colors.surfaceContainer),
+        )
     )
+    if (strength <= 0.01f) return
+    // AiYuPlayer's hues: Mint / Violet / Coral / sky blue.
+    val mint = Color(0xFF5EEAD4)
+    val violet = Color(0xFFA78BFA)
+    val coral = Color(0xFFFB7185)
+    val blue = Color(0xFF38BDF8)
+    fun glow(color: Color, center: Offset, radius: Float, alpha: Float) {
+        drawCircle(
+            brush = Brush.radialGradient(
+                colorStops = arrayOf(
+                    0f to color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
+                    0.65f to color.copy(alpha = (alpha * 0.55f * strength).coerceIn(0f, 1f)),
+                    1f to Color.Transparent,
+                ),
+                center = center,
+                radius = radius,
+            ),
+            radius = radius,
+            center = center,
+        )
+    }
+    // Saturated glows in every region a glass piece can sit:
+    // header/folder bar (top), action rows (upper third),
+    // search and list rows (middle), bottom bar zone.
+    glow(mint, Offset(w * 0.02f, h * 0.02f), w * 0.95f, 0.52f)
+    glow(violet, Offset(w * 1.02f, h * 0.08f), w * 0.90f, 0.50f)
+    glow(coral, Offset(w * 0.0f, h * 0.42f), w * 0.95f, 0.42f)
+    glow(blue, Offset(w * 1.05f, h * 0.58f), w * 0.90f, 0.44f)
+    glow(violet, Offset(w * 0.10f, h * 0.88f), w * 0.95f, 0.46f)
+    glow(mint, Offset(w * 0.95f, h * 1.02f), w * 0.90f, 0.44f)
+    // Hard-edged shapes: sharp boundaries for the lens to bend
+    // (player v1.3.1). A smooth gradient refracts invisibly.
+    fun spot(color: Color, center: Offset, radius: Float, alpha: Float) {
+        drawCircle(
+            color = color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
+            radius = radius,
+            center = center,
+        )
+    }
+    spot(mint, Offset(w * 0.80f, h * 0.17f), w * 0.17f, 0.34f)
+    spot(violet, Offset(w * 0.14f, h * 0.30f), w * 0.11f, 0.38f)
+    spot(blue, Offset(w * 0.90f, h * 0.70f), w * 0.13f, 0.36f)
+    spot(coral, Offset(w * 0.08f, h * 0.76f), w * 0.14f, 0.32f)
+    // Ring, upper-left of centre.
+    drawCircle(
+        color = violet.copy(alpha = (0.50f * strength).coerceIn(0f, 1f)),
+        radius = w * 0.30f,
+        center = Offset(w * 0.06f, h * 0.52f),
+        style = Stroke(width = 3.dp.toPx()),
+    )
+    // Diagonal coral band across the lower middle.
+    withTransform({
+        rotate(degrees = -16f, pivot = Offset(w * 0.5f, h * 0.66f))
+    }) {
+        drawRect(
+            brush = Brush.horizontalGradient(
+                listOf(
+                    coral.copy(alpha = (0.40f * strength).coerceIn(0f, 1f)),
+                    Color.Transparent,
+                )
+            ),
+            topLeft = Offset(-w * 0.2f, h * 0.62f),
+            size = androidx.compose.ui.geometry.Size(w * 1.1f, h * 0.075f),
+        )
+    }
 }
 
 private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = Color.Transparent) {
