@@ -16,7 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.DropdownMenuGroup
@@ -25,7 +25,6 @@ import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
@@ -35,6 +34,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
@@ -52,11 +52,18 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
 import coil3.request.ImageRequest
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.animatePlacement
 import dev.kyralabs.pingogram.core.ui.component.rememberItemMotion
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.text.errorText
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -64,14 +71,9 @@ import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.account.StepProgress
 import dev.kyralabs.pingogram.feature.settings.ui.account.StepText
 import dev.kyralabs.pingogram.feature.settings.ui.settingsRowContainerColor
-import kotlinx.collections.immutable.ImmutableList
 import java.io.File
 import java.text.NumberFormat
-import dev.kyralabs.pingogram.core.ui.R as UiR
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The stickers of the set: "Step 2 of 2 · 5 stickers" and how to change them, then three tiles to a row, each sticker
@@ -228,7 +230,7 @@ private fun TileMenu(
     val groups = actions.partition { !it.isDestructive }.toList().filter { it.isNotEmpty() }
     DropdownMenuPopup(expanded = true, onDismissRequest = onDismiss) {
         groups.forEachIndexed { groupIndex, group ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                 group.forEachIndexed { index, action ->
                     DropdownMenuItem(
                         onClick = action.run,

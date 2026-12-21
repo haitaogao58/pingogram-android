@@ -12,10 +12,8 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -35,30 +33,33 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.LocalBookmarksLauncher
-import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.tabHeaderActionSize
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.settings.R
 import dev.kyralabs.pingogram.feature.settings.ui.SettingsGroup
 import dev.kyralabs.pingogram.feature.settings.ui.unifiedpush.LocalOffersUnifiedPush
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * Whether settings search is open, and its query, both kept across configuration changes and process death;
@@ -138,7 +139,7 @@ internal fun SettingsSearchBar(
                 .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
                 .fillMaxWidth()
                 .clip(SearchBarDefaults.inputFieldShape)
-                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape),
+                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape, sampling = GlassSampling.Half),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

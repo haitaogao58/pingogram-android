@@ -1,67 +1,33 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
-import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCenterAlignedTopAppBar as CenterAlignedTopAppBar
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconButton as FilledTonalIconButton
-import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
-import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTopAppBar as TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.max
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.model.ChatHeaderStyle
 import dev.kyralabs.pingogram.core.domain.model.ConnectionStatus
-import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
-import dev.kyralabs.pingogram.core.ui.text.resolve
-import dev.kyralabs.pingogram.core.ui.text.userContent
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCenterAlignedTopAppBar as CenterAlignedTopAppBar
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTopAppBar as TopAppBar
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.theme.chatStyle
-import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.transition.AvatarTransformKey
-import dev.kyralabs.pingogram.core.ui.transition.avatarTransform
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.feature.chat.ui.secret.SecretChatHeader
-import dev.kyralabs.pingogram.feature.chat.ui.secret.selfDestructShortText
-import dev.kyralabs.pingogram.feature.chat.ui.secret.selfDestructText
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The conversation's top bar (`docs/DESIGN_SYSTEM.md` §13.5) on the screen's `surfaceContainer`, above the sheet the
@@ -157,7 +123,7 @@ internal fun ChatTopBar(
                                 .fillMaxWidth()
                                 .chatGlass(
                                     shape = RoundedCornerShape(50),
-                                    tint = containerColor.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                                    tint = GlassTint.Surface,
                                 ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
                         ) { SelectionTitle(it) }
                     }

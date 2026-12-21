@@ -4,7 +4,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -40,12 +41,18 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.account.AccountMenuItem
 import dev.kyralabs.pingogram.account.AccountMenuSource
 import dev.kyralabs.pingogram.account.AccountMenuState
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
@@ -53,11 +60,6 @@ import dev.kyralabs.pingogram.core.ui.text.numericContent
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import kotlinx.collections.immutable.persistentListOf
-import dev.kyralabs.pingogram.core.ui.R as UiR
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The Settings tab's account menu (`docs/adr/0031-multiple-accounts.md`, `docs/DESIGN_SYSTEM.md` §6 "Account
@@ -203,7 +205,7 @@ private fun AccountMenuGroups(
     onDismiss: () -> Unit,
 ) {
     val groups = if (menu.canAdd) 2 else 1
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
         menu.accounts.forEachIndexed { index, account ->
             AccountMenuEntry(
                 account = account,
@@ -213,7 +215,7 @@ private fun AccountMenuGroups(
         }
     }
     if (menu.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
             DropdownMenuItem(
                 onClick = onAdd,
                 text = { Text(stringResource(R.string.account_menu_add)) },

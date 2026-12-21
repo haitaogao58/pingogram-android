@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -15,10 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
 
 /**
@@ -47,7 +47,7 @@ internal fun JoinButton(
         GlassButton(
             onClick = onJoin,
             enabled = !join.isJoining,
-            tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.PrimaryContainer,
             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         ) {
             Text(stringResource(label), style = MaterialTheme.typography.labelLargeEmphasized)

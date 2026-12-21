@@ -3,7 +3,6 @@ package dev.kyralabs.pingogram.feature.settings.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -14,22 +13,24 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.draw.clip
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.theme.growInVertically
-import top.yukonga.miuix.kmp.preference.ArrowPreference
 import dev.kyralabs.pingogram.core.ui.theme.isAmoledBlack
 import dev.kyralabs.pingogram.core.ui.theme.shrinkOutVertically
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 
 // The groups of rows on every settings screen (docs/DESIGN_SYSTEM.md §6, "Settings rows"): Material 3 Expressive
 // segmented lists, each row its own container on `surface` (`surfaceContainer` with AMOLED black, settingsRowColors),
@@ -176,7 +177,7 @@ internal fun SettingsSegment(
             modifier
                 .fillMaxWidth()
                 .clip(GlassRowShape)
-                .canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+                .canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
         content = content,
     )
 }
@@ -276,12 +277,8 @@ internal fun PageItem(
                 .canonicalGlass(
                     shape = GlassRowShape,
                     tint =
-                        if (selected == true) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.38f)
-                        } else {
-                            MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
-                        },
-                    sampleBackdrop = false,
+                        if (selected == true) { GlassTint.Selected } else { GlassTint.Row },
+                    sampling = GlassSampling.Fallback,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, selected = selected == true) } },
         onClick = onClick,

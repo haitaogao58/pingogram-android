@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -17,13 +16,14 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.listen.LocalListenToUnread
 import dev.kyralabs.pingogram.feature.chat.ui.menu.LocalChatMenuEnd
 import dev.kyralabs.pingogram.feature.chat.ui.secret.SecretChatHeader
 import kotlinx.coroutines.flow.flowOf
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The conversation's "More options" (`docs/DESIGN_SYSTEM.md` §13.5).
 
@@ -203,11 +203,7 @@ internal fun MuteToggle(
     ChatGlassIconButton(
         onClick = { onSetMuted(!isMuted) },
         tint =
-            if (isMuted) {
-                colors.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
-            } else {
-                colors.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
-            },
+            if (isMuted) { GlassTint.Selected } else { GlassTint.PrimaryContainer },
         contentColor = if (isMuted) colors.onSurface else colors.onPrimaryContainer,
     ) {
         Icon(

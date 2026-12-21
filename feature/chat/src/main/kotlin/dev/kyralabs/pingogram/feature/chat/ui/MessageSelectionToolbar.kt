@@ -1,12 +1,8 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
-import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
-
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -20,17 +16,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -48,20 +40,20 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.pageEasing
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
-import dev.kyralabs.pingogram.core.ui.theme.toolbarSlideSpec
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.core.ui.theme.toolbarSlideSpec
 import dev.kyralabs.pingogram.feature.chat.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The selection toolbar of a conversation (`REQUIREMENTS.md` FR-C6; `docs/DESIGN_SYSTEM.md` §6 "Selection mode"), as

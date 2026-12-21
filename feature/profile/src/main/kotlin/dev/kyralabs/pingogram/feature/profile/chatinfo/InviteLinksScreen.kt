@@ -9,19 +9,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.material3.SnackbarHostState
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -30,15 +27,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.ui.component.ConfirmationDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.core.ui.text.numericContent
@@ -54,10 +60,6 @@ import dev.kyralabs.pingogram.feature.profile.ui.profileRowContainerColor
 import dev.kyralabs.pingogram.feature.profile.ui.shareText
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The invite links page of the route's group or channel: hoists its [InviteLinksViewModel] and handles its effects.
@@ -298,7 +300,7 @@ private fun LinkRow(
                     (R.string.chat_info_qr_code to InviteLinksEvent.ShowQrCode(link.link)).takeIf { link.isActive },
                     (R.string.chat_info_link_edit to InviteLinksEvent.Edit(link.link)).takeIf { link.canEdit },
                 )
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                 everyday.forEachIndexed { index, (label, event) ->
                     DropdownMenuItem(
                         onClick = {
@@ -310,7 +312,7 @@ private fun LinkRow(
                     )
                 }
             }
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                 DropdownMenuItem(
                     onClick = {
                         menuOpen = false

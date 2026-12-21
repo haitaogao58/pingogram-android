@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import dev.kyralabs.pingogram.core.domain.model.CallOutcome
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
@@ -31,7 +32,6 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.content.ContentIcon
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * A call of a private chat as a bubble on its caller's side (`docs/DESIGN_SYSTEM.md` §6 "Call bubbles"): the bubble's
@@ -49,7 +49,8 @@ internal fun CallBubbleRow(
 ) {
     val calls = LocalCallStarter.current
     val callUserId = item.callUserId?.takeIf { canCallBack }
-    val colors = theme.styleOf(call.isOutgoing).colors
+    val style = theme.styleOf(call.isOutgoing)
+    val colors = style.colors
     val shape = theme.shapes.of(call.isOutgoing, joinsPrevious = false, joinsNext = false)
     val spoken = listOf(item.text.resolve(), call.duration, call.time).filterNotNull().joinToString(", ")
     val callBack = stringResource(R.string.chat_call_back)
@@ -58,7 +59,7 @@ internal fun CallBubbleRow(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    .chatGlassBubble(colors.container, shape)
+                    .chatGlassBubble(style.tint, shape)
                     .then(
                         if (calls != null && callUserId != null) {
                             Modifier.clickable(onClickLabel = callBack, role = Role.Button) {

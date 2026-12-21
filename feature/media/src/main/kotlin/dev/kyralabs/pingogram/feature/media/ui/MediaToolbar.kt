@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.media.ui
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
@@ -12,12 +13,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
-import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -29,21 +26,26 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.model.FileState
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.feature.media.R
-import dev.kyralabs.pingogram.core.ui.R as UiR
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * The viewer's actions on the current item (`docs/DESIGN_SYSTEM.md` §6, media viewer; owner decision D20): an
@@ -78,8 +80,8 @@ internal fun ViewerToolbar(
         expanded = true,
         modifier =
             modifier.glassToolbarPill(
-                sampleBackdrop = false,
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+                sampling = GlassSampling.Fallback,
+                tint = GlassTint.TopBar,
             ),
         colors =
             FloatingToolbarDefaults.standardFloatingToolbarColors(
@@ -164,12 +166,12 @@ private fun MoreMenu(
                 return@DropdownMenuPopup
             }
             val groups = if (canDelete) 2 else 1
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                 EverydayItems(photoFileId, copyEnabled, hasSpeed = speed != null, choose)
                 if (speed != null) SpeedItem(speed) { showsSpeeds = true }
             }
             if (canDelete) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                     MenuItem(
                         icon = UiR.drawable.ic_delete,
                         label = stringResource(R.string.media_delete),
@@ -248,7 +250,7 @@ private fun SpeedPage(
     val count = PlaybackSpeeds.size + 1
     val back = stringResource(R.string.media_speed_back)
     // The arrow names the item for screen readers: "Back to more options, Speed".
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
         DropdownMenuItem(
             onClick = onBack,
             text = { Text(stringResource(R.string.media_speed)) },

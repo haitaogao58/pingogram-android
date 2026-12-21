@@ -9,9 +9,13 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.LinearWavyProgressIndicator as MaterialLinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator as MaterialLoadingIndicator
 import androidx.compose.material3.LoadingIndicatorDefaults
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface as MaterialSurface
+import androidx.compose.material3.Tab as MaterialTab
 import androidx.compose.material3.WavyProgressIndicatorDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
@@ -25,10 +29,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.graphics.shapes.RoundedPolygon
-import androidx.compose.material3.LinearWavyProgressIndicator as MaterialLinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator as MaterialLoadingIndicator
-import androidx.compose.material3.Surface as MaterialSurface
-import androidx.compose.material3.Tab as MaterialTab
 
 /**
  * Stage 3.2 (owner: "所有组件都要玻璃", performance first): the classes the
@@ -38,7 +38,7 @@ import androidx.compose.material3.Tab as MaterialTab
  * names kept at the call sites.
  *
  * Performance contract: nothing here samples the backdrop. Every surface is
- * the cheap translucent fallback of [canonicalGlass] (`sampleBackdrop = false`:
+ * the cheap translucent fallback of [canonicalGlass] ([GlassSampling.Fallback]:
  * a tint rect whose alpha is scaled by the tint slider, the sheen gradient
  * and the highlight rim, all driven by the one [GlassParams] slider set),
  * never a per-card `drawBackdrop` lens. A list of cards or a screen of
@@ -47,25 +47,28 @@ import androidx.compose.material3.Tab as MaterialTab
  * and the hand-placed floating controls refract for real.
  */
 
-/** Base alpha of a glass [MaterialSurface] tint before the tint slider. */
-private const val SURFACE_TINT_ALPHA = 0.55f
-
 /**
- * Dialog-grade surfaces (the caller asked for tonal elevation, e.g. an
- * `AlertDialogDefaults` container inside a `BasicAlertDialog`) keep the
- * dialog opacity of [GlassMaterialAlertDialog] so text stays readable over
- * the scrim; everything else is a translucent card/panel.
+ * The glass tint role of a [MaterialSurface] container (stage 4.2b):
+ * the caller's semantic [color] classifies onto the nearest [GlassTint]
+ * role by hue. Dialog-grade surfaces (the caller asked for tonal
+ * elevation, e.g. an `AlertDialogDefaults` container inside a
+ * `BasicAlertDialog`) take [GlassTint.Dialog] so text stays readable
+ * over the scrim; everything else is a translucent card/panel role.
+ * A colour with no matching role takes the card/dialog fallback rather
+ * than carrying its own alpha into the glass.
  */
-private const val DIALOG_TINT_ALPHA = 0.82f
-
 @Composable
-private fun surfaceTint(color: Color, tonalElevation: Dp): Color {
-    val base = if (color == Color.Unspecified) MaterialTheme.colorScheme.surface else color
-    val cap = if (tonalElevation > 0.dp) DIALOG_TINT_ALPHA else SURFACE_TINT_ALPHA
-    // A color the caller already made translucent (media overlay, a page
-    // color) keeps its own alpha up to the cap; the tint slider then scales
-    // it inside drawGlassSurface, as everywhere else.
-    return base.copy(alpha = minOf(base.alpha, cap))
+private fun surfaceTint(color: Color, tonalElevation: Dp): GlassTint {
+    val fallback = if (tonalElevation > 0.dp) GlassTint.Dialog else GlassTint.Card
+    if (color == Color.Unspecified) return fallback
+    val role = glassTintRole(color, MaterialTheme.colorScheme, fallback)
+    // A dialog-grade surface keeps dialog opacity even when its hue
+    // classifies as a plain panel/card surface.
+    return if (tonalElevation > 0.dp && (role == GlassTint.Card || role == GlassTint.Panel || role == GlassTint.Row)) {
+        GlassTint.Dialog
+    } else {
+        role
+    }
 }
 
 @Composable
@@ -77,9 +80,10 @@ private fun surfaceContentColor(color: Color, contentColor: Color): Color {
 }
 
 /**
- * Glass [MaterialSurface]: the caller's semantic [color] becomes a
- * translucent tint of the same hue (alpha capped at [SURFACE_TINT_ALPHA],
- * then scaled by the tint slider), with the unified sheen/highlight rim.
+ * Glass [MaterialSurface]: the caller's semantic [color] classifies
+ * onto the [GlassTint] role of the same hue (stage 4.2b; the role's
+ * alpha recipe, scaled by the tint slider), with the unified
+ * sheen/highlight rim.
  * The caller's [shape] is respected (search capsules, circles and segmented
  * corners are deliberate); a caller that named no shape gets the unified
  * [GlassRowShape] rounded rectangle, as the stage 3.1 rows and cards did.
@@ -151,7 +155,7 @@ private fun Modifier.glassSurface(shape: Shape, color: Color, tonalElevation: Dp
         clip(shape).canonicalGlass(
             shape = shape,
             tint = surfaceTint(color, tonalElevation),
-            sampleBackdrop = false,
+            sampling = GlassSampling.Fallback,
         )
     }
 
@@ -178,8 +182,8 @@ fun GlassMaterialLoadingIndicator(
                 .clip(CircleShape)
                 .canonicalGlass(
                     shape = CircleShape,
-                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ),
         ) {
             MaterialLoadingIndicator(color = color, polygons = polygons)
@@ -202,8 +206,8 @@ fun GlassMaterialLoadingIndicator(
                 .clip(CircleShape)
                 .canonicalGlass(
                     shape = CircleShape,
-                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ),
         ) {
             MaterialLoadingIndicator(progress = progress, color = color, polygons = polygons)
@@ -282,8 +286,8 @@ private fun Modifier.glassProgressPill(): Modifier {
     val shape = RoundedCornerShape(50)
     return clip(shape).canonicalGlass(
         shape = shape,
-        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
-        sampleBackdrop = false,
+        tint = GlassTint.Row,
+        sampling = GlassSampling.Fallback,
     )
 }
 

@@ -1,31 +1,33 @@
 package dev.kyralabs.pingogram.feature.media.story
 
 import androidx.compose.foundation.layout.Box
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
 import dev.kyralabs.pingogram.feature.media.R
-import dev.kyralabs.pingogram.core.ui.R as UiR
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
  * ⋮ on the user's own story (board 26, owner decision 2026-11-15: Delete is in ⋮): an `IconButton` in
@@ -52,7 +54,7 @@ internal fun OwnStoryMenu(
             expanded = own.menuOpen,
             onDismissRequest = { onEvent(StoryViewerEvent.Own.MenuOpen(false)) },
         ) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f), sampleBackdrop = false), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
                 val error = MaterialTheme.colorScheme.error
                 DropdownMenuItem(
                     onClick = { onEvent(StoryViewerEvent.Own.Delete) },

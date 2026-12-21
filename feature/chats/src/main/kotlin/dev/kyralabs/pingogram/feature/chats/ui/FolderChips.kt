@@ -23,6 +23,8 @@ internal fun folderButtonColors(): ToggleButtonColors {
         contentColor = scheme.onSurfaceVariant,
         // Stage 1: transparent — the selected chip's container is the liquid-glass pill drawn
         // behind it (FolderButton), translucent and refracting, not solid lavender.
+        // Stage 4.2b check: unselected containerColor above is likewise transparent, so no
+        // second tint layer ever covers the glass, checked or not.
         checkedContainerColor = Color.Transparent,
         checkedContentColor = scheme.onSecondaryContainer,
     )

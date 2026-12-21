@@ -1,18 +1,16 @@
 package dev.kyralabs.pingogram.core.ui.glass
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -20,6 +18,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonElevation
 import androidx.compose.material3.ButtonShapes
@@ -28,35 +31,30 @@ import androidx.compose.material3.CardElevation
 import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.ChipColors
 import androidx.compose.material3.ChipElevation
-import androidx.compose.material3.FloatingActionButtonElevation
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.ChipShapes
+import androidx.compose.material3.FloatingActionButtonElevation
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.IconToggleButtonColors
 import androidx.compose.material3.IconToggleButtonShapes
-import androidx.compose.foundation.ScrollState
-import androidx.compose.foundation.text.input.KeyboardActionHandler
-import androidx.compose.foundation.text.input.InputTransformation
-import androidx.compose.foundation.text.input.OutputTransformation
-import androidx.compose.material3.TextFieldLabelPosition
-import androidx.compose.material3.TextFieldLabelScope
-import androidx.compose.ui.layout.LayoutCoordinates
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.unit.Density
-import androidx.compose.foundation.text.input.TextFieldState
-import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.material3.ListItem as MaterialListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField as MaterialOutlinedTextField
 import androidx.compose.material3.RadioButtonColors
+import androidx.compose.material3.SegmentedListItem as MaterialSegmentedListItem
 import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.Icon
+import androidx.compose.material3.TextField as MaterialTextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.TextFieldLabelPosition
+import androidx.compose.material3.TextFieldLabelScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,16 +64,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 import dev.kyralabs.pingogram.core.ui.R
-import androidx.compose.material3.ListItem as MaterialListItem
-import androidx.compose.material3.OutlinedTextField as MaterialOutlinedTextField
-import androidx.compose.material3.SegmentedListItem as MaterialSegmentedListItem
-import androidx.compose.material3.TextField as MaterialTextField
+import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
 
 /**
  * Stage 3.1 global glass (owner: "所有组件都要用上玻璃…直到所有组件按钮实现
@@ -83,18 +79,17 @@ import androidx.compose.material3.TextField as MaterialTextField
  * renders through the liquid-glass pipeline ([canonicalGlass] / [GlassButton] /
  * [GlassIconButton] / [GlassSlider] / miuix switch), driven by the one
  * [GlassParams] slider set. Import aliases point the old Material names here.
- * Independent-window surfaces (menus/sheets/dialogs) use sampleBackdrop=false
- * translucent fallback at their own central outlets.
+ * Independent-window surfaces (menus/sheets/dialogs) use the
+ * GlassSampling.Fallback translucent tier at their own central outlets.
+ * Stage 4.2b: Material container colours are classified onto GlassTint
+ * roles (glassTintRole) — no raw colour or alpha reaches the glass.
  */
 
 @Composable
-private fun glassTint(container: Color?, fallback: Color): Color {
-    val scheme = MaterialTheme.colorScheme
-    if (container == null || container == Color.Unspecified || container.alpha == 0f) return fallback
-    // Solid Material containers become translucent glass of the same hue;
-    // alpha itself is scaled by the tint slider inside drawGlassSurface.
-    return container.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA)
-}
+private fun glassTint(container: Color?, fallback: GlassTint): GlassTint =
+    // Solid Material containers become the translucent glass role of the
+    // same hue (stage 4.2b classification; alpha is the role's recipe).
+    glassTintRole(container, MaterialTheme.colorScheme, fallback)
 
 @Composable
 private fun buttonImpl(
@@ -111,7 +106,7 @@ private fun buttonImpl(
         modifier = modifier,
         enabled = enabled,
         shape = shape,
-        tint = glassTint(colors?.containerColor, GlassCanonical.surfaceTint(MaterialTheme.colorScheme)),
+        tint = glassTint(colors?.containerColor, GlassTint.Surface),
         contentColor = colors?.contentColor ?: Color.Unspecified,
         contentPadding = contentPadding ?: PaddingValues(horizontal = 18.dp, vertical = 10.dp),
         content = content,
@@ -200,7 +195,7 @@ private fun iconButtonImpl(
         modifier = modifier,
         enabled = enabled,
         size = 42.dp,
-        tint = glassTint(colors?.containerColor, GlassCanonical.surfaceTint(MaterialTheme.colorScheme)),
+        tint = glassTint(colors?.containerColor, GlassTint.Surface),
         contentColor = colors?.contentColor ?: Color.Unspecified,
         content = content,
     )
@@ -259,11 +254,7 @@ fun GlassMaterialIconToggleButton(
         modifier = modifier,
         enabled = enabled,
         size = 42.dp,
-        tint = if (checked) {
-            GlassCanonical.selectedTint(MaterialTheme.colorScheme)
-        } else {
-            GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
-        },
+        tint = if (checked) { GlassTint.Selected } else { GlassTint.Surface },
         contentColor = (if (checked) colors?.checkedContentColor else colors?.contentColor) ?: Color.Unspecified,
         content = content,
     )
@@ -300,9 +291,11 @@ fun GlassMaterialFab(
         shape = shape,
         tint = glassTint(
             if (containerColor == Color.Unspecified) MaterialTheme.colorScheme.primaryContainer else containerColor,
-            GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+            GlassTint.PrimaryContainerStrong,
         ),
         contentColor = contentColor,
+        // A FAB floats over scrolling content: Half tier (stage 4.2b).
+        sampling = GlassSampling.Half,
         content = content,
     )
 }
@@ -327,9 +320,10 @@ fun GlassMaterialExtendedFab(
         shape = shape,
         tint = glassTint(
             if (containerColor == Color.Unspecified) MaterialTheme.colorScheme.primaryContainer else containerColor,
-            GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+            GlassTint.PrimaryContainerStrong,
         ),
         contentColor = contentColor,
+        sampling = GlassSampling.Half,
     ) {
         icon()
         if (expanded) text()
@@ -352,15 +346,11 @@ private fun chipImpl(
         modifier = modifier,
         enabled = enabled,
         shape = RoundedCornerShape(50),
-        tint = if (selected) {
-            GlassCanonical.selectedTint(MaterialTheme.colorScheme)
-        } else {
-            GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
-        },
+        tint = if (selected) { GlassTint.Selected } else { GlassTint.Surface },
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
         // Chips are small and numerous; fallback glass keeps their edges
         // clean where a 28 dp lens on a 32 dp chip fringed (stage 4.1).
-        sampleBackdrop = false,
+        sampling = GlassSampling.Fallback,
     ) {
         leadingIcon?.invoke()
         label()
@@ -455,12 +445,8 @@ fun GlassMaterialCheckbox(
             .clip(RoundedCornerShape(7.dp))
             .canonicalGlass(
                 shape = RoundedCornerShape(7.dp),
-                tint = if (checked) {
-                    scheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA)
-                } else {
-                    GlassCanonical.surfaceTint(scheme)
-                },
-                sampleBackdrop = false,
+                tint = if (checked) { GlassTint.Primary } else { GlassTint.Surface },
+                sampling = GlassSampling.Fallback,
             )
             .border(
                 width = 2.dp,
@@ -513,12 +499,8 @@ fun GlassMaterialRadioButton(
             .clip(CircleShape)
             .canonicalGlass(
                 shape = CircleShape,
-                tint = if (selected) {
-                    scheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA)
-                } else {
-                    GlassCanonical.surfaceTint(scheme)
-                },
-                sampleBackdrop = false,
+                tint = if (selected) { GlassTint.Primary } else { GlassTint.Surface },
+                sampling = GlassSampling.Fallback,
             )
             .border(
                 width = 2.dp,
@@ -603,10 +585,10 @@ fun GlassMaterialCard(
             .clip(shape)
             .canonicalGlass(
                 shape = shape,
-                tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+                tint = glassTint(colors?.containerColor, GlassTint.Row),
                 // Cards are large text surfaces: fallback glass keeps the
                 // text crisp and the edge clean (stage 4.1).
-                sampleBackdrop = false,
+                sampling = GlassSampling.Fallback,
             ),
         content = content,
     )
@@ -630,8 +612,8 @@ fun GlassMaterialCard(
             .clip(shape)
             .canonicalGlass(
                 shape = shape,
-                tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
-                sampleBackdrop = false,
+                tint = glassTint(colors?.containerColor, GlassTint.Row),
+                sampling = GlassSampling.Fallback,
             )
             .then(
                 Modifier.toggleable(value = false, enabled = enabled, role = Role.Button, onValueChange = { onClick() }),
@@ -649,8 +631,8 @@ internal fun Modifier.glassRow(): Modifier =
     // backdrop sampling); only floating controls refract for real.
     clip(GlassRowShape).canonicalGlass(
         shape = GlassRowShape,
-        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
-        sampleBackdrop = false,
+        tint = GlassTint.Row,
+        sampling = GlassSampling.Fallback,
     )
 
 @Composable
@@ -1235,7 +1217,7 @@ fun GlassMaterialSlider(
                 Modifier
                     .size(28.dp)
                     .clip(CircleShape)
-                    .canonicalGlass(shape = CircleShape, tint = GlassCanonical.selectedTint(scheme)),
+                    .canonicalGlass(shape = CircleShape, tint = GlassTint.Selected, sampling = GlassSampling.Fallback),
             )
         } },
         track = { st -> if (track != null) track(st) else androidx.compose.material3.SliderDefaults.Track(sliderState = st) },

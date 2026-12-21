@@ -17,14 +17,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialRadioButton as RadioButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -33,8 +31,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.toggleableState
-import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.intl.LocaleList
@@ -44,15 +40,19 @@ import dev.kyralabs.pingogram.core.domain.model.Contrast
 import dev.kyralabs.pingogram.core.domain.model.ThemeMode
 import dev.kyralabs.pingogram.core.ui.component.CheckSwitch
 import dev.kyralabs.pingogram.core.ui.component.performToggle
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialRadioButton as RadioButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import androidx.compose.ui.draw.clip
-import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.feature.settings.R
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
+import top.yukonga.miuix.kmp.preference.SwitchPreference
 
 // The rows of the Appearance page: the choices (theme, contrast) and the switches.
 
@@ -294,10 +294,10 @@ internal fun SwitchItem(
                 .clip(GlassRowShape)
                 .canonicalGlass(
                     shape = GlassRowShape,
-                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                    tint = GlassTint.Row,
                     // Fallback glass: sampling behind the row text embossed
                     // the glyphs (stage 4.1, owner screenshot).
-                    sampleBackdrop = false,
+                    sampling = GlassSampling.Fallback,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
         bottomAction = preview?.let { { it() } },

@@ -1,17 +1,14 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
@@ -26,7 +23,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -37,11 +33,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
-import dev.kyralabs.pingogram.feature.chat.ui.attach.AttachOption
-import dev.kyralabs.pingogram.feature.chat.ui.bot.BotMenuButton
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The buttons of the composer: sending, with its menu of other ways to send, saving an edit, and those in the pill.
 
@@ -83,7 +81,7 @@ internal fun SendButton(
                     // container is transparent (composerActionColors) so nothing covers it.
                     .chatGlass(
                         shape = RoundedCornerShape(18.dp),
-                        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+                        tint = GlassTint.PrimaryContainer,
                     ).testTag(SEND_BUTTON_TEST_TAG)
                     .longPress(enabled, openMenu)
                     .semantics { customActions = actions },
@@ -193,7 +191,7 @@ internal fun SaveEditButton(onSave: () -> Unit) {
                 .size(IconButtonDefaults.mediumContainerSize())
                 .chatGlass(
                     shape = CircleShape,
-                    tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+                    tint = GlassTint.PrimaryContainer,
                 ),
         shapes = composerActionShapes(),
         colors = composerActionColors(),
@@ -228,8 +226,8 @@ internal fun SendOptionsMenu(
         modifier =
             Modifier.chatGlass(
                 shape = RoundedCornerShape(16.dp),
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                sampleBackdrop = false,
+                tint = GlassTint.Menu,
+                sampling = GlassSampling.Fallback,
             ),
         containerColor = Color.Transparent,
     ) {

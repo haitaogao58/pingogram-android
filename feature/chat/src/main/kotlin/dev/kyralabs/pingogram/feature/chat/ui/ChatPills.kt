@@ -1,27 +1,24 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -29,15 +26,18 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.LocalCallStarter
 import dev.kyralabs.pingogram.core.ui.component.LocalVoiceChats
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The entries of the conversation that are not bubbles (docs/DESIGN_SYSTEM.md §2.2: service / date pill in
 // surfaceContainerHighest / onSurfaceVariant). FloatingDatePill floats the date pill over the list while it scrolls.
@@ -59,8 +59,7 @@ internal fun DatePill(
                 .chatGlass(
                     shape = CircleShape,
                     tint =
-                        (if (floating) colors.surfaceContainerHigh else colors.surfaceContainerHighest)
-                            .copy(alpha = 0.62f),
+                        GlassTint.Panel,
                 ).padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.extraSmall),
         color = if (floating) colors.onSurface else colors.onSurfaceVariant,
         maxLines = 1,
@@ -107,7 +106,7 @@ internal fun ServiceMessageRow(
                     // Liquid glass (stage 2): service messages sit in a glass pill.
                     .chatGlass(
                         shape = shape,
-                        tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                        tint = GlassTint.SurfaceHighest,
                     )
                     .then(
                         if (voiceChats != null && groupCallChatId != null) {
@@ -165,7 +164,7 @@ private fun WaveButton(onWave: () -> Unit) {
             Modifier
                 .padding(start = MaterialTheme.spacing.small)
                 .heightIn(ButtonDefaults.ExtraSmallContainerHeight),
-        tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+        tint = GlassTint.Selected,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
     ) {
@@ -227,7 +226,7 @@ private fun UnreadPill(
                     // Liquid glass (stage 2): the unread count in primary glass.
                     .chatGlass(
                         shape = CircleShape,
-                        tint = colors.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+                        tint = GlassTint.Primary,
                     ).padding(horizontal = spacing.medium, vertical = spacing.extraSmall),
             color = colors.onPrimary,
             style = MaterialTheme.typography.labelMediumEmphasized,

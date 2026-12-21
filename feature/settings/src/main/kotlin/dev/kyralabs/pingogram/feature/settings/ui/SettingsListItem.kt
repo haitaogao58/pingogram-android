@@ -4,15 +4,17 @@ import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemShapes
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
-// Stage 4.1: rows are fallback glass (sampleBackdrop = false) — sampling
+// Stage 4.1: rows are fallback glass (GlassSampling.Fallback) — sampling
 // the aurora behind full-width text rows fringed the edge and embossed
 // the glyphs (owner screenshot); the tint, sheen and rim stay.
 // Every settings row is Material's segmented list item with its title in `titleMedium` (owner decision 2026-11-19,
@@ -36,7 +38,7 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -64,7 +66,7 @@ internal fun SettingsListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -94,7 +96,7 @@ internal fun SettingsListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
+        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

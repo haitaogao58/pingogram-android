@@ -5,16 +5,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,6 +26,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -36,7 +38,6 @@ import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.contacts.R
 import kotlinx.coroutines.flow.drop
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The search field of the contacts list: the search bar's input field (`SearchBarDefaults.InputField`) on the search
@@ -62,7 +63,7 @@ internal fun ContactsSearchField(
                 .padding(bottom = MaterialTheme.spacing.small)
                 .clip(SearchBarDefaults.inputFieldShape)
                 // Stage 2: canonical glass capsule (GlassCanonical), as the bar.
-                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape),
+                .canonicalGlass(shape = SearchBarDefaults.inputFieldShape, sampling = GlassSampling.Half),
         shape = SearchBarDefaults.inputFieldShape,
         color = Color.Transparent,
     ) {

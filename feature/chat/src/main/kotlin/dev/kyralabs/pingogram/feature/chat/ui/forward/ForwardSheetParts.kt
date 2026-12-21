@@ -1,21 +1,16 @@
 package dev.kyralabs.pingogram.feature.chat.ui.forward
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.calculateEndPadding
-import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.LocalTextStyle
@@ -24,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
@@ -36,23 +30,26 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.component.performToggle
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ForwardEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerField
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerText
 import dev.kyralabs.pingogram.feature.chat.ui.insetContentPadding
 import dev.kyralabs.pingogram.feature.chat.ui.sheetRowInsets
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The rows, options and send button of the forward sheet (ForwardBottomSheet).
 
@@ -82,10 +79,8 @@ internal fun ForwardTargetRow(
                 .chatGlass(
                     shape = RoundedCornerShape(24.dp),
                     tint =
-                        MaterialTheme.colorScheme.secondaryContainer.copy(
-                            alpha = if (selected) 0.6f else 0.28f,
-                        ),
-                    sampleBackdrop = false,
+                        if (selected) GlassTint.SelectedStrong else GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ),
         leadingContent = {
             Avatar(
@@ -149,7 +144,7 @@ internal fun ForwardOptions(
             onFocusChanged = {},
             modifier = Modifier.weight(1f),
             placeholder = stringResource(R.string.forward_comment),
-            sampleBackdrop = false,
+            sampling = GlassSampling.Fallback,
         )
         SendButton(count = sheet.selectedIds.size, onClick = onSend)
     }
@@ -168,9 +163,9 @@ private fun SendButton(
             Modifier.semantics {
                 contentDescription = resources.getQuantityString(R.plurals.forward_send_description, count, count)
             },
-        tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+        tint = GlassTint.PrimaryContainerStrong,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        sampleBackdrop = false,
+        sampling = GlassSampling.Fallback,
     ) {
         Text(text = stringResource(R.string.forward_send), style = MaterialTheme.typography.labelLargeEmphasized)
     }
@@ -218,14 +213,10 @@ private fun OptionChip(
         },
         modifier = Modifier.semantics { role = Role.Checkbox },
         tint =
-            if (checked) {
-                colors.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
-            } else {
-                colors.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
-            },
+            if (checked) { GlassTint.Selected } else { GlassTint.SurfaceHighest },
         contentColor = if (checked) colors.onSecondaryContainer else colors.onSurface,
         contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-        sampleBackdrop = false,
+        sampling = GlassSampling.Fallback,
     ) {
         if (checked) {
             Icon(

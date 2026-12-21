@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ModalBottomSheetProperties
@@ -15,11 +16,11 @@ import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
 /**
@@ -67,13 +68,13 @@ internal fun PingogramBottomSheet(
         // Outside Material's own modifiers: its anchors count from below the inset, so expanded the sheet stops there
         // and hidden it is still off screen; the content's top inset is consumed here.
         // Stage 3 global glass: sheets are a separate window and cannot
-        // sample the backdrop, so translucent glass fallback (sampleBackdrop
-        // = false) over a transparent container; every sheet inherits it.
+        // sample the backdrop, so translucent glass fallback
+        // (GlassSampling.Fallback) over a transparent container; every sheet inherits it.
         modifier = Modifier.windowInsetsPadding(topInset).then(modifier)
             .canonicalGlass(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.72f),
-                sampleBackdrop = false,
+                tint = GlassTint.Sheet,
+                sampling = GlassSampling.Fallback,
             ),
         containerColor = Color.Transparent,
         sheetState = sheetState,

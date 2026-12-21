@@ -1,8 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.AnimationSpec
@@ -22,10 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -37,7 +32,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -46,6 +40,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import dev.kyralabs.pingogram.core.domain.model.SendOptions
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.numericContent
@@ -54,7 +52,6 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ChatPreviewData
 import kotlinx.coroutines.launch
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The jump to the newest message (`docs/DESIGN_SYSTEM.md` §13.5 "Jump buttons"): a 56 dp filled tonal button in
@@ -88,7 +85,7 @@ internal fun JumpToBottomButton(
         GlassButton(
             onClick = onClick,
             shape = CircleShape,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier =
                 Modifier
@@ -256,7 +253,7 @@ private fun JumpToMentionButton(
             onClick = onClick,
             modifier = Modifier.semantics { contentDescription = spokenList(resources, listOf(label, mentions)) },
             size = ButtonDefaults.MediumContainerHeight,
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+            tint = GlassTint.Primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Text(

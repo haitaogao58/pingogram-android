@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.contextmenu.modifier.appendTextContextMenuComponents
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
@@ -53,14 +52,14 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.domain.model.SendKeys
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.sticker.CustomEmojiRenderer
 import dev.kyralabs.pingogram.core.ui.sticker.LocalCustomEmoji
 import dev.kyralabs.pingogram.core.ui.text.CustomEmojiField
@@ -102,9 +101,10 @@ internal fun ComposerField(
     trailingIcons: (@Composable RowScope.() -> Unit)? = null,
     onKeyEvent: (KeyEvent) -> Boolean = { false },
     hint: String? = null,
-    // False in a bottom sheet (forward comment, attach caption): a separate window cannot sample
-    // the backdrop, so the pill is translucent tint + highlight fallback glass there.
-    sampleBackdrop: Boolean = true,
+    // GlassSampling.Fallback in a bottom sheet (forward comment, attach caption): a separate window
+    // cannot sample the backdrop, so the pill is translucent tint + highlight fallback glass there.
+    // The composer pill itself is the Half tier (stage 4.2b).
+    sampling: GlassSampling = GlassSampling.Half,
     onAiEdit: (() -> Unit)? = null,
     onSnippets: (() -> Unit)? = null,
 ) {
@@ -162,7 +162,7 @@ internal fun ComposerField(
                     icons = PillIcons(leadingIcons, trailingIcons),
                     focused = focused,
                     containerColor = containerColor,
-                    sampleBackdrop = sampleBackdrop,
+                    sampling = sampling,
                     hint = hint?.let { InlineHintText(it, textLayout) },
                     customEmoji = customEmoji,
                 ),
@@ -188,7 +188,7 @@ private fun pillDecorator(
     icons: PillIcons,
     focused: Boolean,
     containerColor: Color,
-    sampleBackdrop: Boolean,
+    sampling: GlassSampling,
     hint: InlineHintText?,
     customEmoji: FieldCustomEmoji?,
 ): TextFieldDecorator {
@@ -225,8 +225,8 @@ private fun pillDecorator(
                     .matchParentSize()
                     .chatGlass(
                         shape = shape,
-                        tint = containerColor.copy(alpha = 0.62f),
-                        sampleBackdrop = sampleBackdrop,
+                        tint = GlassTint.Panel,
+                        sampling = sampling,
                     ),
             )
             Row(Modifier.padding(spacing.extraSmall), verticalAlignment = Alignment.Bottom) {

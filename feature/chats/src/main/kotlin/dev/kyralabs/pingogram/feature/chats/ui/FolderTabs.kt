@@ -4,17 +4,17 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroup
@@ -23,13 +23,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -49,14 +48,17 @@ import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.repository.FolderTabStyle
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.growInHorizontally
@@ -67,7 +69,6 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.ChatListPreviewData
 import kotlinx.collections.immutable.ImmutableList
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The folder tabs (`REQUIREMENTS.md` FR-L3, `docs/DESIGN_SYSTEM.md` §6, §13.3; owner decision 2026-11-13): one floating
@@ -117,23 +118,23 @@ internal fun FolderTabs(
             TabMenu(menu, canEditFolders, enabled, haptics, resources, onAction)
         }
     // Stage 1: a liquid-glass capsule (was a solid surfaceContainerHigh pill, too flat in the
-    // owner's screenshot) — thin tint, full-resolution sampling, highlight edge; the chips'
+    // owner's screenshot) — thin tint, sampled backdrop, highlight edge; the chips'
     // containers are taller (48 dp) so the bar reads as a capsule, not a strip.
-    // Stage 1.2: surfaceContainerHigh is near-white in the light theme, so the
-    // capsule vanished on the white sheet; secondaryContainer reads as glass.
-    val barColor = MaterialTheme.colorScheme.secondaryContainer
     Box(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 2.2: the floating bar's own tint (GlassCanonical
-                // surfaceTint, 0.05). Stage 2.1's secondaryContainer at
-                // 0.38 over the hidden blue backdrop read as a solid
-                // lavender capsule; rows under the bar are muted by the
-                // sampled backdrop the glass draws, not by tint.
+                // Stage 2.2: the floating bar's own tint role (Surface,
+                // surfaceContainerHigh at 0.05); rows under the bar are
+                // muted by the sampled backdrop the glass draws, not by
+                // tint. Stage 4.2b: the folder shell is the Half tier,
+                // and its light outline comes from refraction + rim +
+                // the directional bottom shade — no grey edge.
                 .canonicalGlass(
                     shape = CircleShape,
-                    tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
+                    tint = GlassTint.Surface,
+                    sampling = GlassSampling.Half,
+                    elevationHint = 1f,
                 ),
     ) {
         Row(
@@ -143,7 +144,7 @@ internal fun FolderTabs(
         ) {
             // As wide as its chips, or the room left beside "Edit folders", then scrolling.
             Box(Modifier.weight(1f, fill = false).folderTabMenuContainer(menu)) {
-                FolderButtonGroup(tabs, selectedFolderId, onSelect, tabMenu, barColor = barColor)
+                FolderButtonGroup(tabs, selectedFolderId, onSelect, tabMenu)
                 if (enabled) FolderTabMenuAnchor(menu, tabs, canEditFolders, onAction)
             }
             if (onEditFolder != null && LocalChatSwipes.current.editFoldersButton) {
@@ -165,8 +166,7 @@ internal fun FolderTabs(
  * has a menu entry, should the group overflow after all. With animations off (reduced motion) the press and the
  * shapes change at once.
  *
- * The selected tab is always in view ([rememberTabScroll]), and the chips fade into the bar ([barColor]) at an edge
- * they can scroll past ([fadeIntoBar]), so a tab is never cut by the bar's edge without a hint that more follow.
+ * The selected tab is always in view ([rememberTabScroll]).
  */
 @Composable
 private fun FolderButtonGroup(
@@ -174,7 +174,6 @@ private fun FolderButtonGroup(
     selectedFolderId: Int?,
     onSelect: (Int?) -> Unit,
     tabMenu: TabMenu,
-    barColor: Color,
 ) {
     val enabled = tabMenu.enabled
     val colors = folderButtonColors()
@@ -252,11 +251,15 @@ private fun FolderButton(
 ) {
     // Tabs rather than check boxes, one always selected (Material's single-select button group sample): screen readers
     // hear a selected tab, without the toggle button's checked state, which TalkBack would read as "Tab, checked".
-    // Stage 1.2 Q-elastic: the selected chip pops with a low-damping spring.
+    // Stage 4.2b: no resting scale difference between selected and
+    // unselected chips (the old 0.92 unselected shrink scaled the whole
+    // container, label included, and read as a cheap pop). The only
+    // scale left is the press squash to 0.97, like every glass button.
+    val pressed by interactionSource.collectIsPressedAsState()
     val pop by animateFloatAsState(
-        targetValue = if (selected) 1f else 0.92f,
-        animationSpec = GlassSprings.pop,
-        label = "folderPop",
+        targetValue = if (pressed) 0.97f else 1f,
+        animationSpec = GlassSprings.press,
+        label = "folderPress",
     )
     Box(
         modifier =
@@ -268,10 +271,14 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .canonicalGlass(
                                 shape = CircleShape,
-                                // Stage 2.2: the floating bar's selected
-                                // indicator tint exactly (secondaryContainer
-                                // at 0.32, GlassCanonical.selectedTint).
-                                tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme), // stage2.2: single rim, no double edge // stage2.4: same as bar indicator
+                                // The floating bar's selected indicator
+                                // tint role exactly (Selected), at the
+                                // Half tier for a selected chip, with the
+                                // bottom shade instead of a grey edge
+                                // (stage 4.2b). Single rim, no double edge.
+                                tint = GlassTint.Selected,
+                                sampling = GlassSampling.Half,
+                                elevationHint = 1f,
                             )
                     } else {
                         Modifier

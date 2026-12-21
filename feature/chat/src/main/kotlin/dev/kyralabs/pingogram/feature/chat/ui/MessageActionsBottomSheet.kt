@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -17,21 +16,18 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -45,10 +41,14 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.domain.model.FoundEvent
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.PingogramBottomSheet
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -56,7 +56,6 @@ import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ChatPreviewData
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The actions of a long-pressed message (`REQUIREMENTS.md` FR-C6, FR-C7; `docs/DESIGN_SYSTEM.md` §6 "Message actions",
@@ -112,8 +111,8 @@ internal fun MessageActionsBottomSheet(
                 .padding(bottom = 8.dp)
                 .chatGlass(
                     shape = RoundedCornerShape(28.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ).padding(top = 4.dp),
         ) {
         AnimatedContent(
@@ -193,11 +192,11 @@ private fun QuickReactions(
                     picture = sheet.pictureOf(reaction.label),
                     style = style,
                     onToggle = { choose(ChatEvent.ToggleReaction(sheet.reactionsMessageId, reaction.label)) },
-                    sampleBackdrop = false,
+                    sampling = GlassSampling.Fallback,
                 )
             }
         }
-        if (sheet.picker != null) MoreReactionsButton(onExpand, sampleBackdrop = false)
+        if (sheet.picker != null) MoreReactionsButton(onExpand, sampling = GlassSampling.Fallback)
     }
 }
 
@@ -205,16 +204,16 @@ private fun QuickReactions(
 @Composable
 internal fun MoreReactionsButton(
     onClick: () -> Unit,
-    // False in the bottom sheet (a separate window): fallback glass there.
-    sampleBackdrop: Boolean = true,
+    // GlassSampling.Fallback in the bottom sheet (a separate window): fallback glass there.
+    sampling: GlassSampling = GlassSampling.Half,
 ) {
     val scheme = MaterialTheme.colorScheme
     ChatGlassIconButton(
         onClick = onClick,
         size = IconButtonDefaults.mediumContainerSize().width,
-        tint = scheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+        tint = GlassTint.SurfaceHighest,
         contentColor = scheme.onSurfaceVariant,
-        sampleBackdrop = sampleBackdrop,
+        sampling = sampling,
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_add),
@@ -243,8 +242,8 @@ private fun ActionItem(
                 .padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
                 .chatGlass(
                     shape = RoundedCornerShape(20.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ),
         leadingContent = { Icon(painterResource(action.icon), contentDescription = null) },
         colors =

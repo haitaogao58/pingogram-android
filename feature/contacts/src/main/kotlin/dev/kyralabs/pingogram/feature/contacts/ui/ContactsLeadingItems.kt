@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.contacts.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,21 +17,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.toShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncControls
+import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
-import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -39,7 +40,6 @@ import dev.kyralabs.pingogram.feature.contacts.R
 import dev.kyralabs.pingogram.feature.contacts.ui.birthdays.BIRTHDAYS_ROW
 import dev.kyralabs.pingogram.feature.contacts.ui.birthdays.BirthdaysRow
 import kotlinx.collections.immutable.persistentListOf
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The entries above the contacts and contacts sync's offer (docs/DESIGN_SYSTEM.md §13.8).
 
@@ -189,7 +189,7 @@ private fun SyncOfferButtons(
 ) {
     GlassButton(
         onClick = onTurnOn,
-        tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.38f), // stage2.6: not solid blue
+        tint = GlassTint.PrimarySoft, // stage2.6: not solid blue
         contentColor = MaterialTheme.colorScheme.onPrimary,
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 9.dp),
     ) {

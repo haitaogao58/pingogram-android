@@ -1,9 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.voice
 
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -39,16 +35,17 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.feature.chat.ui.VideoNoteEvent
 import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.VideoNoteEvent
 import dev.kyralabs.pingogram.feature.chat.ui.VoiceEvent
 import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import java.util.Locale
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The composer's text field while a voice message records (`REQUIREMENTS.md` FR-C5, `docs/DESIGN_SYSTEM.md` §6
@@ -82,7 +79,7 @@ internal fun RecordingBar(
                 // composer's pill it replaces does.
                 .chatGlass(
                     shape = MaterialTheme.shapes.extraLarge,
-                    tint = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.62f),
+                    tint = GlassTint.Panel,
                 ),
     ) {
         StateCrossfade(

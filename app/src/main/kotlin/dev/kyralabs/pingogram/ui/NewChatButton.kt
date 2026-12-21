@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.CornerBasedShape
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as ExtendedFloatingActionButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFab as FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -32,15 +30,16 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
-import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
-import dev.kyralabs.pingogram.core.ui.theme.sizes
-import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
-import dev.kyralabs.pingogram.feature.chats.navigation.newChatButtonTransform
-import dev.kyralabs.pingogram.navigation.TopLevelDestination
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialExtendedFab as ExtendedFloatingActionButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFab as FloatingActionButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.feature.chats.R as ChatsR
+import dev.kyralabs.pingogram.feature.chats.navigation.newChatButtonTransform
 import dev.kyralabs.pingogram.feature.contacts.R as ContactsR
+import dev.kyralabs.pingogram.navigation.TopLevelDestination
 
 /**
  * The rail's primary action on the Chats tab: "New chat", in search's old place (owner decisions 2026-11-06 and
@@ -146,7 +145,7 @@ internal fun BarAddContactButton(
             onClick = onClick,
             size = size,
             shape = shape,
-            tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
         ) {
             Icon(

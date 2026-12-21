@@ -1,12 +1,10 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
 import androidx.compose.material3.ToggleButtonColors
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.material3.ToggleButtonShapes
@@ -24,6 +22,9 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 
 /**
@@ -66,8 +67,9 @@ internal fun ReactionToggleButton(
     style: ReactionButtonStyle,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
-    // False in the bottom sheet / picker (a separate window): fallback glass there.
-    sampleBackdrop: Boolean = true,
+    // GlassSampling.Fallback in the bottom sheet / picker (a separate window): fallback glass there.
+    // On the conversation the checked chip samples at the Half tier (stage 4.2b).
+    sampling: GlassSampling = GlassSampling.Half,
 ) {
     val haptics = LocalHapticFeedback.current
     val resources = LocalResources.current
@@ -85,12 +87,8 @@ internal fun ReactionToggleButton(
                 .chatGlass(
                     shape = CircleShape,
                     tint =
-                        if (checked) {
-                            MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
-                        } else {
-                            MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
-                        },
-                    sampleBackdrop = sampleBackdrop,
+                        if (checked) { GlassTint.Selected } else { GlassTint.SurfaceHighest },
+                    sampling = sampling,
                 ).semantics {
                     contentDescription = reactionToggleLabel(resources, reaction.label, reaction.isChosen)
                 },

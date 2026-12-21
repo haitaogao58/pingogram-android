@@ -23,19 +23,14 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.ZeroCornerSize
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
-import androidx.compose.material3.ChipShapes
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLinearWavyProgressIndicator as LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.SearchBarColors
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SearchBarValue
-import androidx.compose.material3.SelectableChipColors
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberSearchBarState
@@ -53,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalResources
@@ -66,10 +60,13 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.EmptyState
 import dev.kyralabs.pingogram.core.ui.component.LoadingIndicatorDelay
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLinearWavyProgressIndicator as LinearWavyProgressIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -83,7 +80,6 @@ import dev.kyralabs.pingogram.feature.chats.ui.preview.SearchPreviewStates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * Global search (`REQUIREMENTS.md` FR-L6; `docs/DESIGN_SYSTEM.md` §6, "Global search"): the expanded search bar, its
@@ -152,8 +148,7 @@ internal fun SearchScreen(
             // Opaque: the results scroll under the top bar, which the Scaffold places above them. A surfaceContainerLow
             // block with extraLarge bottom corners over the results' surfaceContainer (`docs/DESIGN_SYSTEM.md` §13.4).
             val headerShape = MaterialTheme.shapes.extraLarge.copy(topStart = ZeroCornerSize, topEnd = ZeroCornerSize)
-            val headerColor = MaterialTheme.colorScheme.surfaceContainerLow
-            Column(Modifier.headerBackground(headerColor, headerShape, MaterialTheme.spacing.small)) {
+            Column(Modifier.headerBackground(headerShape, MaterialTheme.spacing.small)) {
                 SearchHeader(
                     textFieldState = textFieldState,
                     pagerState = pagerState,
@@ -244,7 +239,7 @@ private fun SearchField(
         modifier =
             modifier.chatsGlass(
                 shape = SearchBarDefaults.inputFieldShape,
-                tint = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.62f),
+                tint = GlassTint.Panel,
             ),
     ) {
     SearchBarDefaults.InputField(

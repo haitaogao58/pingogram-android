@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,15 +27,16 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.feature.chat.R
 import java.text.NumberFormat
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * "Message channel" in the composer's place of a channel whose subscribers write to its administrators (the owner's
@@ -82,7 +82,7 @@ internal fun MessageChannelButton(
                     .heightIn(min = height)
                     .semantics { contentDescription = description },
             tint =
-                (if (paid) colors.tertiaryContainer else colors.primaryContainer).copy(alpha = 0.6f),
+                if (paid) GlassTint.TertiaryContainer else GlassTint.PrimaryContainerStrong,
             contentColor = if (paid) colors.onTertiaryContainer else colors.onPrimaryContainer,
             contentPadding = ButtonDefaults.contentPaddingFor(height),
         ) {
@@ -111,7 +111,7 @@ internal fun MessageChannelButton(
 private fun PaidNote(text: String) {
     GlassPanel(
         shape = MaterialTheme.shapes.large,
-        tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+        tint = GlassTint.Surface,
     ) {
         Row(
             modifier =

@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.input.rememberTextFieldState
@@ -39,7 +39,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -49,18 +48,22 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.common.result.DomainError
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.PingogramBottomSheet
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.errorText
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.ForwardEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerText
 import dev.kyralabs.pingogram.feature.chat.ui.composer.LinkDialog
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ForwardPreviewData
@@ -69,7 +72,6 @@ import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The forward sheet (`REQUIREMENTS.md` FR-C6; `docs/DESIGN_SYSTEM.md` §6 "Forward sheet"): a [PingogramBottomSheet]
@@ -126,8 +128,8 @@ internal fun ForwardBottomSheet(
                 .padding(bottom = 8.dp)
                 .chatGlass(
                     shape = RoundedCornerShape(28.dp),
-                    tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.25f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
                 ).padding(top = 8.dp),
         ) {
             Column {
@@ -254,8 +256,8 @@ internal fun ChatSearchField(
                 .padding(bottom = spacing.small)
                 .chatGlass(
                     shape = SearchBarDefaults.inputFieldShape,
-                    tint = SearchBarDefaults.colors().containerColor.copy(alpha = 0.62f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Panel,
+                    sampling = GlassSampling.Fallback,
                 ),
     ) {
         SearchBarDefaults.InputField(
@@ -268,7 +270,7 @@ internal fun ChatSearchField(
             trailingIcon =
                 if (hasText) {
                     {
-                        ChatGlassIconButton(onClick = { query.clearText() }, sampleBackdrop = false) {
+                        ChatGlassIconButton(onClick = { query.clearText() }, sampling = GlassSampling.Fallback) {
                             Icon(
                                 painter = painterResource(UiR.drawable.ic_close),
                                 contentDescription = stringResource(R.string.forward_search_clear),

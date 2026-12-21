@@ -18,8 +18,6 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -40,6 +38,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -47,7 +47,6 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.preview.ChatPreviewData
 import kotlinx.collections.immutable.ImmutableList
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The reactions picker (`REQUIREMENTS.md` FR-C7): a header with a back button to the actions, then, in one lazy grid
@@ -95,7 +94,7 @@ internal fun ReactionPickerContent(
                         picture = sheet.pictureOf(reaction.label),
                         style = style,
                         onToggle = { choose(ChatEvent.ToggleReaction(sheet.reactionsMessageId, reaction.label)) },
-                        sampleBackdrop = false,
+                        sampling = GlassSampling.Fallback,
                         modifier =
                             Modifier.fillMaxWidth().animateItem(
                                 fadeInSpec = motion.defaultEffectsSpec(),
@@ -118,7 +117,7 @@ private fun PickerHeader(onBack: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ChatGlassIconButton(onClick = onBack, sampleBackdrop = false) {
+        ChatGlassIconButton(onClick = onBack, sampling = GlassSampling.Fallback) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_arrow_back),
                 contentDescription = stringResource(R.string.reaction_picker_back),

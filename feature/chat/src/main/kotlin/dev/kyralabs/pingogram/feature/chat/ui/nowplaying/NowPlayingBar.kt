@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.nowplaying
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -27,7 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.domain.repository.PlaybackSpeed
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -37,7 +38,6 @@ import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
 import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.content.SpeedChip
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The player pill (NA-01) of the voice message, round video message or song in the player while its message is not on
@@ -68,7 +68,7 @@ internal fun NowPlayingBar(
             // Liquid glass (stage 2): the now-playing bar refracts the messages behind it.
             .chatGlass(
                 shape = MaterialTheme.shapes.large,
-                tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                tint = GlassTint.Surface,
             )
             .semantics { paneTitle = pane }
             .padding(start = MaterialTheme.spacing.small),

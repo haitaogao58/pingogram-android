@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -15,13 +14,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 
 /**
  * Stage 3 (owner screenshot): one single glass panel for [items] and the
  * [destructive] ones (error role, after a divider) instead of two split
  * panels with the chat showing through between/inside them. A dropdown is
  * its own window and cannot sample the backdrop, so translucent glass
- * fallback (sampleBackdrop = false) with a readable surface tint.
+ * fallback (GlassSampling.Fallback) with a readable surface tint.
  */
 @Composable
 internal fun MoreMenuGroups(
@@ -35,8 +37,8 @@ internal fun MoreMenuGroups(
         modifier =
             Modifier.chatGlass(
                 shape = RoundedCornerShape(24.dp),
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                sampleBackdrop = false,
+                tint = GlassTint.Menu,
+                sampling = GlassSampling.Fallback,
             ),
         containerColor = Color.Transparent,
     ) {

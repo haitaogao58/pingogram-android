@@ -12,6 +12,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkInteractionListener
 import dev.kyralabs.pingogram.core.domain.model.FormattedText
 import dev.kyralabs.pingogram.core.domain.model.GroupBubbles
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.FormattedTextStyles
 import dev.kyralabs.pingogram.core.ui.text.MentionTarget
 import dev.kyralabs.pingogram.core.ui.text.dateTimeOf
@@ -37,6 +38,9 @@ import dev.kyralabs.pingogram.feature.chat.ui.rich.RichTextCache
 internal class BubbleStyle(
     val colors: BubbleColors,
     val text: FormattedTextStyles,
+    // The glass tint role of this side's bubble (stage 4.2b): the bubble
+    // surface names the role, never the container colour itself.
+    val tint: GlassTint,
 )
 
 /**
@@ -125,9 +129,9 @@ internal fun rememberBubbleTheme(groupBubbles: GroupBubbles = GroupBubbles.Vibra
         channelPost,
     ) {
         BubbleTheme(
-            incoming = BubbleStyle(incoming, incomingText),
-            outgoing = BubbleStyle(outgoing, outgoingText),
-            selected = BubbleStyle(selected, selectedText),
+            incoming = BubbleStyle(incoming, incomingText, GlassTint.BubbleOther),
+            outgoing = BubbleStyle(outgoing, outgoingText, GlassTint.BubbleOwn),
+            selected = BubbleStyle(selected, selectedText, GlassTint.BubbleSelected),
             shapes = shapes,
             hues = hues,
             vividHues = vividHues,
@@ -146,13 +150,18 @@ private fun hueStyles(
 ): List<HueStyle> =
     (0 until hues.size).map { index ->
         val hue = hues[index]
-        HueStyle(bubbleStyleOf(hue.vivid, text), bubbleStyleOf(hue.tinted, text), hue.ink)
+        HueStyle(
+            bubbleStyleOf(hue.vivid, text, GlassTint.bubbleHue(index, vivid = true)),
+            bubbleStyleOf(hue.tinted, text, GlassTint.bubbleHue(index, vivid = false)),
+            hue.ink,
+        )
     }
 
 /** A bubble style on [colors]: links and mentions in its accent, code and spoilers on its block and spoiler tones. */
 private fun bubbleStyleOf(
     colors: BubbleColors,
     text: FormattedTextStyles,
+    tint: GlassTint = GlassTint.BubbleChannel,
 ) = BubbleStyle(
     colors,
     text.copy(
@@ -162,6 +171,7 @@ private fun bubbleStyleOf(
         spoilerColor = colors.spoiler,
         quoteColor = colors.secondaryContent,
     ),
+    tint,
 )
 
 /**

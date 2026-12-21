@@ -1,14 +1,11 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
-
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -19,14 +16,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.res.stringResource
-import dev.kyralabs.pingogram.feature.chat.R
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.feature.chat.R
 
 /**
  * Save, where photos or videos are among the selection (`docs/DESIGN_SYSTEM.md` §6 "Selection mode"): one button that
@@ -49,8 +49,8 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
             modifier =
                 Modifier.chatGlass(
                     shape = RoundedCornerShape(16.dp),
-                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Menu,
+                    sampling = GlassSampling.Fallback,
                 ),
             containerColor = Color.Transparent,
         ) {

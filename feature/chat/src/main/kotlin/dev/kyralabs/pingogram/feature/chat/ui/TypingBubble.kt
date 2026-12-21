@@ -13,39 +13,23 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.component.Avatar
-import dev.kyralabs.pingogram.core.ui.text.UiText
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
-import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
 import dev.kyralabs.pingogram.core.ui.theme.chatStyle
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
-import dev.kyralabs.pingogram.core.ui.theme.senderNameColor
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import java.text.NumberFormat
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // The typing bubble (`docs/DESIGN_SYSTEM.md` §13.6).
 
@@ -71,12 +55,15 @@ internal fun TypingBubbleRow(
         val last = remember { arrayOfNulls<TypingBubble>(1) }
         if (typing != null) last[0] = typing
         val current = last[0] ?: return@AnimatedVisibility
+        val hasHues = MaterialTheme.chatStyle.groupBubbles.hasHues
         val fill =
-            if (MaterialTheme.chatStyle.groupBubbles.hasHues) {
+            if (hasHues) {
                 MaterialTheme.pingogramColors.senderHues[current.hue].vivid
             } else {
                 MaterialTheme.pingogramColors.incomingBubble
             }
+        val fillTint =
+            if (hasHues) GlassTint.bubbleHue(current.hue, vivid = true) else GlassTint.BubbleOther
         val spacing = MaterialTheme.spacing
         Row(
             modifier = Modifier.clearAndSetSemantics {}.padding(horizontal = spacing.medium, vertical = spacing.small),
@@ -92,7 +79,7 @@ internal fun TypingBubbleRow(
             Box(
                 modifier =
                     Modifier
-                        .chatGlassBubble(fill.container, MaterialTheme.shapes.large)
+                        .chatGlassBubble(fillTint, MaterialTheme.shapes.large)
                         .padding(horizontal = spacing.medium, vertical = spacing.small),
             ) {
                 TypingDots(color = fill.content, style = MaterialTheme.typography.bodyMedium)

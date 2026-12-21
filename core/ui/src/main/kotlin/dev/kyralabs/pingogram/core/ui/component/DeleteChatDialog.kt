@@ -5,13 +5,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.selection.toggleable
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCheckbox as Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
@@ -27,6 +23,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialCheckbox as Checkbox
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -59,9 +59,9 @@ fun DeleteChatDialog(
         confirmButton = {
             GlassButton(
                 onClick = { onConfirm(forEveryone) },
-                tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                tint = GlassTint.Error,
                 contentColor = MaterialTheme.colorScheme.error,
-                sampleBackdrop = false,
+                sampling = GlassSampling.Fallback,
             ) {
                 Text(
                     text =
@@ -79,7 +79,7 @@ fun DeleteChatDialog(
             }
         },
         dismissButton = {
-            GlassButton(onClick = onDismiss, sampleBackdrop = false) {
+            GlassButton(onClick = onDismiss, sampling = GlassSampling.Fallback) {
                 Text(
                     text = stringResource(R.string.delete_chat_cancel),
                     style = MaterialTheme.typography.labelLarge,

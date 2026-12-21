@@ -2,11 +2,10 @@ package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTab as Tab
 import androidx.compose.material3.TabPosition
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,11 +17,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTab as Tab
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.sign
+import kotlinx.coroutines.launch
 
 /**
  * Global search's tabs under the field (`docs/DESIGN_SYSTEM.md` §13.4 "Tabs"): a `PrimaryScrollableTabRow` over
@@ -80,7 +81,7 @@ internal fun SearchTabRow(
                             }.testTag(SEARCH_TAB_INDICATOR_TEST_TAG)
                             .chatsGlass(
                                 shape = RoundedCornerShape(50),
-                                tint = colors.secondaryContainer.copy(alpha = 0.32f),
+                                tint = GlassTint.Selected,
                             ),
                 )
             },

@@ -17,10 +17,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -57,22 +57,21 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.ui.component.animateColorProducer
 import dev.kyralabs.pingogram.core.ui.component.floatingNavigationBarHeight
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec
+import dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.navigation.TopLevelDestination
-import dev.kyralabs.pingogram.core.ui.R as UiR
-import dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec
-import dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec
 
 /**
  * [PingogramNavigationBar] while [visible] (`docs/DESIGN_SYSTEM.md` §6.1): it slides in from below by its own height on
@@ -207,9 +206,11 @@ internal fun PingogramNavigationBar(
                         .clip(pillShape)
                         .canonicalGlass(
                             shape = pillShape,
-                            tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
-                            // The canonical bar (stage 4.2: every glass
-                            // surface now draws exactly this).
+                            tint = GlassTint.Surface,
+                            // The canonical bar itself: the one Full-tier
+                            // surface, full-resolution sampling, no
+                            // elevation shade (stage 4.2b lock).
+                            sampling = GlassSampling.Full,
                         ),
                 ) {
                     NavigationTabs(selected, onSelect, accountMenu)
@@ -269,7 +270,7 @@ private fun NavigationTabs(
         // The selected tab's pill and its content: a liquid-glass pill (stage 1) — translucent
         // secondaryContainer over the refracted content, never the solid lavender of stage 0.
         val colors = MaterialTheme.colorScheme
-        val selectedColors = GlassCanonical.selectedTint(colors) to colors.onSecondaryContainer
+        val selectedColors = GlassTint.Selected to colors.onSecondaryContainer
         // Made again when the first tab is selected, at a start: its icon, indicator and color are there at once, with
         // nothing shown before to come from, and its icon draws no offscreen layer for a fade.
         key(selected != null) {
@@ -307,7 +308,7 @@ private fun NavigationTab(
     destination: TopLevelDestination,
     selected: Boolean,
     showLabel: Boolean,
-    selectedColors: Pair<Color, Color>,
+    selectedColors: Pair<GlassTint, Color>,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -353,7 +354,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .canonicalGlass(shape = CircleShape, tint = indicatorColor), // canonical bar
+                .canonicalGlass(shape = CircleShape, tint = indicatorColor, sampling = GlassSampling.Full), // canonical bar indicator
         )
         Row(
             modifier =

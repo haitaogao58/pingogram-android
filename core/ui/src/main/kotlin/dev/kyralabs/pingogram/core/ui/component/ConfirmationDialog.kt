@@ -1,8 +1,6 @@
 package dev.kyralabs.pingogram.core.ui.component
 
 import androidx.annotation.DrawableRes
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -11,6 +9,9 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 
 /**
  * An `AlertDialog` that confirms a destructive action, shared by the features that ask before
@@ -31,15 +32,15 @@ fun ConfirmationDialog(
         confirmButton = {
             GlassButton(
                 onClick = onConfirm,
-                tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                tint = GlassTint.Error,
                 contentColor = MaterialTheme.colorScheme.error,
-                sampleBackdrop = false,
+                sampling = GlassSampling.Fallback,
             ) {
                 Text(confirm)
             }
         },
         dismissButton = {
-            GlassButton(onClick = onDismiss, sampleBackdrop = false) {
+            GlassButton(onClick = onDismiss, sampling = GlassSampling.Fallback) {
                 Text(stringResource(R.string.dialog_cancel))
             }
         },

@@ -27,9 +27,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onPlaced
@@ -45,13 +45,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.round
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.feature.chat.R
 import kotlin.math.roundToInt
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The menu of the link a long press landed on, in a message's text or a bot's button ([MessageLiftState.link]): an
@@ -137,8 +139,8 @@ private fun LinkMenuGroup(
         shapes = MenuDefaults.groupShape(index = 0, count = 1),
         modifier = Modifier.testTag(LINK_MENU_TAG).canonicalGlass(
             shape = MenuDefaults.groupShape(index = 0, count = 1).shape,
-            tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.78f),
-            sampleBackdrop = false,
+            tint = GlassTint.Menu,
+            sampling = GlassSampling.Fallback,
         ),
         containerColor = Color.Transparent,
         tonalElevation = MenuDefaults.TonalElevation,

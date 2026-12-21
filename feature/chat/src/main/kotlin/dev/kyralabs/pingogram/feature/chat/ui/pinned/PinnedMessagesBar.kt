@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.pinned
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -53,22 +52,21 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
-import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
 import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.PinnedEvent
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.preview.PinnedPreviewData
 import dev.kyralabs.pingogram.feature.chat.ui.senderPreview
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The pinned messages bar at the top of the conversation's sheet (`REQUIREMENTS.md` FR-C9, `docs/DESIGN_SYSTEM.md` §6):
@@ -113,7 +111,7 @@ internal fun PinnedMessagesBar(
                 // Liquid glass (stage 2): the pinned bar refracts the messages scrolling under it.
                 .chatGlass(
                     shape = CircleShape,
-                    tint = colors.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                    tint = GlassTint.Surface,
                 )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }
                 .semantics {
@@ -169,7 +167,7 @@ private fun PinnedButtons(
         ChatGlassIconButton(
             onClick = { onEvent(PinnedEvent.OpenList) },
             modifier = Modifier.semantics { hideFromAccessibility() },
-            tint = MaterialTheme.colorScheme.primary.copy(alpha = GlassCanonical.PRIMARY_TINT_ALPHA),
+            tint = GlassTint.Primary,
             contentColor = MaterialTheme.colorScheme.onPrimary,
         ) {
             Icon(painterResource(UiR.drawable.ic_format_list_bulleted), contentDescription = listLabel)

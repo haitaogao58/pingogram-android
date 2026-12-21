@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.attach
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -36,16 +35,18 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.Dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.PingogramBottomSheet
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.feature.chat.R
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The composer's attach menu (`REQUIREMENTS.md` FR-C5; `docs/DESIGN_SYSTEM.md` §6 "Attach menu"): a
@@ -151,10 +152,10 @@ private fun AttachTile(
                     .fillMaxWidth()
                     .height(IconButtonDefaults.mediumContainerSize().height),
             size = IconButtonDefaults.mediumContainerSize().height,
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             shape = RoundedCornerShape(50),
-            sampleBackdrop = false,
+            sampling = GlassSampling.Fallback,
         ) {
             Icon(
                 painter = painterResource(option.icon),

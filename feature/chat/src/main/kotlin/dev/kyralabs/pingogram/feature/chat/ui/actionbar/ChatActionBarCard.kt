@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chat.ui.actionbar
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -8,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
@@ -35,15 +34,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import dev.kyralabs.pingogram.core.domain.model.ChatActionBar
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.ActionBarEvent
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
-import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 
 /**
  * The action bar at the top of the conversation's sheet, below its other bars and inset `spacing.small` as they are,
@@ -103,7 +103,7 @@ internal fun ChatActionBarCard(
                 .fillMaxWidth()
                 .chatGlass(
                     shape = MaterialTheme.shapes.large,
-                    tint = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
+                    tint = GlassTint.Surface,
                 ),
     ) {
         Column(Modifier.padding(start = spacing.medium, bottom = spacing.small)) {
@@ -139,7 +139,7 @@ private fun ActionBarButtons(
     if (canBlock) {
         GlassButton(
             onClick = { onEvent(ActionBarEvent.Block) },
-            tint = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f),
+            tint = GlassTint.Error,
             contentColor = MaterialTheme.colorScheme.error,
         ) {
             Text(stringResource(R.string.action_bar_block))
@@ -148,7 +148,7 @@ private fun ActionBarButtons(
     if (canReport) {
         GlassButton(
             onClick = { onEvent(ChatEvent.ReportChat) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_report))
@@ -157,7 +157,7 @@ private fun ActionBarButtons(
     if (canAdd) {
         GlassButton(
             onClick = { onEvent(ActionBarEvent.AddContact) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_add_contact))
@@ -166,7 +166,7 @@ private fun ActionBarButtons(
     if (bar is ChatActionBar.SharePhoneNumber) {
         GlassButton(
             onClick = { onEvent(ActionBarEvent.SharePhoneNumber) },
-            tint = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
+            tint = GlassTint.Selected,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
         ) {
             Text(stringResource(R.string.action_bar_share_phone))

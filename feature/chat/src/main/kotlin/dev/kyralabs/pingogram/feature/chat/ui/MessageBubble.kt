@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import android.content.res.Resources
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -30,7 +29,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,13 +45,9 @@ import dev.kyralabs.pingogram.core.ui.text.hasTextBlocks
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.textBlocks
 import dev.kyralabs.pingogram.core.ui.text.userContent
-import dev.kyralabs.pingogram.core.ui.text.withMatches
-import dev.kyralabs.pingogram.core.ui.text.withMentionChips
 import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
 import dev.kyralabs.pingogram.core.ui.theme.chatStyle
-import dev.kyralabs.pingogram.core.ui.theme.experimentalTypography
 import dev.kyralabs.pingogram.core.ui.theme.messageBubble
-import dev.kyralabs.pingogram.core.ui.theme.senderNameColor
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.theme.trackingOf
@@ -82,9 +76,9 @@ import dev.kyralabs.pingogram.feature.chat.ui.rich.richActions
 import dev.kyralabs.pingogram.feature.chat.ui.suggested.suggestedPostActions
 import dev.kyralabs.pingogram.feature.chat.ui.transcription.transcriptActions
 import dev.kyralabs.pingogram.feature.chat.ui.translation.originalTextAction
+import kotlin.math.max
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
-import kotlin.math.max
 
 /**
  * A message in the conversation (`REQUIREMENTS.md` FR-C2, FR-C4, `docs/DESIGN_SYSTEM.md` §2.2, §4, §9): its bubble at
@@ -505,7 +499,7 @@ private fun PaddedBubble(
                 { if (bubble.showsTime) BubbleMeta(bubble, style.colors) },
             ),
         // Liquid glass feel (stage 2): translucent container + sheen + rim, no per-bubble refraction.
-        modifier = modifier.chatGlassBubble(style.colors.container, shape),
+        modifier = modifier.chatGlassBubble(style.tint, shape),
         measurePolicy = rememberTextBubbleMeasurePolicy(textLayout),
     )
 }
@@ -570,7 +564,7 @@ private fun MediaBubble(
                     if (coversItsPlace) {
                         Modifier.backgroundAroundMedia(colors.container.copy(alpha = 0.88f), shape, placement)
                     } else {
-                        Modifier.chatGlassBubble(colors.container, shape)
+                        Modifier.chatGlassBubble(style.tint, shape)
                     },
                 ),
         measurePolicy = rememberMediaBubbleMeasurePolicy(textLayout, placement),

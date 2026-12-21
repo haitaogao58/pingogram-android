@@ -3,7 +3,6 @@ package dev.kyralabs.pingogram.core.ui.glass
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -19,26 +18,26 @@ import androidx.compose.ui.unit.dp
  * HorizontalFloatingToolbar still lays the actions out; its container is
  * transparent over this pill.
  *
- * [sampleBackdrop] is on where the caller sits outside a recorded content
- * layer (chat list, conversation). Where no recording of what is behind
- * exists (media viewer over the photo), it is off and the pill is the
- * translucent fallback: a thin tint the photo still shows through, with
- * the same rim and sheen — never opaque.
+ * Stage 4.2b: the pill is the [GlassSampling.Half] tier with the
+ * directional bottom shade ([elevationHint] inside canonicalGlass)
+ * instead of any grey edge, where the caller sits outside a recorded
+ * content layer (chat list, conversation). Where no recording of what
+ * is behind exists (media viewer over the photo), the caller passes
+ * [GlassSampling.Fallback] and the pill is the translucent fallback: a
+ * thin tint the photo still shows through, with the same rim and
+ * sheen — never opaque.
  */
 @Composable
 fun Modifier.glassToolbarPill(
-    sampleBackdrop: Boolean = true,
-    tint: Color = Color.Unspecified,
+    sampling: GlassSampling = GlassSampling.Half,
+    tint: GlassTint = GlassTint.Surface,
 ): Modifier {
     val shape = RoundedCornerShape(50)
     return clip(shape).canonicalGlass(
         shape = shape,
-        tint = if (tint == Color.Unspecified) {
-            GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
-        } else {
-            tint
-        },
-        sampleBackdrop = sampleBackdrop,
+        tint = tint,
+        sampling = sampling,
+        elevationHint = 1f,
     )
 }
 
@@ -61,11 +60,11 @@ fun GlassToolbarIconButton(
             onClick = onClick,
             enabled = enabled,
             size = 42.dp,
-            tint = Color.Transparent,
+            tint = GlassTint.Transparent,
             contentColor = contentColor,
             // The pill already refracts the backdrop; the button does not
             // sample it a second time through its own disc.
-            sampleBackdrop = false,
+            sampling = GlassSampling.Fallback,
             content = content,
         )
     }

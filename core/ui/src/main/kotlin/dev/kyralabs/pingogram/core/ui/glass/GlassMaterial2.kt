@@ -3,8 +3,8 @@ package dev.kyralabs.pingogram.core.ui.glass
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -13,11 +13,8 @@ import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.AlertDialog as MaterialAlertDialog
-import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
 import androidx.compose.material3.Badge as MaterialBadge
-import androidx.compose.material3.ToggleButtonColors
-import androidx.compose.material3.ToggleButtonElevation
-import androidx.compose.material3.ToggleButtonShapes
+import androidx.compose.material3.BasicAlertDialog as MaterialBasicAlertDialog
 import androidx.compose.material3.CenterAlignedTopAppBar as MaterialCenterAlignedTopAppBar
 import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDialog as MaterialDatePickerDialog
@@ -34,6 +31,9 @@ import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.TextFieldLabelScope
 import androidx.compose.material3.ToggleButton as MaterialToggleButton
+import androidx.compose.material3.ToggleButtonColors
+import androidx.compose.material3.ToggleButtonElevation
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.material3.TopAppBar as MaterialTopAppBar
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
@@ -44,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.Density
@@ -56,8 +55,9 @@ import androidx.compose.ui.window.DialogProperties
  * Stage 3.1 second wave: dialogs, snackbars, top bars, toggle buttons and
  * secure fields join the glass pipeline. Dialogs and snackbars live in
  * independent windows, so they use the translucent glass surface
- * (sampleBackdrop = false) driven by the same [GlassParams] sliders; top
- * bars float over the aurora backdrop and sample it for real.
+ * (GlassSampling.Fallback) driven by the same [GlassParams] sliders; top
+ * bars float over the aurora backdrop and sample it at the Half tier.
+ * Stage 4.2b: container colours classify onto GlassTint roles.
  */
 
 private val DialogShape = RoundedCornerShape(28.dp)
@@ -79,16 +79,11 @@ fun GlassMaterialAlertDialog(
     tonalElevation: Dp = 0.dp,
     properties: DialogProperties = DialogProperties(),
 ) {
-    val tint =
-        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.82f)
-        } else {
-            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
-        }
+    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Dialog)
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Fallback),
         dismissButton = dismissButton,
         icon = icon,
         title = title,
@@ -121,8 +116,8 @@ fun GlassMaterialBasicAlertDialog(
                 .clip(DialogShape)
                 .canonicalGlass(
                     shape = DialogShape,
-                    tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.82f),
-                    sampleBackdrop = false,
+                    tint = GlassTint.Dialog,
+                    sampling = GlassSampling.Fallback,
                 ),
         ) { content() }
     }
@@ -138,8 +133,8 @@ fun GlassMaterialSnackbarHost(
             snackbarData = data,
             modifier = Modifier.clip(shape).canonicalGlass(
                 shape = shape,
-                tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f),
-                sampleBackdrop = false,
+                tint = GlassTint.Inverse,
+                sampling = GlassSampling.Fallback,
             ),
             containerColor = Color.Transparent,
             contentColor = MaterialTheme.colorScheme.inverseOnSurface,
@@ -161,14 +156,9 @@ fun GlassMaterialSnackbar(
     dismissActionContentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
-    val tint =
-        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
-            MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
-        } else {
-            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
-        }
+    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
     MaterialSnackbar(
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Fallback),
         action = action,
         dismissAction = dismissAction,
         actionOnNewLine = actionOnNewLine,
@@ -188,7 +178,11 @@ private fun Modifier.topBarGlass(colors: TopAppBarColors?): Modifier {
     if (container != Color.Transparent && container.alpha > 0.9f) return this
     return canonicalGlass(
         shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
-        tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+        tint = GlassTint.TopBar,
+        // Top bars float over scrolling content: Half tier, with the
+        // directional bottom shade instead of a grey edge (stage 4.2b).
+        sampling = GlassSampling.Half,
+        elevationHint = 1f,
     )
 }
 
@@ -283,21 +277,19 @@ fun GlassMaterialToggleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     // Glass pill; the checked state carries the selected tint.
-    val tint =
-        if (checked) {
-            GlassCanonical.selectedTint(MaterialTheme.colorScheme)
-        } else {
-            GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
-        }
+    val tint = if (checked) GlassTint.Selected else GlassTint.Surface
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampleBackdrop = false),
+            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampling = GlassSampling.Fallback),
     ) {
         MaterialToggleButton(
             checked = checked,
             onCheckedChange = onCheckedChange,
             enabled = enabled,
+            // Both containers transparent (stage 4.2b check): the glass
+            // pill behind is the only tint, checked or not — no second
+            // container layer over the glass.
             colors = androidx.compose.material3.ToggleButtonDefaults.colors(
                 containerColor = Color.Transparent,
                 checkedContainerColor = Color.Transparent,
@@ -366,17 +358,12 @@ fun GlassMaterialBadge(
     contentColor: Color = Color.Unspecified,
     content: (@Composable androidx.compose.foundation.layout.RowScope.() -> Unit)? = null,
 ) {
-    val tint =
-        if (containerColor == Color.Unspecified) {
-            MaterialTheme.colorScheme.error.copy(alpha = 0.85f)
-        } else {
-            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.85f))
-        }
+    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.ErrorStrong)
     MaterialBadge(
         modifier = modifier.clip(RoundedCornerShape(50)).canonicalGlass(
             shape = RoundedCornerShape(50),
             tint = tint,
-            sampleBackdrop = false,
+            sampling = GlassSampling.Fallback,
         ),
         containerColor = Color.Transparent,
         contentColor = contentColor,
@@ -394,8 +381,8 @@ fun GlassMaterialPlainTooltip(
     Box(
         modifier.clip(RoundedCornerShape(12.dp)).canonicalGlass(
             shape = RoundedCornerShape(12.dp),
-            tint = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.85f),
-            sampleBackdrop = false,
+            tint = GlassTint.Inverse,
+            sampling = GlassSampling.Fallback,
         ).padding(horizontal = 8.dp, vertical = 4.dp),
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
@@ -416,8 +403,8 @@ fun GlassMaterialRichTooltip(
     Box(
         modifier.clip(RoundedCornerShape(16.dp)).canonicalGlass(
             shape = RoundedCornerShape(16.dp),
-            tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
-            sampleBackdrop = false,
+            tint = GlassTint.Dialog,
+            sampling = GlassSampling.Fallback,
         ).padding(12.dp),
     ) {
         androidx.compose.foundation.layout.Column {
@@ -446,8 +433,8 @@ fun GlassMaterialDatePickerDialog(
         confirmButton = confirmButton,
         modifier = modifier.clip(shape).canonicalGlass(
             shape = shape,
-            tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.88f),
-            sampleBackdrop = false,
+            tint = GlassTint.Dialog,
+            sampling = GlassSampling.Fallback,
         ),
         dismissButton = dismissButton,
         shape = shape,
@@ -471,15 +458,10 @@ fun GlassMaterialSnackbar(
     actionContentColor: Color = Color.Unspecified,
     dismissActionContentColor: Color = Color.Unspecified,
 ) {
-    val tint =
-        if (containerColor == Color.Unspecified || containerColor == Color.Transparent) {
-            MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.82f)
-        } else {
-            containerColor.copy(alpha = maxOf(containerColor.alpha, 0.82f))
-        }
+    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
     MaterialSnackbar(
         snackbarData = snackbarData,
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampleBackdrop = false),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Fallback),
         actionOnNewLine = actionOnNewLine,
         shape = shape,
         containerColor = Color.Transparent,

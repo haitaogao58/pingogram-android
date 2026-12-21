@@ -22,13 +22,14 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.MatchHighlight
 import dev.kyralabs.pingogram.core.ui.text.TextBlocksLayout
 import dev.kyralabs.pingogram.core.ui.text.textBlocks
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 // Global search's parts (`docs/DESIGN_SYSTEM.md` §13.4): the header's block and colors, the
 // chips, the chat rows' chevron and the found messages' highlighted text.
@@ -54,11 +55,11 @@ internal fun searchBarColors(): SearchBarColors {
 /** The header's background: liquid glass in [shape] (stage 2), with [bottomPadding] inside it. */
 @Composable
 internal fun Modifier.headerBackground(
-    color: Color,
     shape: Shape,
     bottomPadding: Dp,
 ): Modifier =
-    chatsGlass(shape = shape, tint = color.copy(alpha = 0.55f))
+    // Panel role (stage 4.2b): the header surface no longer takes a raw colour.
+    chatsGlass(shape = shape, tint = GlassTint.Panel)
         .padding(bottom = bottomPadding)
 
 /**

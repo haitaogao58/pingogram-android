@@ -59,14 +59,15 @@ import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
@@ -74,42 +75,43 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.graphics.Canvas
-import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.kyralabs.pingogram.core.ui.glass.liquid.InnerShadow
 import dev.kyralabs.pingogram.core.ui.glass.liquid.innerShadow
 import dev.kyralabs.pingogram.core.ui.glass.liquid.lens
 import dev.kyralabs.pingogram.core.ui.glass.liquid.vibrancy
+import dev.kyralabs.pingogram.core.ui.theme.PingogramColors
+import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.blur
 import top.yukonga.miuix.kmp.blur.drawBackdrop
@@ -291,11 +293,13 @@ object GlassSettings {
  *
  * Stage 4.2 (owner): the bar is the one standard, everywhere — no
  * in-page outline addition. The grey edge / white rim variants other
- * surfaces had (stage 4.1's IN_PAGE_EDGE_ALPHA) read cheap next to the
+ * surfaces had (stage 4.1's in-page edge alpha) read cheap next to the
  * bar and are deleted: every glass surface draws exactly the bar's
  * highlight (see drawGlassHighlight) over the same thin tint and lens.
- * Functional opacity exceptions (the folder bar muting rows scrolling
- * under it) say so at the call site and stay thin.
+ * Stage 4.2b (sister review): the entry is locked — callers name a
+ * [GlassTint] role and a [GlassSampling] tier, never a raw colour, an
+ * alpha, a refraction scale or a press value (press lives only on
+ * [canonicalGlassInteractive]). Alpha recipes are internal to the role.
  */
 /** Stage 3.1 (owner): every settings/profile row and card is the same
  * rounded rectangle — no segmented square/round mix. */
@@ -315,6 +319,158 @@ object GlassCanonical {
 
     fun primaryTint(colors: ColorScheme): Color =
         colors.primary.copy(alpha = PRIMARY_TINT_ALPHA)
+}
+
+/**
+ * How much backdrop a glass surface samples (stage 4.2b). True sampling
+ * is explicit opt-in: the default everywhere is [Fallback], so a new
+ * surface cannot silently add a per-item lens to a scrolling list.
+ *
+ * [Full] is the floating navigation bar alone (pill + selected
+ * indicator, full-resolution, byte-identical to the canonical bar).
+ * [Half] is the floating chrome around it — folder bar shell and its
+ * selected chip, top bars, composer pill, FABs, in-window floating
+ * toolbars/pills and selected chips — sampling at half resolution per
+ * axis (`downscaleFactor = 2`). [Fallback] is everything repeated,
+ * small or in a separate window (list rows, cards, bubbles, settings
+ * rows, chips, menus, sheets, dialogs): the same surface recipe and
+ * rim, no lens. Separate-window surfaces cannot sample the recording
+ * in the activity window at all, so modal sheets/dialogs/menus stay
+ * [Fallback] even though they are modal.
+ */
+enum class GlassSampling { Full, Half, Fallback }
+
+/**
+ * The semantic tint roles a glass surface may name (stage 4.2b). The
+ * hue and alpha recipe of each role is internal ([resolve]); callers
+ * cannot pass an arbitrary [Color] or alpha around the bar's recipe.
+ * Roles were induced from the call sites that existed at 4.2: near
+ * duplicate alphas of one hue (0.25/0.28/0.35/0.38 secondaryContainer,
+ * 0.85/0.88 dialog surfaces, …) consolidate onto the one role alpha.
+ * Bubble roles resolve from the theme's bubble colours (own / other /
+ * selected / channel / the eight sender hues, vivid and tinted) at the
+ * bubble alpha, so sender hues survive the lock.
+ */
+enum class GlassTint {
+    /** The bar pill: surfaceContainerHigh at the canonical thin alpha. */
+    Surface,
+    /** surfaceContainerHighest at the canonical thin alpha (header discs). */
+    SurfaceHighest,
+    /** The bar's selected indicator: secondaryContainer. */
+    Selected,
+    /** A strongly selected chip/button: secondaryContainer, deeper. */
+    SelectedStrong,
+    PrimaryContainer,
+    PrimaryContainerStrong,
+    TertiaryContainer,
+    /** Filled primary: primary at the canonical primary alpha. */
+    Primary,
+    PrimarySoft,
+    /** Destructive container: errorContainer. */
+    Error,
+    /** Badge-grade error fill. */
+    ErrorStrong,
+    /** Dropdown/menu group surface (separate window, fallback). */
+    Menu,
+    /** Bottom-sheet surface (separate window, fallback). */
+    Sheet,
+    /** Dialog surface (separate window, fallback). */
+    Dialog,
+    /** Snackbar/tooltip inverse surface. */
+    Inverse,
+    /** List row / settings row surface. */
+    Row,
+    /** Card / panel surface (a Material Surface container). */
+    Card,
+    /** Top-bar / header strip surface. */
+    TopBar,
+    /** Composer pill / search header panel surface. */
+    Panel,
+    /** No tint: rim and sheen only (a button on an already-glass pill). */
+    Transparent,
+    BubbleOwn,
+    BubbleOther,
+    BubbleSelected,
+    BubbleChannel,
+    BubbleHueVivid0, BubbleHueVivid1, BubbleHueVivid2, BubbleHueVivid3,
+    BubbleHueVivid4, BubbleHueVivid5, BubbleHueVivid6, BubbleHueVivid7,
+    BubbleHueTinted0, BubbleHueTinted1, BubbleHueTinted2, BubbleHueTinted3,
+    BubbleHueTinted4, BubbleHueTinted5, BubbleHueTinted6, BubbleHueTinted7,
+    ;
+
+    internal val isBubble: Boolean get() = ordinal >= BubbleOwn.ordinal
+
+    internal fun resolve(scheme: ColorScheme, bubbles: PingogramColors?): Color = when (this) {
+        Surface -> GlassCanonical.surfaceTint(scheme)
+        SurfaceHighest -> scheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
+        Selected -> GlassCanonical.selectedTint(scheme)
+        SelectedStrong -> scheme.secondaryContainer.copy(alpha = 0.55f)
+        PrimaryContainer -> scheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
+        PrimaryContainerStrong -> scheme.primaryContainer.copy(alpha = 0.6f)
+        TertiaryContainer -> scheme.tertiaryContainer.copy(alpha = 0.6f)
+        Primary -> GlassCanonical.primaryTint(scheme)
+        PrimarySoft -> scheme.primary.copy(alpha = 0.38f)
+        Error -> scheme.errorContainer.copy(alpha = 0.45f)
+        ErrorStrong -> scheme.error.copy(alpha = 0.85f)
+        Menu -> scheme.surface.copy(alpha = 0.78f)
+        Sheet -> scheme.surface.copy(alpha = 0.72f)
+        Dialog -> scheme.surface.copy(alpha = 0.82f)
+        Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
+        Row -> scheme.surface.copy(alpha = 0.38f)
+        Card -> scheme.surface.copy(alpha = 0.55f)
+        TopBar -> scheme.surface.copy(alpha = 0.35f)
+        Panel -> scheme.surfaceContainerHigh.copy(alpha = 0.62f)
+        Transparent -> Color.Transparent
+        BubbleOwn -> bubbles!!.outgoingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
+        BubbleOther -> bubbles!!.incomingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
+        BubbleSelected -> bubbles!!.selectedBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
+        BubbleChannel -> bubbles!!.channelPostBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
+        else -> {
+            val hues = bubbles!!.senderHues
+            val vivid = ordinal < BubbleHueTinted0.ordinal
+            val index = ordinal - if (vivid) BubbleHueVivid0.ordinal else BubbleHueTinted0.ordinal
+            val container = if (vivid) hues[index].vivid.container else hues[index].tinted.container
+            container.copy(alpha = BUBBLE_TINT_ALPHA)
+        }
+    }
+
+    companion object {
+        /** How opaque a bubble's container stays: translucent glass, still readable over a wallpaper. */
+        internal const val BUBBLE_TINT_ALPHA = 0.86f
+
+        /** The sender-hue bubble role for [index] (0..7), vivid or tinted. */
+        fun bubbleHue(index: Int, vivid: Boolean): GlassTint =
+            entries[(if (vivid) BubbleHueVivid0.ordinal else BubbleHueTinted0.ordinal) + index.mod(8)]
+    }
+}
+
+/**
+ * Classifies a Material container colour (the GlassMaterial mirrors
+ * receive `ButtonColors`/`CardColors`/… from their callers) onto the
+ * nearest [GlassTint] role by hue, so the mirrors cannot smuggle an
+ * arbitrary colour or alpha into the glass either. An unspecified or
+ * transparent container takes [fallback]; an unrecognised hue also
+ * takes [fallback] rather than inventing a recipe.
+ */
+internal fun glassTintRole(container: Color?, scheme: ColorScheme, fallback: GlassTint): GlassTint {
+    if (container == null || container == Color.Unspecified || container.alpha == 0f) return fallback
+    fun same(role: Color) = container.copy(alpha = 1f) == role.copy(alpha = 1f)
+    return when {
+        same(scheme.primary) -> GlassTint.Primary
+        same(scheme.primaryContainer) -> GlassTint.PrimaryContainerStrong
+        same(scheme.secondaryContainer) -> GlassTint.SelectedStrong
+        same(scheme.tertiaryContainer) -> GlassTint.TertiaryContainer
+        same(scheme.error) -> GlassTint.ErrorStrong
+        same(scheme.errorContainer) -> GlassTint.Error
+        same(scheme.surface) -> GlassTint.Row
+        same(scheme.surfaceContainer) -> GlassTint.Card
+        same(scheme.surfaceContainerLow) -> GlassTint.Card
+        same(scheme.surfaceContainerLowest) -> GlassTint.Card
+        same(scheme.surfaceContainerHigh) -> GlassTint.Panel
+        same(scheme.surfaceContainerHighest) -> GlassTint.Panel
+        same(scheme.inverseSurface) -> GlassTint.Inverse
+        else -> fallback
+    }
 }
 
 @Composable
@@ -344,13 +500,16 @@ fun GlassShaderWarmup(modifier: Modifier = Modifier) {
     if (!warmed) return
     val backdrop = rememberGlassBackdrop()
     Box(modifier.size(48.dp)) {
-        Box(Modifier.fillMaxSize().glassAuroraBackground().glassBackdropSource(backdrop))
+        // Recording layer outside, aurora inside it (stage 4.2b, see
+        // glassContentSource): the warmup chip must sample the aurora
+        // for the lens programs to compile on the real path.
+        Box(Modifier.fillMaxSize().glassBackdropSource(backdrop).glassAuroraBackground())
         CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
             Box(
                 Modifier
                     .size(40.dp)
                     .alpha(0.02f)
-                    .canonicalGlass(),
+                    .canonicalGlass(sampling = GlassSampling.Full),
             )
         }
     }
@@ -365,7 +524,15 @@ fun GlassShaderWarmup(modifier: Modifier = Modifier) {
  */
 @Composable
 fun Modifier.glassContentSource(backdrop: GlassBackdrop): Modifier =
-    glassAuroraBackground().glassBackdropSource(backdrop)
+    // Stage 4.2b order fix: the recording layer must be the OUTER
+    // modifier and the aurora inside it. Modifier chains apply
+    // outside-in, and layerBackdrop records what is drawn after it in
+    // the chain (its content); with the aurora first it was painted
+    // outside the recording, so glass sampling this backdrop refracted
+    // the content over an empty background instead of the aurora the
+    // eye sees — the same order GlassBackdropBackground already used
+    // for its inner recording box.
+    glassBackdropSource(backdrop).glassAuroraBackground()
 
 /** Marks the app background as the backdrop source for glass buttons. */
 fun Modifier.glassBackdropSource(backdrop: GlassBackdrop): Modifier =
@@ -629,7 +796,20 @@ private fun DrawScope.drawAurora(
     }
 }
 
-private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = Color.Transparent) {
+private fun DrawScope.drawGlassSurface(
+    tint: Color,
+    press: Float,
+    body: Color = Color.Transparent,
+    // Stage 4.2b: the fallback (unsampled) surface weakens its sheen —
+    // the full-strength top band over a flat tint read as grey plastic
+    // (white ~0.14 at the old stacked gradient, ~0.06 now). Sampled
+    // surfaces (the bar above all) keep the canonical sheen untouched.
+    fallback: Boolean = false,
+    // Stage 4.2b: opt-in directional bottom shade for light floating
+    // surfaces (folder bar, top bar, toolbar pill) whose outline would
+    // otherwise rely on a grey edge. The bar passes 0 and is unchanged.
+    elevationHint: Float = 0f,
+) {
     val p = GlassSettings.params
     // No outline-coloured body (stage 4.2): the bar passes none, so
     // nothing else does either.
@@ -639,25 +819,73 @@ private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = 
         brush = Brush.verticalGradient(
             // Stage 4.1: gentler sheen — the full-strength top band behind
             // row text read as an embossed ghost of the glyphs.
-            0f to Color.White.copy(alpha = (p.sheen * 0.65f + 0.07f * press).coerceIn(0f, 1f)),
+            0f to Color.White.copy(
+                alpha = ((p.sheen * if (fallback) 0.45f else 0.65f) + 0.07f * press).coerceIn(0f, 1f),
+            ),
             0.5f to Color.Transparent,
             1f to Color.Black.copy(alpha = 0.02f),
         )
     )
+    if (elevationHint > 0f) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                0.65f to Color.Transparent,
+                1f to Color.Black.copy(alpha = (0.07f * elevationHint).coerceIn(0f, 1f)),
+            )
+        )
+    }
 }
 
+/**
+ * The highlight rim (stage 4.2: exactly the floating navigation bar's
+ * white rim gradient, no grey outline stroke, no bottom shade, no
+ * softened in-page variant), with the stage 4.2b geometry adaptation
+ * inside the one implementation so callers cannot tune it per surface:
+ *
+ * - Rim width is `min(1.5dp, cornerRadius * 0.12)`, the radius derived
+ *   from the shape's outline. The bar's pill radius (half its height)
+ *   and every large-radius surface keep the canonical 1.5dp; a small
+ *   corner (checkbox 7dp, tooltip 12dp) gets a proportionally thinner
+ *   rim instead of a fat white frame.
+ * - A long, small-corner surface (a wide bubble, a square card, a
+ *   full-width row: corner radius well under half the short side)
+ *   takes an edge-normal highlight — top edge strong, sides weak,
+ *   bottom medium — instead of the bar's diagonal gradient, which on
+ *   a long rectangle pools in two corners and leaves the long edges
+ *   uneven. Full pills/circles (radius = half the short side, the bar
+ *   included) keep the diagonal exactly.
+ * - The edge-normal rim is inset by half its width, so the stroke
+ *   sits inside the shape instead of being half-clipped by the
+ *   caller's clip on edge-hugging rows. The diagonal (bar) rim keeps
+ *   its exact original geometry, centred on the outline.
+ */
 private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
     val h = GlassSettings.params.highlight
-    // Stage 4.2: exactly the floating navigation bar's highlight, for
-    // every glass surface — the white rim gradient the lens edge catches,
-    // nothing else. No grey outline stroke, no bottom shade, no softened
-    // in-page variant (owner: 白边/灰边/高光都要按照悬浮底栏的代码和标准).
-    // Stroked on the shape's exact outline: identical geometry on the
-    // bar's uniform pill, and correct on asymmetric shapes (a bubble's
-    // small tail corner) where a uniform round-rect would overshoot.
-    drawPath(
-        path = shapePath(shape),
-        brush = Brush.linearGradient(
+    val outline = shape.createOutline(size, layoutDirection, this)
+    val cornerRadius = when (outline) {
+        is androidx.compose.ui.graphics.Outline.Rounded -> maxOf(
+            outline.roundRect.topLeftCornerRadius.x,
+            outline.roundRect.topRightCornerRadius.x,
+            outline.roundRect.bottomRightCornerRadius.x,
+            outline.roundRect.bottomLeftCornerRadius.x,
+        )
+        else -> 0f
+    }
+    val rimWidth = minOf(1.5f.dp.toPx(), cornerRadius * 0.12f).coerceAtLeast(0.5f.dp.toPx())
+    val edgeNormal = cornerRadius < size.minDimension * 0.35f &&
+        maxOf(size.width, size.height) > size.minDimension * 1.6f
+    val brush = if (edgeNormal) {
+        Brush.verticalGradient(
+            colors = listOf(
+                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+            ),
+            startY = 0f,
+            endY = size.height,
+        )
+    } else {
+        Brush.linearGradient(
             colors = listOf(
                 Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
                 Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
@@ -665,78 +893,132 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
-        ),
-        style = Stroke(width = 1.5f.dp.toPx()),
+        )
+    }
+    drawPath(
+        path = shapePath(shape, insetPx = if (edgeNormal) rimWidth / 2f else 0f),
+        brush = brush,
+        style = Stroke(width = rimWidth),
     )
 }
 
-/** [shape]'s outline as a clip path for this draw scope's size. */
-private fun DrawScope.shapePath(shape: Shape): androidx.compose.ui.graphics.Path {
-    val outline = shape.createOutline(size, layoutDirection, this)
+/**
+ * [shape]'s outline as a clip path for this draw scope's size, shrunk
+ * by [insetPx] on every side when positive (the outline is recomputed
+ * at the smaller size and translated in, so corner radii shrink with
+ * it instead of the path being scaled).
+ */
+private fun DrawScope.shapePath(
+    shape: Shape,
+    insetPx: Float = 0f,
+): androidx.compose.ui.graphics.Path {
+    val outlineSize =
+        if (insetPx > 0f) {
+            Size(
+                (size.width - insetPx * 2f).coerceAtLeast(0f),
+                (size.height - insetPx * 2f).coerceAtLeast(0f),
+            )
+        } else {
+            size
+        }
+    val outline = shape.createOutline(outlineSize, layoutDirection, this)
     return androidx.compose.ui.graphics.Path().apply {
         when (outline) {
             is androidx.compose.ui.graphics.Outline.Rectangle -> addRect(outline.rect)
             is androidx.compose.ui.graphics.Outline.Rounded -> addRoundRect(outline.roundRect)
             is androidx.compose.ui.graphics.Outline.Generic -> addPath(outline.path)
         }
+        if (insetPx > 0f) translate(Offset(insetPx, insetPx))
     }
 }
 
 /**
  * Stage 4.2 (owner: 悬浮底栏源码是最完美的液态玻璃，克隆它的源码和接口
- * 直接接入别的组件): the one glass entry for the whole app, cloned from
- * the floating navigation bar pill's own call — thin canonical tint,
- * true lens refraction of the backdrop, the bar's highlight rim, zero
- * outline stroke. The bar itself, its selected indicator, folder chips,
- * message bubbles, cards, rows, buttons, toolbars, menus and sheets all
- * come through here; callers pass only [shape] and, where semantics
- * demand it, a [tint] colour (selected / primary / error / a bubble's
- * container) — tint alpha recipe, blur, refraction and highlight are
- * never per-component. [sampleBackdrop] off is the performance tier for
- * small/repeated surfaces (bubbles, rows): same surface recipe and rim,
- * no per-item lens.
+ * 直接接入别的组件), locked at stage 4.2b (sister review): the one
+ * static glass entry for the whole app — the floating navigation bar
+ * pill's own material. Callers pass [shape], a semantic [tint] role
+ * and an explicit [sampling] tier; there is no colour, alpha,
+ * refraction or press parameter to tune per component. The bar itself
+ * is `canonicalGlass(pillShape, GlassTint.Surface, GlassSampling.Full)`
+ * and its indicator the same with [GlassTint.Selected]; every other
+ * surface is the same implementation at its tier. [elevationHint]
+ * (default off, the bar never passes it) adds the directional bottom
+ * shade light floating surfaces use instead of a grey edge.
+ *
+ * This function is the complete implementation (stage 4.2b): there is
+ * no forwarding layer and no second same-signature implementation —
+ * the press-carrying variant is [canonicalGlassInteractive], which
+ * shares the one private body below.
  */
 fun Modifier.canonicalGlass(
     shape: Shape = RoundedCornerShape(50),
-    tint: Color = Color.Unspecified,
-    pressProgress: () -> Float = { 0f },
-    pressScaleX: Float = 1f,
-    pressScaleY: Float = 1f,
-    sampleBackdrop: Boolean = true,
-    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
-): Modifier = liquidGlass(
+    tint: GlassTint = GlassTint.Surface,
+    sampling: GlassSampling = GlassSampling.Fallback,
+    elevationHint: Float = 0f,
+): Modifier = glassBody(
     shape = shape,
     tint = tint,
-    pressProgress = pressProgress,
-    pressScaleX = pressScaleX,
-    pressScaleY = pressScaleY,
-    sampleBackdrop = sampleBackdrop,
-    refractionScale = refractionScale,
+    sampling = sampling,
+    elevationHint = elevationHint,
+    pressProgress = { 0f },
+    pressScaleX = 1f,
+    pressScaleY = 1f,
 )
 
 /**
- * The bar pill's glass implementation, behind [canonicalGlass].
- * [pressProgress] (0 resting, 1 pressed) is read in the draw phase;
- * [pressScaleX]/[pressScaleY] are the droplet squash at full press.
+ * The interactive glass entry (stage 4.2b): [canonicalGlass] plus the
+ * droplet press. Press parameters exist only here, so a static surface
+ * cannot be given press behaviour and a button cannot bypass the
+ * tint/sampling lock. [pressProgress] (0 resting, 1 pressed) is read
+ * in the draw phase; [pressScaleX]/[pressScaleY] are the squash at
+ * full press.
  */
-private fun Modifier.canonicalGlass(
+fun Modifier.canonicalGlassInteractive(
     shape: Shape = RoundedCornerShape(50),
-    // Unspecified resolves to the canonical bar-pill tint (GlassCanonical).
-    tint: Color = Color.Unspecified,
+    tint: GlassTint = GlassTint.Surface,
+    sampling: GlassSampling = GlassSampling.Half,
+    elevationHint: Float = 0f,
     pressProgress: () -> Float = { 0f },
     pressScaleX: Float = 1f,
     pressScaleY: Float = 1f,
-    sampleBackdrop: Boolean = true,
-    // Canonical refraction (GlassCanonical); the bar and in-page glass match.
-    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+): Modifier = glassBody(
+    shape = shape,
+    tint = tint,
+    sampling = sampling,
+    elevationHint = elevationHint,
+    pressProgress = pressProgress,
+    pressScaleX = pressScaleX,
+    pressScaleY = pressScaleY,
+)
+
+/**
+ * The bar pill's glass implementation, the single body behind
+ * [canonicalGlass] and [canonicalGlassInteractive]. Refraction is the
+ * internal canonical scale; [GlassSampling.Half] truly downsamples
+ * (half resolution per axis), [GlassSampling.Full] is the bar's
+ * full-resolution path unchanged.
+ */
+@Suppress("LongParameterList") // The one glass body: shape, role, tier, shade and the press triple.
+private fun Modifier.glassBody(
+    shape: Shape,
+    tint: GlassTint,
+    sampling: GlassSampling,
+    elevationHint: Float,
+    pressProgress: () -> Float,
+    pressScaleX: Float,
+    pressScaleY: Float,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     // Stage 3.2 perf: GlassParams is read inside the draw-phase lambdas
     // below, not in composition — dragging a slider used to recompose
     // every glass component in the tree (1194 call sites).
-    val resolvedTint =
-        if (tint == Color.Unspecified) GlassCanonical.surfaceTint(MaterialTheme.colorScheme) else tint
-    if (sampleBackdrop && backdrop != null && Build.VERSION.SDK_INT >= 33) {
+    val resolvedTint = tint.resolve(
+        MaterialTheme.colorScheme,
+        // Bubble roles read the theme's bubble colours; other roles
+        // must not require PingogramTheme (previews, tests).
+        if (tint.isBubble) MaterialTheme.pingogramColors else null,
+    )
+    if (sampling != GlassSampling.Fallback && backdrop != null && Build.VERSION.SDK_INT >= 33) {
         // Stage 2.1: exactly the floating bar's code path, nothing stacked
         // under or over it. In-page glass samples the background backdrop
         // (a sibling layer it is not inside, see GlassBackdropBackground),
@@ -755,9 +1037,14 @@ private fun Modifier.canonicalGlass(
                 } else {
                     downscaleFactor = 1f
                 }
+                // Stage 4.2b Half tier: true downsampling, half
+                // resolution per axis. Full (the bar) leaves the
+                // factor exactly as the canonical path set it above.
+                if (sampling == GlassSampling.Half) downscaleFactor = 2f
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
-                    refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() * refractionScale,
+                    refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() *
+                        GlassCanonical.REFRACTION_SCALE,
                     depthEffect = press > 0.01f, // AiYuPlayer
                     chromaticAberration = gp.chromaticAberration + 0.5f * press, // AiYuPlayer
                 )
@@ -772,6 +1059,7 @@ private fun Modifier.canonicalGlass(
                     resolvedTint,
                     pressProgress().coerceIn(0f, 1f),
                     body = Color.Transparent,
+                    elevationHint = elevationHint,
                 )
             },
             onDrawFront = {
@@ -779,7 +1067,7 @@ private fun Modifier.canonicalGlass(
             },
         )
     } else {
-        // Fallback glass for API < 33 or lightweight buttons.
+        // Fallback glass for API < 33, the Fallback tier, or no backdrop.
         Modifier
             .graphicsLayer {
                 val press = pressProgress().coerceIn(0f, 1f)
@@ -789,14 +1077,17 @@ private fun Modifier.canonicalGlass(
             .drawBehind {
                 val press = pressProgress().coerceIn(0f, 1f)
                 clipPath(shapePath(shape)) {
-                // Stage 4.2: the fallback is the bar's surface recipe
-                // only (thin tint + sheen + canonical rim) — no extra
-                // white/black gradient stacked under it.
-                drawGlassSurface(
-                    resolvedTint,
-                    press,
-                    body = Color.Transparent,
-                )
+                    // Stage 4.2: the fallback is the bar's surface recipe
+                    // only (thin tint + sheen + canonical rim) — no extra
+                    // white/black gradient stacked under it. Stage 4.2b:
+                    // its sheen is weakened (see drawGlassSurface).
+                    drawGlassSurface(
+                        resolvedTint,
+                        press,
+                        body = Color.Transparent,
+                        fallback = true,
+                        elevationHint = elevationHint,
+                    )
                 }
                 drawGlassHighlight(shape, press)
             }
@@ -812,13 +1103,14 @@ fun GlassButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    tint: Color = Color.Unspecified,
+    tint: GlassTint = GlassTint.Surface,
     // Unspecified resolves to the theme's onSurface (light/dark aware).
     contentColor: Color = Color.Unspecified,
     shape: Shape = RoundedCornerShape(50),
     contentPadding: PaddingValues = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-    sampleBackdrop: Boolean = true,
-    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+    // Floating buttons sample at the Half tier; a button in a sheet or
+    // dialog (separate window) passes Fallback explicitly.
+    sampling: GlassSampling = GlassSampling.Half,
     content: @Composable RowScope.() -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -835,14 +1127,13 @@ fun GlassButton(
             modifier = modifier
                 .alpha(if (enabled) 1f else 0.45f)
                 .clip(shape)
-                .canonicalGlass(
+                .canonicalGlassInteractive(
                     shape = shape,
                     tint = tint,
+                    sampling = sampling,
                     pressProgress = press,
                     pressScaleX = 1.03f,
                     pressScaleY = 0.97f,
-                    sampleBackdrop = sampleBackdrop,
-                    refractionScale = refractionScale,
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -874,11 +1165,10 @@ fun GlassIconButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     size: Dp = 42.dp,
-    tint: Color = Color.Unspecified,
+    tint: GlassTint = GlassTint.Surface,
     contentColor: Color = Color.Unspecified,
     shape: Shape = CircleShape,
-    sampleBackdrop: Boolean = true,
-    refractionScale: Float = GlassCanonical.REFRACTION_SCALE,
+    sampling: GlassSampling = GlassSampling.Half,
     // Stage 3.3: a button gated by a reveal animation (the pull shortcuts)
     // is disabled until it has mostly appeared but must not dim while it
     // fades in; it passes 1f and lets the reveal's own alpha speak.
@@ -900,14 +1190,13 @@ fun GlassIconButton(
                 .size(size)
                 .alpha(if (enabled) 1f else disabledAlpha)
                 .clip(shape)
-                .canonicalGlass(
+                .canonicalGlassInteractive(
                     shape = shape,
                     tint = tint,
+                    sampling = sampling,
                     pressProgress = press,
                     pressScaleX = 1.03f,
                     pressScaleY = 0.97f,
-                    sampleBackdrop = sampleBackdrop,
-                    refractionScale = refractionScale,
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -938,8 +1227,6 @@ fun GlassChip(
     label: String,
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
-    // Unspecified resolves to primaryContainer at alpha 0.45.
-    selectedTint: Color = Color.Unspecified,
     fontSize: androidx.compose.ui.unit.TextUnit = 15.sp,
     contentPadding: PaddingValues = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
 ) {
@@ -947,11 +1234,9 @@ fun GlassChip(
     GlassButton(
         onClick = onClick,
         modifier = modifier,
-        tint = when {
-            !selected -> GlassCanonical.surfaceTint(colors)
-            selectedTint == Color.Unspecified -> GlassCanonical.selectedTint(colors)
-            else -> selectedTint
-        },
+        tint = if (selected) GlassTint.Selected else GlassTint.Surface,
+        // Chips are small and numerous: fallback glass (stage 4.2b tier).
+        sampling = GlassSampling.Fallback,
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         contentPadding = contentPadding,
     ) {
@@ -973,14 +1258,14 @@ fun GlassChip(
 fun GlassPanel(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
-    tint: Color = Color.Unspecified,
-    sampleBackdrop: Boolean = true,
+    tint: GlassTint = GlassTint.Surface,
+    sampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     Box(
         modifier = modifier
             .clip(shape)
-            .canonicalGlass(shape = shape, tint = tint, sampleBackdrop = sampleBackdrop)
+            .canonicalGlass(shape = shape, tint = tint, sampling = sampling)
     ) {
         content()
     }
@@ -1004,7 +1289,9 @@ fun GlassBottomBar(
             .fillMaxWidth()
             .height(56.dp)
             .clip(shape)
-            .canonicalGlass(shape = shape)
+            // A bottom bar is the canonical Full tier, like the
+            // floating navigation bar pill itself.
+            .canonicalGlass(shape = shape, sampling = GlassSampling.Full)
             .padding(5.dp)
     ) {
         val itemWidth = maxWidth / items.size
@@ -1037,7 +1324,8 @@ fun GlassBottomBar(
                 .clip(shape)
                 .canonicalGlass(
                     shape = shape,
-                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Full,
                 )
         )
         Row(modifier = Modifier.fillMaxWidth().fillMaxHeight()) {
@@ -1170,7 +1458,7 @@ fun GlassSlider(
                 .fillMaxWidth()
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50))
-                .canonicalGlass(shape = RoundedCornerShape(50), sampleBackdrop = false)
+                .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
         ) {
             // Glowing fill.
             Box(
@@ -1200,10 +1488,10 @@ fun GlassSlider(
                 .clip(CircleShape)
                 .canonicalGlass(
                     shape = CircleShape,
-                    tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                    tint = GlassTint.Selected,
                     // A 30 dp thumb refracting with a 28 dp lens fringes;
                     // the droplet is fallback glass with a clean rim.
-                    sampleBackdrop = false,
+                    sampling = GlassSampling.Fallback,
                 )
         )
     }
