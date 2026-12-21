@@ -61,9 +61,10 @@ import dev.kyralabs.pingogram.widget.widgetReply
  * or out, never loading) picks the graph: the start destination when the `NavHost` first appears, and a reset of the
  * back stack whenever the two disagree (`REQUIREMENTS.md` FR-A8).
  *
- * Transitions are stage 4.0's one page system (PageMotion.kt): a pushed or full-screen screen slides in
- * full-width, opaque and linear over the screen below, which does not move; Back — button or predictive
- * gesture, seeked by the gesture — slides it back out the same way at the same speed. Tabs and the two
+ * Transitions are the one page system (PageMotion.kt, stage 4.1b parameters): a pushed or full-screen
+ * screen slides in full-width and opaque over the screen below, which parallaxes a quarter width away;
+ * Back — button or predictive gesture, seeked by the gesture — slides it back out the same way as the
+ * screen below returns. Tabs and the two
  * graphs switch in one opaque frame. There is no fade, scale or clip band in any page transition.
  *
  * The `NavHost` sits in the app shell's `SharedTransitionLayout`, whose scope comes through
@@ -133,8 +134,8 @@ internal fun PingogramNavHost(
 }
 
 /**
- * A destination comes in (stage 4.0, PageMotion.kt): a pushed or full-screen screen slides in full-width,
- * opaque, at one linear speed over the screen below; a tab or a graph switches in one opaque frame, its
+ * A destination comes in (PageMotion.kt): a pushed or full-screen screen slides in full-width and
+ * opaque over the screen below on the push clock; a tab or a graph switches in one opaque frame, its
  * background and content together (the bottom-bar indicator carries that motion).
  */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.enter(): EnterTransition =
@@ -152,10 +153,10 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransi
         else -> ExitTransition.None
     }
 
-/** Back to a destination: it is already there, opaque, under the page sliding out. */
+/** Back to a destination: it returns from its parallax offset under the page sliding out (stage 4.1b). */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition = pagePopEnter()
 
-/** A destination is popped: it slides back out the way it came in, linear, no fade. */
+/** A destination is popped: it slides back out the way it came in, on the pop clock, no fade. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
     when {
         initialState.destination.isFullScreen() -> pagePopExit()

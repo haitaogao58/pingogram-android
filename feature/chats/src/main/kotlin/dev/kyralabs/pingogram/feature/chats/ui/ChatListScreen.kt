@@ -270,12 +270,16 @@ internal fun ChatListScreen(
             )
           }
         }
-        SelectionToolbarHost(
-            selection = selection,
-            backProgress = { backProgress.value },
-            onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
-            modifier = Modifier.align(Alignment.BottomCenter),
-        )
+        // Stage 4.1: the selection toolbar is a glass pill sampling the
+        // recorded list rows, the folder bar's exact source and position.
+        CompositionLocalProvider(LocalGlassBackdrop provides listBackdrop) {
+            SelectionToolbarHost(
+                selection = selection,
+                backProgress = { backProgress.value },
+                onAction = { onEvent(ChatListEvent.SelectionAction(it)) },
+                modifier = Modifier.align(Alignment.BottomCenter),
+            )
+        }
     }
     state.deleteDialog?.let { dialog ->
         DeleteChatDialog(

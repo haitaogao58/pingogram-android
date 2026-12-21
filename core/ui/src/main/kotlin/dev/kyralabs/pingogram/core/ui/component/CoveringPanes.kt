@@ -1,6 +1,9 @@
 package dev.kyralabs.pingogram.core.ui.component
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -10,9 +13,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.Layout
@@ -20,6 +26,8 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import dev.kyralabs.pingogram.core.ui.navigation.Covered
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_DIM_ALPHA
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_PARALLAX_FRACTION
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.TeardownTrace
 import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
@@ -32,12 +40,14 @@ import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
  * frame of Back it is started again and only its layer's alpha changes. While the cover is wanted, no screen reader,
  * focus or touch reaches [below].
  *
- * Stage 4.0: the cover is one opaque page layer and only its horizontal offset moves — it slides in
- * full-width from the end edge at one linear speed (PageMotion.kt), Back slides it back out the same way,
- * and a back gesture seeks that same slide with the finger. No clip band, no scale, no fade: [below] does
- * not move or fade while the cover travels, so nothing ghosts and the background (painted in the cover's
- * own root) travels with the foreground. All of it in graphics layers, read in the draw phase: no frame
- * composes, relayouts, or resizes a backdrop recording.
+ * Stage 4.0: the cover is one opaque page layer sliding full-width from the end edge (PageMotion.kt),
+ * Back slides it back out the same way, and a back gesture seeks that same slide with the finger.
+ * Stage 4.1b adds the depth the frozen-below version lacked (on device it read mechanical and cheap):
+ * [below] parallaxes a quarter width towards the start edge under a dimming scrim, the cover's leading
+ * edge casts a soft shadow, and its start corners round only while a back gesture seeks — cover,
+ * parallax, dim, shadow and corners all read the one progress, in graphics layers, in the draw phase:
+ * no frame composes, relayouts, or resizes a backdrop recording. Still no clip band, scale or fade, so
+ * nothing ghosts and the background (painted in the cover's own root) travels with the foreground.
  *
  * A cover that has gone out stays composed, stopped and neither laid out nor drawn ([CoverLayer]); its composition,
  * and the view models it holds, are disposed of in a later frame, once no finger, scroll or fling moves [below]
@@ -73,6 +83,19 @@ fun CoveringPanes(
                     .belowMotion(state)
                     .nestedScroll(stillness),
             ) { below() }
+        }
+        // The dimming scrim over the layer below (stage 4.1b): black at
+        // PAGE_DIM_ALPHA once covered, lifting as the cover leaves. Under
+        // the settled cover it is never seen, so it draws nothing then.
+        // No pointer input: it is paint, not a surface.
+        if (state.coverShown) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = if (state.coversFully) 0f else PAGE_DIM_ALPHA * state.coveredFraction()
+                    }.background(Color.Black),
+            )
         }
         if (state.coverShown) {
             key(state.generation) {
@@ -146,17 +169,29 @@ private fun CoveredLayer(
 }
 
 /** The layer below's part: still and opaque while the cover travels; undrawn once fully covered. */
-private fun Modifier.belowMotion(state: CoveringPanesState): Modifier =
-    graphicsLayer {
+@Composable
+private fun Modifier.belowMotion(state: CoveringPanesState): Modifier {
+    val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    return graphicsLayer {
         alpha = if (state.coversFully) 0f else 1f
+        // Parallax (stage 4.1b): the layer below drifts a quarter width
+        // towards the start edge as the cover takes it, and returns as
+        // the cover leaves — the same fraction the dim reads.
+        val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
+        translationX = -direction * state.coveredFraction() * PAGE_PARALLAX_FRACTION * size.width
     }
+}
 
-/** How far the layer below has gone out with the cover (0 to 1): its alpha is 1 less this. Read in the draw phase. */
-internal fun CoveringPanesState.belowShift(): Float =
-    when {
-        leavesByGesture || backProgress != null -> 0f
-        else -> progress.value
-    }
+/**
+ * How covered the layer below is (0 showing, 1 fully under the cover),
+ * read in the draw phase: the cover's progress, or one less the back
+ * gesture's seek while a finger holds the way out.
+ */
+internal fun CoveringPanesState.coveredFraction(): Float =
+    when (val back = backProgress) {
+        null -> progress.value
+        else -> 1f - back
+    }.coerceIn(0f, 1f)
 
 /**
  * The cover's part (stage 4.0): one horizontal offset from one progress. Entering,
@@ -167,9 +202,10 @@ internal fun CoveringPanesState.belowShift(): Float =
  * left it). Opaque throughout: the cover's root paints its own background, so the list below never shows
  * through it, and the exposed list is touchable the moment the slide uncovers it.
  */
-@androidx.compose.runtime.Composable
+@Composable
 private fun Modifier.coverMotion(state: CoveringPanesState): Modifier {
     val layoutDirection = androidx.compose.ui.platform.LocalLayoutDirection.current
+    val density = LocalDensity.current
     return graphicsLayer {
         val back = state.backProgress
         val outFraction =
@@ -180,16 +216,40 @@ private fun Modifier.coverMotion(state: CoveringPanesState): Modifier {
         val direction = if (layoutDirection == LayoutDirection.Ltr) 1f else -1f
         translationX = direction * outFraction * size.width
         // The leading edge's shadow separates the sliding page from the
-        // still one below, as official Telegram's container does; at rest
-        // there is no shadow.
-        shadowElevation = if (outFraction > 0f) COVER_SHADOW_ELEVATION_PX else 0f
-        shape = RectangleShape
+        // parallaxing one below (stage 4.1b: ~12 dp, alpha ~0.10, the
+        // sisters' middle value); at rest there is no shadow.
+        val travelling = outFraction > 0f && outFraction < 1f
+        shadowElevation = if (travelling) with(density) { COVER_SHADOW_ELEVATION.toPx() } else 0f
+        ambientShadowColor = Color.Black.copy(alpha = COVER_SHADOW_ALPHA)
+        spotShadowColor = Color.Black.copy(alpha = COVER_SHADOW_ALPHA)
+        // Corners round only while a back gesture seeks (and through its
+        // committed way out, so they never snap square mid-slide); a
+        // pushed or button-popped page is square, as iOS's is.
+        val corner =
+            if (back != null || state.leavesByGesture) {
+                COVER_GESTURE_CORNER * outFraction
+            } else {
+                0.dp
+            }
+        shape =
+            if (corner > 0.dp) {
+                RoundedCornerShape(topStart = corner, bottomStart = corner)
+            } else {
+                RectangleShape
+            }
+        clip = corner > 0.dp
         alpha = state.coverAlpha()
     }
 }
 
-/** The sliding cover's leading-edge shadow elevation, in pixels (a soft edge, not a drop shadow). */
-private const val COVER_SHADOW_ELEVATION_PX = 24f
+/** The sliding cover's leading-edge shadow elevation (a soft edge, not a drop shadow). */
+private val COVER_SHADOW_ELEVATION = 12.dp
+
+/** The leading-edge shadow's alpha: present enough to separate layers, never a dark band. */
+private const val COVER_SHADOW_ALPHA = 0.10f
+
+/** The cover's start-corner radius at a full predictive-back seek. */
+private val COVER_GESTURE_CORNER = 20.dp
 
 /**
  * The cover's alpha, read in the draw phase: opaque whenever any of it is on screen. From Back by the button

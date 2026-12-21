@@ -344,6 +344,7 @@ fun PingogramApp(
                                 nowPlaying.AboveBar(barVisible, Modifier.align(Alignment.BottomCenter))
                                 FloatingNavigationBar(
                                     visible = barVisible,
+                                    gestureReveal = { navigationBarVisibility.gestureReveal?.invoke() ?: 0f },
                                     selected = barTab,
                                     // The bar shows only on a tab itself.
                                     onSelect = { navController.selectTab(it, currentTab, tabReselection) },

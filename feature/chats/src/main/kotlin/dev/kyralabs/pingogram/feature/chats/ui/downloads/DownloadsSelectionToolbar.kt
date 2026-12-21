@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.chats.ui.downloads
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -16,8 +17,8 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
-import androidx.compose.material3.IconButtonDefaults
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
@@ -31,19 +32,23 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.theme.toolbarSlideSpec
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.feature.chats.ui.preview.DownloadsPreviewStates
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
- * The selection toolbar (`docs/DESIGN_SYSTEM.md` §6 "Downloads", Selection): at the bottom center, an expressive
- * [HorizontalFloatingToolbar] in vibrant colors with Pause and Resume while a selected file allows each, "Remove from
- * downloads" and "Delete from phone" in `error`, each named by its label and in a tooltip. It slides in and out on the
- * motion scheme's springs, as the chat list's does, and shrinks with a predictive back ([backProgress], 0 to 1).
+ * The selection toolbar (`docs/DESIGN_SYSTEM.md` §6 "Downloads", Selection): at the bottom center, a liquid-glass
+ * pill ([glassToolbarPill], stage 4.1; it samples the app background backdrop the page's in-page glass uses) with
+ * Pause and Resume while a selected file allows each, "Remove from downloads" and "Delete from phone" in `error`,
+ * each named by its label and in a tooltip. It rises on the toolbar spring ([toolbarSlideSpec], stage 4.1b), as the
+ * chat list's does, and shrinks with a predictive back ([backProgress], 0 to 1).
  */
 @Composable
 internal fun DownloadsSelectionToolbar(
@@ -52,7 +57,7 @@ internal fun DownloadsSelectionToolbar(
     onEvent: (DownloadsEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val motionScheme = MaterialTheme.motionScheme
+    val risePx = with(LocalDensity.current) { 24.dp.roundToPx() }
     AnimatedContent(
         targetState = selection,
         modifier =
@@ -61,12 +66,8 @@ internal fun DownloadsSelectionToolbar(
                 .padding(bottom = FloatingToolbarDefaults.ScreenOffset)
                 .predictiveBackScale(backProgress),
         transitionSpec = {
-            slideInVertically(
-                motionScheme.defaultSpatialSpec(),
-            ) { it } + fadeIn(motionScheme.defaultEffectsSpec()) togetherWith
-                slideOutVertically(
-                    motionScheme.fastSpatialSpec(),
-                ) { it } + fadeOut(motionScheme.fastEffectsSpec()) using
+            slideInVertically(toolbarSlideSpec) { risePx } + fadeIn(tween(160)) togetherWith
+                slideOutVertically(toolbarSlideSpec) { risePx } + fadeOut(tween(120)) using
                 null
         },
         contentAlignment = Alignment.BottomCenter,
@@ -76,7 +77,15 @@ internal fun DownloadsSelectionToolbar(
         contentKey = { it != null },
     ) { shown ->
         if (shown == null) return@AnimatedContent
-        HorizontalFloatingToolbar(expanded = true, colors = FloatingToolbarDefaults.vibrantFloatingToolbarColors()) {
+        HorizontalFloatingToolbar(
+            expanded = true,
+            modifier = Modifier.glassToolbarPill(),
+            colors =
+                FloatingToolbarDefaults.vibrantFloatingToolbarColors(
+                    toolbarContainerColor = Color.Transparent,
+                    toolbarContentColor = MaterialTheme.colorScheme.onSurface,
+                ),
+        ) {
             if (shown.canPause) {
                 ToolbarButton(R.string.downloads_pause, UiR.drawable.ic_pause_filled) {
                     onEvent(DownloadsEvent.SetSelectedPaused(paused = true))
@@ -114,7 +123,7 @@ private fun ToolbarButton(
         tooltip = { PlainTooltip { Text(text) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
+        GlassToolbarIconButton(onClick = onClick, contentColor = tint) {
             Icon(painterResource(icon), contentDescription = text, tint = tint)
         }
     }

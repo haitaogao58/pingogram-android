@@ -176,7 +176,7 @@ internal fun SettingsSegment(
             modifier
                 .fillMaxWidth()
                 .clip(GlassRowShape)
-                .liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+                .liquidGlass(shape = GlassRowShape, tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f), sampleBackdrop = false),
         content = content,
     )
 }
@@ -281,6 +281,7 @@ internal fun PageItem(
                         } else {
                             MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)
                         },
+                    sampleBackdrop = false,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, selected = selected == true) } },
         onClick = onClick,

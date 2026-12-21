@@ -71,7 +71,8 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.navigation.TopLevelDestination
 import dev.kyralabs.pingogram.core.ui.R as UiR
-import dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec
+import dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec
+import dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec
 
 /**
  * [PingogramNavigationBar] while [visible] (`docs/DESIGN_SYSTEM.md` §6.1): it slides in from below by its own height on
@@ -93,20 +94,29 @@ import dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec
 @Composable
 internal fun FloatingNavigationBar(
     visible: Boolean,
+    // A leaving cover's reveal progress (stage 4.1b), read in the draw
+    // phase: the bar rises with the cover's way out — finger seek
+    // included — on top of its own shown/hidden position.
+    gestureReveal: () -> Float = { 0f },
     selected: TopLevelDestination?,
     onSelect: (TopLevelDestination) -> Unit,
     modifier: Modifier = Modifier,
     accountMenu: AccountMenuActions? = null,
     newChat: (@Composable () -> Unit)? = null,
 ) {
-    // Stage 4.0: one linear progress on the page clock (PageMotion.kt),
-    // translation only — the bar used to run position and alpha on two
-    // springs while the page ran a third clock, three speeds on screen.
+    // Stage 4.1b: one progress on the page clock (PageMotion.kt),
+    // translation only — hiding rides the push clock, returning the pop
+    // clock, the same curve and durations as the page it makes way for;
+    // a leaving cover's reveal (gestureReveal) can only raise it further,
+    // on the cover's own progress. The bar used to run position and
+    // alpha on two springs while the page ran a third clock.
     // 1 while shown, 0 while hidden. Made again once the first tab is
     // known, from where the bar then is, so it starts there.
     val tabKnown = selected != null
     val position = remember(tabKnown) { Animatable(if (visible) 1f else 0f) }
-    val placed = remember(position) { derivedStateOf { position.value > 0f } }
+    val placed = remember(position, gestureReveal) {
+        derivedStateOf { position.value > 0f || gestureReveal() > 0f }
+    }
     // The same modifier whether shown or not, reading [visible] where it places the bar: coming back only places it
     // again, and measures nothing, in the frame that shows it (Back's second frame, which draws the list for the first
     // time).
@@ -119,7 +129,10 @@ internal fun FloatingNavigationBar(
         wasVisible[0] = visible
     }
     LaunchedEffect(visible, position) {
-        position.animateTo(if (visible) 1f else 0f, pageProgressSpec)
+        position.animateTo(
+            if (visible) 1f else 0f,
+            if (visible) pagePopProgressSpec else pagePushProgressSpec,
+        )
     }
     PingogramNavigationBar(
         selected = selected,
@@ -131,7 +144,8 @@ internal fun FloatingNavigationBar(
                 .then(placement)
                 .then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
                 .graphicsLayer {
-                    translationY = (1f - position.value) * size.height
+                    val shownFraction = maxOf(position.value, gestureReveal().coerceIn(0f, 1f))
+                    translationY = (1f - shownFraction) * size.height
                 },
     )
 }
@@ -194,6 +208,9 @@ internal fun PingogramNavigationBar(
                         .liquidGlass(
                             shape = pillShape,
                             tint = GlassCanonical.surfaceTint(MaterialTheme.colorScheme),
+                            // Canonical bar: no in-page outline edge (stage 4.1
+                            // restored it for in-page glass only).
+                            edgeAlpha = 0f,
                         ),
                 ) {
                     NavigationTabs(selected, onSelect, accountMenu)
@@ -337,7 +354,7 @@ private fun NavigationTab(
                     scaleX = indicatorWidth.value.coerceAtLeast(0f)
                     alpha = indicatorAlpha.value.coerceIn(0f, 1f)
                 }.clip(CircleShape)
-                .liquidGlass(shape = CircleShape, tint = indicatorColor), // stage2.2: less double dispersion
+                .liquidGlass(shape = CircleShape, tint = indicatorColor, edgeAlpha = 0f), // canonical bar
         )
         Row(
             modifier =

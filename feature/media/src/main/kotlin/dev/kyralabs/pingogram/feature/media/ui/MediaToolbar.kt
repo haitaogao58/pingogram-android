@@ -12,8 +12,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
-import androidx.compose.material3.IconButtonDefaults
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuDefaults
@@ -47,7 +47,8 @@ import dev.kyralabs.pingogram.core.ui.glass.liquidGlass
 
 /**
  * The viewer's actions on the current item (`docs/DESIGN_SYSTEM.md` §6, media viewer; owner decision D20): an
- * expressive [HorizontalFloatingToolbar] in the standard colors, at the bottom center below the caption, within thumb's
+ * liquid-glass pill ([glassToolbarPill], stage 4.1; translucent fallback over the media, which is not a recorded
+ * backdrop), at the bottom center below the caption, within thumb's
  * reach and clear of the media. Round icon buttons whose shape morphs while pressed, each named by its label for screen
  * readers and in a [PlainTooltip] on a long press or hover:
  *
@@ -75,8 +76,16 @@ internal fun ViewerToolbar(
     val idle = actions.pending == null
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier = modifier,
-        colors = FloatingToolbarDefaults.standardFloatingToolbarColors(),
+        modifier =
+            modifier.glassToolbarPill(
+                sampleBackdrop = false,
+                tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.35f),
+            ),
+        colors =
+            FloatingToolbarDefaults.standardFloatingToolbarColors(
+                toolbarContainerColor = Color.Transparent,
+                toolbarContentColor = MaterialTheme.colorScheme.onSurface,
+            ),
     ) {
         if (actions.canForward) {
             ToolbarButton(
@@ -305,7 +314,7 @@ private fun ToolbarButton(
         tooltip = { PlainTooltip { Text(label) } },
         state = rememberTooltipState(),
     ) {
-        IconButton(
+        GlassToolbarIconButton(
             onClick = onClick,
             modifier =
                 Modifier.semantics {
@@ -313,7 +322,6 @@ private fun ToolbarButton(
                     if (isPending) stateDescription = pending.label
                 },
             enabled = enabled,
-            shapes = IconButtonDefaults.shapes(),
         ) {
             if (isPending) {
                 PendingIndicator(file)

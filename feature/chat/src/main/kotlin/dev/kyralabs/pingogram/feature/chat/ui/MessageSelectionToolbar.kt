@@ -1,12 +1,14 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
+import dev.kyralabs.pingogram.core.ui.glass.glassToolbarPill
 
 import android.content.res.Resources
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -17,7 +19,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FloatingToolbarDefaults
@@ -37,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -45,10 +47,13 @@ import androidx.compose.ui.semantics.SemanticsPropertyReceiver
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.revealHorizontally
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
+import dev.kyralabs.pingogram.core.ui.theme.pageEasing
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
+import dev.kyralabs.pingogram.core.ui.theme.toolbarSlideSpec
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import kotlinx.collections.immutable.ImmutableList
@@ -60,10 +65,10 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * The selection toolbar of a conversation (`REQUIREMENTS.md` FR-C6; `docs/DESIGN_SYSTEM.md` §6 "Selection mode"), as
- * the chat list's: an expressive [HorizontalFloatingToolbar] in vibrant colors with one [IconButton] per action on the
- * selected messages, all in the toolbar's content color (`error` would lose contrast on its container), named by its
- * label for screen readers and in a [PlainTooltip] on a long press or hover. Icons do not grow with the font scale, so
- * the four fit the narrowest phones.
+ * the chat list's: a liquid-glass pill ([glassToolbarPill], stage 4.1) refracting the messages behind it, one icon
+ * button per action on the selected messages (Delete in `error`), named by its label for screen readers and in a
+ * [PlainTooltip] on a long press or hover. Icons do not grow with the font scale, so the four fit the narrowest
+ * phones.
  */
 @Composable
 internal fun MessageSelectionToolbar(
@@ -71,19 +76,17 @@ internal fun MessageSelectionToolbar(
     onAction: (MessageAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // Liquid glass (stage 2): the selection toolbar is a glass pill over the messages, each
-    // action a glass circle in it; Material's container is transparent over the glass.
+    // Liquid glass: the selection toolbar is a glass pill over the messages
+    // (canonical thin tint, stage 4.1 — the primaryContainer tint read as a
+    // lavender mask); Material's container is transparent over the glass,
+    // and the icons sit on the pill without a second disc under each.
     HorizontalFloatingToolbar(
         expanded = true,
-        modifier =
-            modifier.chatGlass(
-                shape = RoundedCornerShape(50),
-                tint = MaterialTheme.colorScheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA),
-            ),
+        modifier = modifier.glassToolbarPill(),
         colors =
             FloatingToolbarDefaults.vibrantFloatingToolbarColors(
                 toolbarContainerColor = Color.Transparent,
-                toolbarContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                toolbarContentColor = MaterialTheme.colorScheme.onSurface,
             ),
     ) {
         val savesToGallery = MessageAction.SaveToGallery in actions
@@ -94,10 +97,14 @@ internal fun MessageSelectionToolbar(
                 val label =
                     stringResource(if (action == MessageAction.Copy) R.string.selection_action_copy else action.label)
                 ToolbarTooltip(label) {
-                    ChatGlassIconButton(
+                    GlassToolbarIconButton(
                         onClick = { onAction(action) },
-                        tint = MaterialTheme.colorScheme.surface.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        contentColor =
+                            if (action == MessageAction.Delete) {
+                                MaterialTheme.colorScheme.error
+                            } else {
+                                Color.Unspecified
+                            },
                     ) {
                         Icon(painter = painterResource(action.icon), contentDescription = label)
                     }
@@ -110,9 +117,9 @@ internal fun MessageSelectionToolbar(
 /**
  * The bottom of the conversation: the [composer], or in selection mode ([actions] not null) the selection toolbar
  * ([MessageSelectionToolbar]) centred in its place, [FloatingToolbarDefaults.ScreenOffset] above the system navigation
- * bar. The toolbar slides up and fades in as the composer fades out, and back again, on the motion scheme's springs,
- * the bar's height following on its default spatial spring; it shrinks with a predictive back gesture ([backProgress],
- * 0 to 1) that leaves selection mode. The toolbar changes its actions in place.
+ * bar. The toolbar rises on the toolbar spring ([toolbarSlideSpec], stage 4.1b) as the composer fades
+ * on the page curve, and back again, the bar's height following; it shrinks with a predictive back gesture ([backProgress], 0 to 1) that leaves selection mode. The
+ * toolbar changes its actions in place.
  */
 @Composable
 internal fun SelectionBottomBar(
@@ -122,22 +129,24 @@ internal fun SelectionBottomBar(
     modifier: Modifier = Modifier,
     composer: @Composable () -> Unit,
 ) {
-    val motionScheme = MaterialTheme.motionScheme
+    val risePx = with(LocalDensity.current) { 24.dp.roundToPx() }
     AnimatedContent(
         targetState = actions,
         modifier = modifier.fillMaxWidth(),
         transitionSpec = {
-            val toolbarIn =
-                slideInVertically(motionScheme.defaultSpatialSpec()) { it } + fadeIn(motionScheme.defaultEffectsSpec())
-            val toolbarOut =
-                slideOutVertically(motionScheme.defaultSpatialSpec()) { it } + fadeOut(motionScheme.fastEffectsSpec())
+            val toolbarIn = slideInVertically(toolbarSlideSpec) { risePx } + fadeIn(tween(160))
+            val toolbarOut = slideOutVertically(toolbarSlideSpec) { risePx } + fadeOut(tween(120))
+            val composerFade = tween<Float>(durationMillis = 200, easing = pageEasing)
             val transform =
                 if (targetState != null) {
-                    toolbarIn togetherWith fadeOut(motionScheme.fastEffectsSpec())
+                    toolbarIn togetherWith fadeOut(composerFade)
                 } else {
-                    fadeIn(motionScheme.defaultEffectsSpec()) togetherWith toolbarOut
+                    fadeIn(composerFade) togetherWith toolbarOut
                 }
-            transform using SizeTransform(clip = false) { _, _ -> motionScheme.defaultSpatialSpec() }
+            transform using
+                SizeTransform(clip = false) { _, _ ->
+                    tween(durationMillis = 240, easing = pageEasing)
+                }
         },
         contentAlignment = Alignment.BottomCenter,
         label = "selectionBottomBar",

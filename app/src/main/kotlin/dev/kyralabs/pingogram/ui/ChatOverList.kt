@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanes
 import dev.kyralabs.pingogram.core.ui.component.CoveringPanesState
 import dev.kyralabs.pingogram.core.ui.component.HideNavigationBar
+import dev.kyralabs.pingogram.core.ui.component.NavigationBarGestureReveal
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
 import kotlinx.coroutines.CoroutineScope
@@ -186,9 +187,9 @@ internal fun rememberChatOverList(
     val specs =
         remember(motionScheme) {
             ChatOverList.Springs(
-                enter = dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec,
-                exit = dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec,
-                gestureExit = dev.kyralabs.pingogram.core.ui.theme.pageProgressSpec,
+                enter = dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec,
+                exit = dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec,
+                gestureExit = dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec,
                 instant = snap(),
             )
         }
@@ -219,9 +220,15 @@ internal fun ChatOverListLayout(
 ) {
     // Read here, not in the layout around, so closing composes only this.
     val open = overList.chatId != null
-    // The bottom bar returns only once the cover has folded away;
-    // popping it in at Back's first frame read as a flash.
-    HideNavigationBar(hidden = open || overList.panes.coverShown)
+    // The bottom bar hides as the cover comes in and returns on the
+    // cover's own way-out progress (stage 4.1b): finger seek, committed
+    // gesture and Back all reveal it with the same fraction the cover
+    // has left, so it never waits for the slide to finish and then
+    // starts a second motion. It starts below the screen edge, so
+    // Back's first frame still shows no flash of it.
+    HideNavigationBar(hidden = open)
+    val barReveal = remember(overList) { { overList.panes.barReveal() } }
+    NavigationBarGestureReveal(barReveal)
     PredictiveBackHandler(enabled = open) { events ->
         var gesture = false
         var button = false

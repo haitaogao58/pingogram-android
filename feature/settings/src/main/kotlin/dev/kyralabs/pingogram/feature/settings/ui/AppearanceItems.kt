@@ -295,6 +295,9 @@ internal fun SwitchItem(
                 .liquidGlass(
                     shape = GlassRowShape,
                     tint = MaterialTheme.colorScheme.surface.copy(alpha = 0.38f),
+                    // Fallback glass: sampling behind the row text embossed
+                    // the glyphs (stage 4.1, owner screenshot).
+                    sampleBackdrop = false,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
         bottomAction = preview?.let { { it() } },

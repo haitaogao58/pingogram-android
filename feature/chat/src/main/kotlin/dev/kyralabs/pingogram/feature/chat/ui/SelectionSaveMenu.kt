@@ -1,6 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.ui.glass.GlassCanonical
+import dev.kyralabs.pingogram.core.ui.glass.GlassToolbarIconButton
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.DropdownMenu
@@ -38,11 +38,7 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
     val label = stringResource(R.string.selection_action_save)
     Box {
         ToolbarTooltip(label) {
-            ChatGlassIconButton(
-                onClick = { open = true },
-                tint = MaterialTheme.colorScheme.surface.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA),
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            ) {
+            GlassToolbarIconButton(onClick = { open = true }) {
                 Icon(painter = painterResource(UiR.drawable.ic_download), contentDescription = label)
             }
         }

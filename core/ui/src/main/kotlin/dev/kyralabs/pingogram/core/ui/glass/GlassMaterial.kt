@@ -1,6 +1,8 @@
 package dev.kyralabs.pingogram.core.ui.glass
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -52,7 +54,7 @@ import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.SelectableChipElevation
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.Text
+import androidx.compose.material3.Icon
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
@@ -62,12 +64,14 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.Switch as MiuixSwitch
+import dev.kyralabs.pingogram.core.ui.R
 import androidx.compose.material3.ListItem as MaterialListItem
 import androidx.compose.material3.OutlinedTextField as MaterialOutlinedTextField
 import androidx.compose.material3.SegmentedListItem as MaterialSegmentedListItem
@@ -354,6 +358,9 @@ private fun chipImpl(
             GlassCanonical.surfaceTint(MaterialTheme.colorScheme)
         },
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+        // Chips are small and numerous; fallback glass keeps their edges
+        // clean where a 28 dp lens on a 32 dp chip fringed (stage 4.1).
+        sampleBackdrop = false,
     ) {
         leadingIcon?.invoke()
         label()
@@ -437,6 +444,10 @@ fun GlassMaterialCheckbox(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Stage 4.1: a 24 dp control must not refract — the 28 dp lens on a
+    // 24 dp box fringed rainbow at the edge and washed the ring white
+    // (owner screenshot). Fallback glass plus a smooth explicit ring:
+    // outline while unchecked, primary while checked.
     Box(
         modifier = modifier
             .size(24.dp)
@@ -449,6 +460,13 @@ fun GlassMaterialCheckbox(
                 } else {
                     GlassCanonical.surfaceTint(scheme)
                 },
+                sampleBackdrop = false,
+                edgeAlpha = 0f,
+            )
+            .border(
+                width = 2.dp,
+                color = if (checked) scheme.primary else scheme.outline.copy(alpha = 0.75f),
+                shape = RoundedCornerShape(7.dp),
             )
             .then(
                 if (onCheckedChange != null) {
@@ -464,7 +482,14 @@ fun GlassMaterialCheckbox(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        if (checked) Text("✓", color = scheme.onPrimary)
+        if (checked) {
+            Icon(
+                painter = painterResource(R.drawable.ic_check),
+                contentDescription = null,
+                tint = scheme.onPrimary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
     }
 }
 
@@ -478,6 +503,10 @@ fun GlassMaterialRadioButton(
     interactionSource: MutableInteractionSource? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
+    // Stage 4.1: as the checkbox — no refraction on a 24 dp circle (the
+    // lens fringed and the unselected ring washed white, owner
+    // screenshot). A smooth explicit ring instead: outline while
+    // unselected, primary with a solid dot while selected.
     Box(
         modifier = modifier
             .size(24.dp)
@@ -490,6 +519,13 @@ fun GlassMaterialRadioButton(
                 } else {
                     GlassCanonical.surfaceTint(scheme)
                 },
+                sampleBackdrop = false,
+                edgeAlpha = 0f,
+            )
+            .border(
+                width = 2.dp,
+                color = if (selected) scheme.primary else scheme.outline.copy(alpha = 0.75f),
+                shape = CircleShape,
             )
             .then(
                 if (onClick != null) {
@@ -505,7 +541,7 @@ fun GlassMaterialRadioButton(
                 Modifier
                     .size(10.dp)
                     .clip(CircleShape)
-                    .liquidGlass(shape = CircleShape, tint = scheme.onPrimary.copy(alpha = 0.9f)),
+                    .background(scheme.primary),
             )
         }
     }
@@ -570,6 +606,9 @@ fun GlassMaterialCard(
             .liquidGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+                // Cards are large text surfaces: fallback glass keeps the
+                // text crisp and the edge clean (stage 4.1).
+                sampleBackdrop = false,
             ),
         content = content,
     )
@@ -594,6 +633,7 @@ fun GlassMaterialCard(
             .liquidGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, MaterialTheme.colorScheme.surface.copy(alpha = 0.38f)),
+                sampleBackdrop = false,
             )
             .then(
                 Modifier.toggleable(value = false, enabled = enabled, role = Role.Button, onValueChange = { onClick() }),

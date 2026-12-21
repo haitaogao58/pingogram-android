@@ -27,7 +27,6 @@ import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -153,7 +152,7 @@ object GlassSprings {
     val slide get() = spring<Float>(dampingRatio = slideDamping, stiffness = 340f)
 
     // Stage 4.0: page transitions are not springs and not defined here —
-    // PageMotion.kt owns the one linear page clock (260ms, enter = exit).
+    // PageMotion.kt owns the one page clock (320ms soft ease-out, enter = exit).
     // The springs below are only where elasticity is the point: press,
     // the bottom-bar indicator, small popups, list item placement.
     /** Press in: KSU/Kyant pressProgress, critically damped and fast. */
@@ -309,7 +308,11 @@ object GlassCanonical {
     const val SELECTED_TINT_ALPHA = 0.32f
     const val PRIMARY_TINT_ALPHA = 0.5f
     const val REFRACTION_SCALE = 1f
-    const val IN_PAGE_EDGE_ALPHA = 0f
+    // Stage 4.1: restored from 0 — with no outline edge, in-page glass was
+    // only the hard white rim, which read rough and washed out on light
+    // surfaces (owner: 边缘有点粗糙). The bar passes edgeAlpha 0 explicitly
+    // and stays canonical; in-page surfaces get this soft silhouette.
+    const val IN_PAGE_EDGE_ALPHA = 0.6f
 
     fun surfaceTint(colors: ColorScheme): Color =
         colors.surfaceContainerHigh.copy(alpha = SURFACE_TINT_ALPHA)
@@ -643,9 +646,11 @@ private fun DrawScope.drawGlassSurface(tint: Color, press: Float, body: Color = 
     drawRect(tint.copy(alpha = (tint.alpha * p.tintScale).coerceIn(0f, 1f)))
     drawRect(
         brush = Brush.verticalGradient(
-            0f to Color.White.copy(alpha = (p.sheen + 0.07f * press).coerceIn(0f, 1f)),
-            0.45f to Color.Transparent,
-            1f to Color.Black.copy(alpha = 0.03f),
+            // Stage 4.1: gentler sheen — the full-strength top band behind
+            // row text read as an embossed ghost of the glyphs.
+            0f to Color.White.copy(alpha = (p.sheen * 0.65f + 0.07f * press).coerceIn(0f, 1f)),
+            0.5f to Color.Transparent,
+            1f to Color.Black.copy(alpha = 0.02f),
         )
     )
 }
@@ -656,16 +661,17 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
         ?.topStart?.toPx(size, this)
         ?.coerceAtMost(size.minDimension / 2f)
         ?: size.minDimension / 2f
-    // Stage 1.1/1.2: a white highlight alone is invisible on the light theme's
-    // near-white surfaces, and outlineVariant there is near-white too (owner
-    // screenshots: folder capsule / header circles looked like bare icons/text).
-    // The silhouette is the darker outline role at a readable alpha, plus a
-    // soft bottom shade inside the rim (a drop shadow would be clipped by the
-    // clip(shape) every caller applies before liquidGlass).
+    // Stage 4.1 edge polish (owner: 原型不光滑，边缘有点粗糙): every stroke
+    // is inset by half its width so the clip every caller applies cannot
+    // shear its outer half into a hard aliased line, and the alphas are
+    // softened so the rim is a gradient of light, not a white wire. The
+    // silhouette is the outline role at a readable alpha (a white rim
+    // alone is invisible on the light theme), plus a soft bottom shade
+    // inside the rim.
     if (edgeAlpha > 0f) {
-        val edgeInset = 0.75.dp.toPx()
+        val edgeInset = 0.5.dp.toPx()
         drawRoundRect(
-            color = edge.copy(alpha = 0.55f * edgeAlpha),
+            color = edge.copy(alpha = 0.38f * edgeAlpha),
             topLeft = Offset(edgeInset, edgeInset),
             size = androidx.compose.ui.geometry.Size(size.width - 2 * edgeInset, size.height - 2 * edgeInset),
             cornerRadius = CornerRadius(
@@ -674,12 +680,12 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
             ),
             style = Stroke(width = 1.dp.toPx()),
         )
-        val shadeInset = 2.25.dp.toPx()
+        val shadeInset = 2.75.dp.toPx()
         drawRoundRect(
             brush = Brush.verticalGradient(
                 0f to Color.Transparent,
                 0.55f to Color.Transparent,
-                1f to Color.Black.copy(alpha = 0.16f * edgeAlpha),
+                1f to Color.Black.copy(alpha = 0.10f * edgeAlpha),
             ),
             topLeft = Offset(shadeInset, shadeInset),
             size = androidx.compose.ui.geometry.Size(size.width - 2 * shadeInset, size.height - 2 * shadeInset),
@@ -687,24 +693,32 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float, edge: Color
                 (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
                 (cornerRadiusPx - shadeInset).coerceAtLeast(0f),
             ),
-            style = Stroke(width = 2.dp.toPx()),
+            style = Stroke(width = 2.5.dp.toPx()),
         )
     }
-    // AiYuPlayer drawGlassHighlight verbatim (v1.4.3: 1.5dp white rim
-    // 1.0 -> 0.35 -> 0.75, no inset): stage2.5's ambient dark rim +
-    // thickness band + resting inner shadow were not player-verified.
+    // The white rim, inset so it sits inside the silhouette and fades
+    // around the corner instead of clipping against it. edgeAlpha 0 is
+    // the canonical navigation bar: its rim stays byte-for-byte the
+    // approved original (no inset, full-strength gradient).
+    val canonical = edgeAlpha == 0f
+    val rimInset = if (canonical) 0f else 0.625.dp.toPx()
     drawRoundRect(
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = ((if (canonical) 1f else 0.8f) * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = ((if (canonical) 0.35f else 0.22f) * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = ((if (canonical) 0.75f else 0.5f) * h).coerceIn(0f, 1f)),
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),
         ),
-        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-        style = Stroke(width = 1.5.dp.toPx()),
+        topLeft = Offset(rimInset, rimInset),
+        size = androidx.compose.ui.geometry.Size(size.width - 2 * rimInset, size.height - 2 * rimInset),
+        cornerRadius = CornerRadius(
+            (cornerRadiusPx - rimInset).coerceAtLeast(0f),
+            (cornerRadiusPx - rimInset).coerceAtLeast(0f),
+        ),
+        style = Stroke(width = (if (canonical) 1.5f else 1.25f).dp.toPx()),
     )
 }
 
@@ -855,8 +869,8 @@ fun GlassButton(
                     shape = shape,
                     tint = tint,
                     pressProgress = press,
-                    pressScaleX = 1.045f,
-                    pressScaleY = 0.965f,
+                    pressScaleX = 1.03f,
+                    pressScaleY = 0.97f,
                     sampleBackdrop = sampleBackdrop,
                     refractionScale = refractionScale,
                 )
@@ -920,8 +934,8 @@ fun GlassIconButton(
                     shape = shape,
                     tint = tint,
                     pressProgress = press,
-                    pressScaleX = 1.12f,
-                    pressScaleY = 1.12f,
+                    pressScaleX = 1.03f,
+                    pressScaleY = 0.97f,
                     sampleBackdrop = sampleBackdrop,
                     refractionScale = refractionScale,
                 )
@@ -1186,7 +1200,7 @@ fun GlassSlider(
                 .fillMaxWidth()
                 .height(trackHeight)
                 .clip(RoundedCornerShape(50))
-                .liquidGlass(shape = RoundedCornerShape(50))
+                .liquidGlass(shape = RoundedCornerShape(50), sampleBackdrop = false)
         ) {
             // Glowing fill.
             Box(
@@ -1217,6 +1231,9 @@ fun GlassSlider(
                 .liquidGlass(
                     shape = CircleShape,
                     tint = GlassCanonical.selectedTint(MaterialTheme.colorScheme),
+                    // A 30 dp thumb refracting with a 28 dp lens fringes;
+                    // the droplet is fallback glass with a clean rim.
+                    sampleBackdrop = false,
                 )
         )
     }

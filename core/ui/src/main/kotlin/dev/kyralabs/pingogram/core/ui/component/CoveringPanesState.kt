@@ -151,6 +151,19 @@ class CoveringPanesState(
     }
 
     /**
+     * How far the bottom bar should be revealed by this cover's way out
+     * (0 hidden under the cover, 1 fully back), read in the draw phase:
+     * the back gesture's seek while a finger holds it, then the leaving
+     * progress once committed or Back is pressed — the bar rises on the
+     * same progress the cover leaves on, never a clock of its own.
+     */
+    fun barReveal(): Float =
+        when (val back = backProgress) {
+            null -> if (!isCovering && progress.value > 0f) 1f - progress.value else 0f
+            else -> back
+        }.coerceIn(0f, 1f)
+
+    /**
      * The back gesture was cancelled: the cover returns from where the gesture left it to in, on [spec], and the layer
      * below goes back to costing nothing once it is there. A new gesture ([startBack]) or [uncover] takes over from
      * wherever it is, once the caller has cancelled this.

@@ -292,7 +292,7 @@ fun GlassMaterialToggleButton(
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .liquidGlass(shape = RoundedCornerShape(50), tint = tint),
+            .liquidGlass(shape = RoundedCornerShape(50), tint = tint, sampleBackdrop = false),
     ) {
         MaterialToggleButton(
             checked = checked,

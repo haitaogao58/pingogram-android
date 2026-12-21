@@ -5,6 +5,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
@@ -31,6 +32,16 @@ class NavigationBarVisibility {
     internal fun releaseHide() {
         hideRequests--
     }
+
+    /**
+     * A cover's way-out progress revealing the bar (stage 4.1b), read in
+     * the draw phase: while a chat cover leaves — finger seek, committed
+     * gesture or Back — the bar rises on that same progress instead of
+     * waiting for the cover to finish and starting a clock of its own.
+     * Null when no cover is registered.
+     */
+    var gestureReveal by mutableStateOf<(() -> Float)?>(null)
+        internal set
 }
 
 /**
@@ -51,5 +62,23 @@ fun HideNavigationBar(hidden: Boolean) {
     DisposableEffect(visibility) {
         visibility.requestHide()
         onDispose { visibility.releaseHide() }
+    }
+}
+
+/**
+ * Registers [reveal] as the progress revealing the floating navigation
+ * bar while a cover leaves over it (see
+ * [NavigationBarVisibility.gestureReveal]); unregisters on leaving the
+ * composition. The lambda must be stable and read state in the draw
+ * phase, so registering never recomposes the shell per frame.
+ */
+@Composable
+fun NavigationBarGestureReveal(reveal: () -> Float) {
+    val visibility = LocalNavigationBarVisibility.current
+    DisposableEffect(visibility, reveal) {
+        visibility.gestureReveal = reveal
+        onDispose {
+            if (visibility.gestureReveal === reveal) visibility.gestureReveal = null
+        }
     }
 }
