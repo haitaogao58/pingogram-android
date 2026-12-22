@@ -69,7 +69,7 @@ internal fun ScheduledMessagesBar(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                 .padding(horizontal = spacing.medium),
         verticalAlignment = Alignment.CenterVertically,

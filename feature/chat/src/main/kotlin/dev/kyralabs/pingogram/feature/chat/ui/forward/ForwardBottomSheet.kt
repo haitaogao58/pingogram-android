@@ -120,29 +120,18 @@ internal fun ForwardBottomSheet(
     }
     var linking by remember { mutableStateOf<TextRange?>(null) }
     PingogramBottomSheet(onDismissRequest = { currentOnEvent(ForwardEvent.Dismiss) }, sheetState = sheetState) {
-        // Liquid glass (stage 2): the sheet's content sits on an inset fallback-glass panel (a
-        // separate window cannot sample the backdrop; the sheet surface itself is core's).
-        Box(
-            Modifier
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 8.dp)
-                .chatGlass(
-                    shape = RoundedCornerShape(28.dp),
-                    tint = GlassTint.Selected,
-                    sampling = GlassSampling.Fallback,
-                ).padding(top = 8.dp),
-        ) {
-            Column {
-                ForwardContent(
-                    sheet = sheet,
-                    query = query,
-                    comment = comment,
-                    onEvent = onEvent,
-                    onSend = send,
-                    onLink = { linking = it },
-                )
-            }
-        }
+        // Stage 6.0: no inset panel — the sheet body itself is the one
+        // snapshot-glass surface (PingogramBottomSheet); a second thin
+        // Selected panel inside it read as flat translucent plastic with
+        // the chat showing through.
+        ForwardContent(
+            sheet = sheet,
+            query = query,
+            comment = comment,
+            onEvent = onEvent,
+            onSend = send,
+            onLink = { linking = it },
+        )
     }
     linking?.let { selection ->
         LinkDialog(

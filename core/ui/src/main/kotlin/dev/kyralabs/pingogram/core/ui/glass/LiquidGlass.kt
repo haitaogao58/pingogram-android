@@ -480,7 +480,7 @@ enum class GlassTint {
         Error -> scheme.errorContainer.copy(alpha = 0.45f)
         ErrorStrong -> scheme.error.copy(alpha = 0.85f)
         Menu -> scheme.surface.copy(alpha = 0.52f) // stage 5.5: over blurred wallpaper snapshot
-        Sheet -> scheme.surface.copy(alpha = 0.48f) // stage 5.5: over blurred wallpaper snapshot
+        Sheet -> scheme.surface.copy(alpha = 0.58f) // stage 6.0: thicker over the snapshot so nothing behind reads through
         Dialog -> scheme.surface.copy(alpha = 0.58f) // stage 5.5: over blurred wallpaper snapshot
         Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
         Row -> scheme.surface.copy(alpha = 0.38f)

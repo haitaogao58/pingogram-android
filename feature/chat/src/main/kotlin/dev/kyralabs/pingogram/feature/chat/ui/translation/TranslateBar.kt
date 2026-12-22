@@ -87,7 +87,7 @@ internal fun TranslateBarStrip(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .clickable(role = Role.Button) {
                     haptics.performHapticFeedback(
                         if (isOn) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,

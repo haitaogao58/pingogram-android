@@ -104,17 +104,8 @@ internal fun MessageActionsBottomSheet(
         },
         sheetState = sheetState,
     ) {
-        // Liquid glass (stage 2): inset fallback-glass panel in the sheet (separate window).
-        Box(
-            Modifier
-                .padding(horizontal = 8.dp)
-                .padding(bottom = 8.dp)
-                .chatGlass(
-                    shape = RoundedCornerShape(28.dp),
-                    tint = GlassTint.Selected,
-                    sampling = GlassSampling.Fallback,
-                ).padding(top = 4.dp),
-        ) {
+        // Stage 6.0: no inset panel; the sheet body is the one snapshot
+        // glass surface (see ForwardBottomSheet).
         AnimatedContent(
             targetState = sheet.showsPicker && sheet.picker != null,
             transitionSpec = {
@@ -134,7 +125,6 @@ internal fun MessageActionsBottomSheet(
             } else {
                 ActionsContent(sheet, choose, onExpand = { currentOnEvent(ChatEvent.ExpandReactions) })
             }
-        }
         }
     }
 }
@@ -239,12 +229,9 @@ private fun ActionItem(
         // window cannot sample the backdrop).
         modifier =
             Modifier
-                .padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp)
-                .chatGlass(
-                    shape = RoundedCornerShape(20.dp),
-                    tint = GlassTint.Selected,
-                    sampling = GlassSampling.Fallback,
-                ),
+                .padding(horizontal = MaterialTheme.spacing.small, vertical = 2.dp),
+        glassTint = GlassTint.Card,
+        glassSampling = GlassSampling.Fallback,
         leadingContent = { Icon(painterResource(action.icon), contentDescription = null) },
         colors =
             ListItemDefaults.colors(

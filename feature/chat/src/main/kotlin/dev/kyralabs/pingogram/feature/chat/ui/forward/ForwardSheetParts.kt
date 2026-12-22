@@ -71,17 +71,13 @@ internal fun ForwardTargetRow(
     ListItem(
         checked = selected,
         onCheckedChange = { onToggle() },
-        // Liquid glass (stage 2): each target is a fallback-glass card in the sheet; the picked
-        // one in deeper secondary glass.
-        modifier =
-            modifier
-                .padding(insets)
-                .chatGlass(
-                    shape = RoundedCornerShape(24.dp),
-                    tint =
-                        if (selected) GlassTint.SelectedStrong else GlassTint.Selected,
-                    sampling = GlassSampling.Fallback,
-                ),
+        // Stage 6.0: one glass layer only, through the wrapper's own
+        // glassRow (the old modifier chatGlass stacked a second thin
+        // Selected layer under it). Card tint sits readable on the
+        // sheet's snapshot glass; picked rows go deeper secondary.
+        modifier = modifier.padding(insets),
+        glassTint = if (selected) GlassTint.SelectedStrong else GlassTint.Card,
+        glassSampling = GlassSampling.Fallback,
         leadingContent = {
             Avatar(
                 photo = target.photo,

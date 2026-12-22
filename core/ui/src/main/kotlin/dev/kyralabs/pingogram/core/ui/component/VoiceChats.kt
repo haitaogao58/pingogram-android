@@ -175,7 +175,7 @@ fun VoiceChatBar(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .clickable(onClick = onJoin)
                 .clearAndSetSemantics {
                     contentDescription = description

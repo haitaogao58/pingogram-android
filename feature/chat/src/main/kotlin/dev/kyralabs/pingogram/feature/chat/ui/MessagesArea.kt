@@ -1,24 +1,19 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.IntState
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.testTag
 import dev.kyralabs.pingogram.core.ui.component.VoiceChatBarSlot
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -38,13 +33,20 @@ import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackUi
 
 /**
  * The messages, between the bars and the composer. A photo, video or GIF going to or from the media viewer ends within
- * them, below the [topBars] and above the composer; files dragged from another app drop on all of them, where the chat
- * takes attachments (board 35a). The conversation's [topBars] (its action bar, the voice chat, pinned messages,
- * translate, scheduled messages and welcome pack bars) float over their top in one stack, as the composer's bars over
- * their bottom (`docs/DESIGN_SYSTEM.md` §6): the messages run under them, and the list's top padding grows by the
- * stack's height.
+ * them, below the top bars and above the composer; files dragged from another app drop on all of them, where the chat
+ * takes attachments (board 35a). The conversation's top bars (its action bar, the voice chat, pinned messages,
+ * translate, scheduled messages and welcome pack bars, [ConversationTopBars]) float over their top in one stack, as
+ * the composer's bars over their bottom (`docs/DESIGN_SYSTEM.md` §6): the messages run under them, and the list's top
+ * padding grows by the stack's height ([topBarsHeight], measured by the scaffold that draws the stack).
+ *
+ * Stage 6.2: the stack itself is drawn by `ChatScaffold`, as a sibling overlay outside this sheet's recording, not
+ * here. Inside the sheet the only backdrop on offer was the wallpaper-only one the bubbles sample, so the pinned bar
+ * (and every bar in the stack) refracted the bare wallpaper and painted it opaquely over the messages scrolling
+ * behind it — on a plain theme-color wallpaper, a flat opaque pill the owner could not see through. Outside the
+ * recording the stack samples the screen backdrop (wallpaper and messages together), exactly as the top bar capsule
+ * and the composer already do.
  */
-@Suppress("LongParameterList") // The state and the list's parts, the overlay drawn above them and the top bars.
+@Suppress("LongParameterList") // The state and the list's parts, the overlay drawn above them, the bars' height.
 @Composable
 internal fun ColumnScope.MessagesArea(
     state: ChatUiState,
@@ -54,12 +56,10 @@ internal fun ColumnScope.MessagesArea(
     contentPadding: PaddingValues,
     nextChannel: NextChannel?,
     onSearch: (() -> Unit)?,
+    topBarsHeight: IntState,
     overlay: @Composable () -> Unit,
-    topBars: @Composable ColumnScope.() -> Unit,
 ) {
     val drop = rememberChatDropState()
-    // The top bars' height with their insets, 0 while none shows: read in layout, by the list and the date pill.
-    val topBarsHeight = remember { mutableIntStateOf(0) }
     val density = LocalDensity.current
     val typingPadding = contentPadding.withTypingRoom(state.typing).withJumpRoom(state.content)
     val bodyPadding = remember(typingPadding, density) { FloatingTopPadding(typingPadding, topBarsHeight, density) }
@@ -76,15 +76,6 @@ internal fun ColumnScope.MessagesArea(
     ) {
         ChatBody(state, onEvent, listState, bubbleResources, bodyPadding, nextChannel, topBarsHeight, onSearch)
         MessagesBottom(state.typing, contentPadding)
-        Column(
-            modifier =
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .onSizeChanged { topBarsHeight.intValue = it.height }
-                    .testTag(TOP_BARS_TEST_TAG),
-            content = topBars,
-        )
         overlay()
         ChatDropZone(
             drop,

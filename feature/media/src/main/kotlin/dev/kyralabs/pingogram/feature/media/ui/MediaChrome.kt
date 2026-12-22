@@ -16,7 +16,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -76,10 +80,14 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.max
 import dev.kyralabs.pingogram.core.domain.model.FormattedText
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.link.rememberAppLinkListener
 import dev.kyralabs.pingogram.core.ui.text.rememberFormattedTextStyles
 import dev.kyralabs.pingogram.core.ui.text.resolve
@@ -105,28 +113,42 @@ internal fun ViewerTopBar(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val overlay = MaterialTheme.pingogramColors.mediaOverlay
-    TopAppBar(
-        title = { if (item != null) ViewerTitle(item) },
-        modifier = modifier.background(Brush.verticalGradient(listOf(overlay, Color.Transparent))),
-        navigationIcon = {
-            IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
-                Icon(
-                    painter = painterResource(UiR.drawable.ic_close),
-                    contentDescription = stringResource(R.string.media_back),
-                )
-            }
-        },
-        actions = {
-            if (position != null) PositionChip(positionText(position))
-        },
-        expandedHeight = titleHeight(),
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                containerColor = Color.Transparent,
-                scrolledContainerColor = Color.Transparent,
-            ),
-    )
+    // Stage 6.1 (owner: 顶栏线都被剪断了): the bar is a floating glass pill inset from
+    // the screen edges, clip and glass the same RoundedCornerShape, so the rim/highlight
+    // is never cut by the window bounds and the position chip sits fully inside. The
+    // strip glass of the wrapper is off (glassEnabled) — one layer only. Title keeps
+    // its ellipsis; the chip is single-line and cannot push past the pill.
+    val pillShape = RoundedCornerShape(28.dp)
+    Box(
+        modifier
+            .fillMaxWidth()
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    ) {
+        TopAppBar(
+            title = { if (item != null) ViewerTitle(item) },
+            modifier = Modifier.clip(pillShape).canonicalGlass(shape = pillShape, tint = GlassTint.TopBar, sampling = GlassSampling.Half, elevationHint = 1f),
+            navigationIcon = {
+                IconButton(onClick = onBack, shapes = IconButtonDefaults.shapes()) {
+                    Icon(
+                        painter = painterResource(UiR.drawable.ic_close),
+                        contentDescription = stringResource(R.string.media_back),
+                    )
+                }
+            },
+            actions = {
+                if (position != null) PositionChip(positionText(position))
+            },
+            expandedHeight = titleHeight(),
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            glassEnabled = false,
+            colors =
+                TopAppBarDefaults.topAppBarColors(
+                    containerColor = Color.Transparent,
+                    scrolledContainerColor = Color.Transparent,
+                ),
+        )
+    }
 }
 
 /** The sender and the date, one heading for screen readers. */

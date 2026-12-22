@@ -74,7 +74,7 @@ internal fun ListenBar(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .semantics { paneTitle = pane }
                 .padding(start = spacing.medium),
         verticalAlignment = Alignment.CenterVertically,

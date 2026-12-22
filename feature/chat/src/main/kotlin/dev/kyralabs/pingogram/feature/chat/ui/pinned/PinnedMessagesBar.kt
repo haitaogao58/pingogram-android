@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.util.fastCoerceIn
 import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -108,10 +109,15 @@ internal fun PinnedMessagesBar(
             modifier
                 .fillMaxWidth()
                 .heightIn(min = MaterialTheme.sizes.composerField)
-                // Liquid glass (stage 2): the pinned bar refracts the messages scrolling under it.
+                // Liquid glass: Half-tier true refraction, the top bar capsule's tint. Stage 6.2:
+                // the bar stack is drawn outside the sheet recording (ChatScaffold overlay), so
+                // this samples the screen backdrop — the wallpaper and the messages scrolling
+                // under the bar together — not the wallpaper-only backdrop the bubbles use,
+                // which painted the bare wallpaper opaquely over those messages.
                 .chatGlass(
                     shape = CircleShape,
                     tint = GlassTint.Surface,
+                    sampling = GlassSampling.Half,
                 )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }
                 .semantics {

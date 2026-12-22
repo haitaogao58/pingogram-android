@@ -219,9 +219,12 @@ fun GlassMaterialTopAppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
     expandedHeight: Dp = TopAppBarDefaults.TopAppBarExpandedHeight,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    // Stage 6.1: a caller that wraps the bar in its own glass pill (media viewer)
+    // turns the strip glass off so there is exactly one glass layer, same shape.
+    glassEnabled: Boolean = true,
 ) = MaterialTopAppBar(
     title = title,
-    modifier = modifier.topBarGlass(colors),
+    modifier = if (glassEnabled) modifier.topBarGlass(colors) else modifier,
     navigationIcon = navigationIcon,
     actions = actions,
     windowInsets = windowInsets,

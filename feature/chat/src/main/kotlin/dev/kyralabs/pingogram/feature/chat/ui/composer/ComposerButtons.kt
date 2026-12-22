@@ -44,6 +44,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 
 // The buttons of the composer: sending, with its menu of other ways to send, saving an edit, and those in the pill.
 
+/**
  * The send button, the composer's 56 dp round button (`IconButtonDefaults.mediumContainerSize`, `primary`,
  * `docs/DESIGN_SYSTEM.md` §6 Composer): a tap sends, a long press (with its haptic) opens the menu of other
  * ways to send below it (without sound, or with sound while messages go silently by default, [onSendSound]; at a

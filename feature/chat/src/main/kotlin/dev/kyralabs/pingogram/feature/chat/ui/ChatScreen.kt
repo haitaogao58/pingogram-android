@@ -40,6 +40,7 @@ import androidx.compose.runtime.IntState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -47,6 +48,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import dev.kyralabs.pingogram.core.common.result.DomainError
@@ -335,6 +338,9 @@ private fun ChatScaffold(
     // jump button sample them from their Scaffold slots (siblings outside
     // the recording), so bubbles bend at the controls' rims.
     val screenBackdrop = rememberGlassBackdrop()
+    // The floating top bars' stack height with its insets, 0 while none shows: measured on the
+    // overlay stack below, read in layout by the list and the date pill (FloatingTopPadding).
+    val topBarsHeight = remember { mutableIntStateOf(0) }
     // Over a Telegram wallpaper (docs/DESIGN_SYSTEM.md §13.5) the wallpaper fills the window, blurred behind the top
     // bar, which takes the scheme of its brightness, and the sheet and the composer let it show through.
     ConversationBackdropBox(modifier) {
@@ -384,37 +390,73 @@ private fun ChatScaffold(
             // Centred on the conversation's pane, "@" stacked above (docs/DESIGN_SYSTEM.md §13.5 "Jump buttons").
             floatingActionButtonPosition = FabPosition.Center,
         ) { innerPadding ->
-          Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
-            // The messages' sheet on the conversation's wallpaper, which shows blurred around it over a Telegram one.
-            ConversationSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { padding ->
-                Column(Modifier.fillMaxSize()) {
-                    // The search the top bar's More options opens, outside search and selection mode.
-                    val onSearch = { onEvent(ChatSearchEvent.Open) }.takeIf { search == null && selection == null }
-                    MessagesArea(state, onEvent, listState, bubbleResources, padding, nextChannel, onSearch, overlay) {
-                        ConversationTopBars(state, onEvent, padding, onOpenScheduledMessages, welcome, onWelcomeEvent)
+          Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().glassContentSource(screenBackdrop)) {
+                // The messages' sheet on the conversation's wallpaper, which shows blurred around it over a Telegram one.
+                ConversationSheet(innerPadding, Modifier.consumeWindowInsets(innerPadding)) { padding ->
+                    Column(Modifier.fillMaxSize()) {
+                        // The search the top bar's More options opens, outside search and selection mode.
+                        val onSearch = { onEvent(ChatSearchEvent.Open) }.takeIf { search == null && selection == null }
+                        MessagesArea(
+                            state, onEvent, listState, bubbleResources, padding, nextChannel, onSearch,
+                            topBarsHeight, overlay,
+                        )
                     }
                 }
             }
-            // Stage 5.3: cached messages are already on screen; this small glass pill is the only sign the
-            // opening refresh is still running behind them. It never blocks or covers the list.
-            val syncing = (state.content as? ChatContent.Content)?.isSyncing == true
-            if (syncing) {
-                Row(
+            // Stage 6.2 (owner: 置顶消息不透明，透不过背景): the floating top bars' stack
+            // (pinned, voice, keyword, translate, scheduled, welcome) is a sibling overlay
+            // OUTSIDE the recording above, sampling the screen backdrop — wallpaper and the
+            // messages scrolling behind the bars together, Half tier, the top bar capsule's
+            // own position relationship. Drawn inside the sheet (as before) the only
+            // backdrop in scope was the wallpaper-only one the bubbles sample, so each bar
+            // refracted the bare wallpaper and painted it over the messages: on a plain
+            // wallpaper an opaque flat pill, nothing of the conversation showing through.
+            // The stack keeps the sheet's insets: this column starts where the sheet does
+            // (innerPadding's top) and the bars take the sheet content padding (its sides
+            // and bottom, the small top gap) exactly as they did inside it, so nothing moves.
+            val direction = LocalLayoutDirection.current
+            val barsPadding =
+                PaddingValues(
+                    start = innerPadding.calculateStartPadding(direction),
+                    top = MaterialTheme.spacing.small,
+                    end = innerPadding.calculateEndPadding(direction),
+                    bottom = innerPadding.calculateBottomPadding(),
+                )
+            CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+                Column(
                     modifier =
                         Modifier
                             .align(Alignment.TopCenter)
-                            .padding(top = innerPadding.calculateTopPadding() + 8.dp)
-                            .chatGlass(shape = RoundedCornerShape(50), tint = GlassTint.Surface)
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                            .fillMaxWidth()
+                            .padding(top = innerPadding.calculateTopPadding())
+                            .onSizeChanged { topBarsHeight.intValue = it.height }
+                            .testTag(TOP_BARS_TEST_TAG),
                 ) {
-                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = stringResource(R.string.chat_updating),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+                    ConversationTopBars(state, onEvent, barsPadding, onOpenScheduledMessages, welcome, onWelcomeEvent)
+                }
+                // Stage 5.3: cached messages are already on screen; this small glass pill is the only sign the
+                // opening refresh is still running behind them. It never blocks or covers the list. Stage 6.2:
+                // it joins the overlay, sampling the same screen backdrop as the bars under it.
+                val syncing = (state.content as? ChatContent.Content)?.isSyncing == true
+                if (syncing) {
+                    Row(
+                        modifier =
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = innerPadding.calculateTopPadding() + 8.dp)
+                                .chatGlass(shape = RoundedCornerShape(50), tint = GlassTint.Surface)
+                                .padding(horizontal = 12.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.chat_updating),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
           }

@@ -43,6 +43,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.core.os.ConfigurationCompat
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.media.R
@@ -80,7 +83,7 @@ internal fun ZoomIndicator(
             Row(
                 modifier =
                     Modifier
-                        .background(MaterialTheme.pingogramColors.mediaOverlay, CircleShape)
+                        .canonicalGlass(shape = CircleShape, tint = GlassTint.TopBar, sampling = GlassSampling.Half)
                         .padding(MaterialTheme.spacing.small)
                         .padding(end = MaterialTheme.spacing.small),
                 verticalAlignment = Alignment.CenterVertically,
@@ -144,7 +147,7 @@ private fun ZoomLevel(zoom: ZoomState) {
         modifier =
             Modifier
                 .graphicsLayer { this.alpha = alpha }
-                .background(MaterialTheme.pingogramColors.mediaOverlay, CircleShape)
+                .canonicalGlass(shape = CircleShape, tint = GlassTint.TopBar, sampling = GlassSampling.Half)
                 .heightIn(min = FilterChipDefaults.Height)
                 .wrapContentHeight()
                 .padding(horizontal = MaterialTheme.spacing.medium),

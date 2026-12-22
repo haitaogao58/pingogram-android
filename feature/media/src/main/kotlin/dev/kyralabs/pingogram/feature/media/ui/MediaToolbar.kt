@@ -49,8 +49,7 @@ import dev.kyralabs.pingogram.feature.media.R
 
 /**
  * The viewer's actions on the current item (`docs/DESIGN_SYSTEM.md` §6, media viewer; owner decision D20): an
- * liquid-glass pill ([glassToolbarPill], stage 4.1; translucent fallback over the media, which is not a recorded
- * backdrop), at the bottom center below the caption, within thumb's
+ * liquid-glass pill ([glassToolbarPill], stage 4.1; Half-tier refraction of the pages, recorded as the backdrop since stage 6.1), at the bottom center below the caption, within thumb's
  * reach and clear of the media. Round icon buttons whose shape morphs while pressed, each named by its label for screen
  * readers and in a [PlainTooltip] on a long press or hover:
  *
@@ -80,7 +79,7 @@ internal fun ViewerToolbar(
         expanded = true,
         modifier =
             modifier.glassToolbarPill(
-                sampling = GlassSampling.Fallback,
+                sampling = GlassSampling.Half,
                 tint = GlassTint.TopBar,
             ),
         colors =

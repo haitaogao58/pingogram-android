@@ -21,6 +21,7 @@ import androidx.compose.material3.Scaffold
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -52,6 +53,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import dev.kyralabs.pingogram.core.domain.model.FileState
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.navigation.CoverBelow
 import dev.kyralabs.pingogram.core.ui.navigation.PostponeOverlayEnter
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -136,6 +140,14 @@ internal fun MediaViewerScreen(
         val zoom = remember { ZoomState() }
         val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
         val scrim = MaterialTheme.colorScheme.scrim
+        // Stage 6.1 (owner: 媒体页也是): the pages themselves are the recorded backdrop, so the
+        // top/bottom chrome refracts the photo under it like every other floating pill. The
+        // recording wraps only the pages; chrome sits in Scaffold slots outside it and samples
+        // via LocalGlassBackdrop — the chat screen's exact position relationship. Paging moves
+        // the recorded layer, so sampling follows the page turn. A playing video's surface is
+        // not Compose-drawn and cannot be recorded; its thumbnail/minithumbnail layers under it
+        // are, so video chrome refracts those (same colours, softened by the glass blur).
+        val mediaBackdrop = rememberGlassBackdrop()
         BoxWithConstraints(modifier.fillMaxSize().viewerKeys(zoom, zoomable = content?.current?.zooms == true, leave)) {
             val height = constraints.maxHeight.toFloat()
             Box(Modifier.matchParentSize().drawBehind { drawRect(scrim, alpha = 1f - dismiss.fraction(height)) })
@@ -145,12 +157,15 @@ internal fun MediaViewerScreen(
             CoverBelow(opaque)
             Scaffold(
                 topBar = {
+                  CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
                     Chrome(visible = chrome.visible || content == null, dismiss, height) {
                         // The position comes with the neighbouring pages, once the way in has settled.
                         ViewerTopBar(content?.current, content?.takeIf { settled }?.position, leave)
                     }
+                  }
                 },
                 bottomBar = {
+                  CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
                     if (content != null) {
                         // While zoomed the zoom's indicator takes the toolbar's place (board 25).
                         Chrome(visible = chrome.visible && !zoomed, dismiss, height, afterEnter = true) {
@@ -164,6 +179,7 @@ internal fun MediaViewerScreen(
                             )
                         }
                     }
+                  }
                 },
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 containerColor = Color.Transparent,
@@ -175,12 +191,20 @@ internal fun MediaViewerScreen(
                 val swipeUp = { onEvent(MediaViewerEvent.PictureInPicture) }
                 val exits = DismissExits(height, onBack, swipeUp.takeIf { canPictureInPicture && content.playsVideo })
                 DismissibleContent(dismiss, zoom, exits) {
-                    ViewerContent(state, chrome, zoom, onEvent, surface, Modifier.padding(innerPadding), dragOut)
+                    Box(Modifier.fillMaxSize().glassBackdropSource(mediaBackdrop)) {
+                        ViewerContent(state, chrome, zoom, onEvent, surface, Modifier.padding(innerPadding), dragOut)
+                    }
                     // Inside the dismissible content, so a swipe that starts on them still closes or goes to PiP.
-                    if (content != null) CenterChrome(content, chrome, dismiss, height, onEvent)
+                    if (content != null) {
+                        CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
+                            CenterChrome(content, chrome, dismiss, height, onEvent)
+                        }
+                    }
                 }
             }
-            ViewerZoomIndicator(zoom, visible = chrome.visible)
+            CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
+                ViewerZoomIndicator(zoom, visible = chrome.visible)
+            }
         }
         if (content != null) ViewerDialogs(content, onEvent)
     }

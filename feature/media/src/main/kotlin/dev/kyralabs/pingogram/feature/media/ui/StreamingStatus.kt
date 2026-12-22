@@ -11,6 +11,9 @@ import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialShapes
 import androidx.compose.material3.MaterialTheme
@@ -76,7 +79,7 @@ internal fun StreamingStatus(
         Box(
             modifier =
                 Modifier
-                    .background(colors.mediaOverlay, MaterialShapes.Cookie9Sided.toShape())
+                    .canonicalGlass(shape = MaterialShapes.Cookie9Sided.toShape(), tint = GlassTint.TopBar, sampling = GlassSampling.Half)
                     .padding(MaterialTheme.spacing.medium),
             contentAlignment = Alignment.Center,
         ) {
@@ -119,7 +122,7 @@ private fun StatusText(
     Column(
         modifier =
             modifier
-                .background(colors.mediaOverlay, MaterialTheme.shapes.large)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.TopBar, sampling = GlassSampling.Half)
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
