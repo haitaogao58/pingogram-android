@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.PausableLoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
@@ -329,7 +330,8 @@ internal fun NotSentLabel(
                 .then(target)
                 .clip(CircleShape)
                 .then(if (canRetry) Modifier.indication(interactions, ripple()) else Modifier)
-                .background(scheme.errorContainer)
+                // Stage 5.1: error glass, same material as the bubble it hangs under.
+                .chatGlass(shape = CircleShape, tint = GlassTint.Error)
                 .padding(horizontal = spacing.small, vertical = spacing.extraSmall),
         horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,

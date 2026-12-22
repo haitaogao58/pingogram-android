@@ -509,9 +509,17 @@ private fun PaddedBubble(
  * ([rememberMediaBubbleMeasurePolicy]): the name, forward and reply above it with the usual padding; below it the
  * caption and link preview with the meta; without either, the meta (where it shows) on a pill over the media's bottom
  * end. The media's own corners ([mediaCorners]) are where the media viewer's container transform starts and ends. The
- * bubble is not clipped: its container is painted in its shape around the media, not under it
- * ([backgroundAroundMedia]), the media clips itself to those corners without a path (`clipCorners`), and the rest
+ * bubble is not clipped: the media clips itself to those corners without a path (`clipCorners`), and the rest
  * keeps clear of the corners in the bubble's padding.
+ *
+ * Stage 5.1 (owner: 有的消息有液体玻璃效果有的没有): the whole bubble is the same
+ * [chatGlassBubble] surface as a text bubble — header, caption and footer refract the
+ * wallpaper, and the rim runs around the media too. Before, photo/video/GIF/album
+ * bubbles painted a flat container colour around the media (backgroundAroundMedia,
+ * alpha 0.88, no refraction, no 消息模糊), so they alone had no liquid glass; only
+ * paid media took the glass path. The glass under the media itself is covered by the
+ * media; during the viewer container transform the media's place shows glass instead
+ * of nothing.
  */
 @Suppress("LongParameterList") // The bubble, its look, and what it passes on to its content.
 @Composable
@@ -531,9 +539,6 @@ private fun MediaBubble(
     val mediaShape = remember(shape, hasHeader, captionless) { shape.mediaCorners(hasHeader, hasFooter = !captionless) }
     val textLayout = remember { TextLayoutHolder() }
     val placement = remember { MediaPlacement() }
-    // A photo, video, GIF or album covers its place, which the container then leaves out; paid media keeps its note
-    // there.
-    val coversItsPlace = bubble.content !is MessageContent.PaidMedia
     Layout(
         contents =
             listOf(
@@ -560,13 +565,7 @@ private fun MediaBubble(
         modifier =
             modifier
                 .width(edgeToEdgeWidth(bubble.content, isAlbum = bubble.album != null))
-                .then(
-                    if (coversItsPlace) {
-                        Modifier.backgroundAroundMedia(colors.container.copy(alpha = 0.88f), shape, placement)
-                    } else {
-                        Modifier.chatGlassBubble(style.tint, shape)
-                    },
-                ),
+                .chatGlassBubble(style.tint, shape),
         measurePolicy = rememberMediaBubbleMeasurePolicy(textLayout, placement),
     )
 }

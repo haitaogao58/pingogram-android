@@ -14,6 +14,8 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconToggleButton as FilledTonalIconToggleButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialHorizontalDivider as HorizontalDivider
 import androidx.compose.material3.Icon
@@ -367,7 +369,8 @@ internal fun VideoNoteTranscript(
         modifier =
             modifier
                 .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                .background(colors.container, MaterialTheme.shapes.extraLarge)
+                // Stage 5.1: a bubble of its own, so the same liquid glass as every bubble.
+                .chatGlass(shape = MaterialTheme.shapes.extraLarge, tint = GlassTint.SurfaceHighest)
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
     ) {
         TranscriptContent(messageId, transcript, colors, onEvent)

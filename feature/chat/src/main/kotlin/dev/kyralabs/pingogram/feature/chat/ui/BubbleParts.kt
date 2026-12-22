@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -32,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorProducer
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -42,6 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.compose.ui.text.style.TextOverflow
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.text.userContent
 import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
@@ -75,7 +76,6 @@ internal fun ReplyQuoteBlock(
     // The stripe in the replied sender's ink (docs/DESIGN_SYSTEM.md §13.6).
     val stripe = accent.takeIf { LocalHueTheme.current != null && reply.sender != null }
     BlockCard(
-        colors.block,
         Modifier.layoutId(ReplyQuoteLayoutId).then(clickable).quoteStripe(stripe, MaterialTheme.sizes.pinnedIndicator),
     ) {
         reply.sender?.let { sender ->
@@ -145,7 +145,7 @@ internal fun LinkPreviewBlock(
     val openLabel = stringResource(R.string.message_action_open_link)
     val clickable =
         onOpen?.let { Modifier.clickable(onClickLabel = openLabel, role = Role.Button, onClick = it) } ?: Modifier
-    BlockCard(colors.block, clickable) {
+    BlockCard(clickable) {
         if (preview.siteName.isNotBlank()) {
             Text(
                 text = preview.siteName,
@@ -321,12 +321,17 @@ private fun BadgeFrame(
 }
 
 /**
- * A card inside a bubble, for quotes and previews: [container] in the medium shape, without a bar, as Material 3
- * Expressive's tonal cards; [modifier] goes inside the clip, so a click's state layer keeps the shape.
+ * A card inside a bubble, for quotes and previews, in the medium shape, without a bar; [modifier] goes inside the
+ * clip, so a click's state layer keeps the shape.
+ *
+ * Stage 5.1: the card is glass too, at the Fallback tier — it sits on the bubble's own
+ * refracting surface, so sampling the wallpaper again would double-lens (the folder
+ * tabs' rainbow seam); the fallback recipe (thin tint, sheen, canonical rim) keeps it
+ * the same material without a second lens. Before it was a flat tonal fill, the one
+ * non-glass surface inside a glass bubble.
  */
 @Composable
 private fun BlockCard(
-    container: Color,
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -336,8 +341,11 @@ private fun BlockCard(
             Modifier
                 .clip(MaterialTheme.shapes.medium)
                 .then(modifier)
-                .background(container)
-                .padding(horizontal = spacing.medium, vertical = spacing.small),
+                .canonicalGlass(
+                    shape = MaterialTheme.shapes.medium,
+                    tint = GlassTint.Card,
+                    sampling = GlassSampling.Fallback,
+                ).padding(horizontal = spacing.medium, vertical = spacing.small),
         content = content,
     )
 }

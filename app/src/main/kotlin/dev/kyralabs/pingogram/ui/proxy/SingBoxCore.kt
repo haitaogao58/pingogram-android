@@ -51,12 +51,12 @@ internal object SingBoxCore {
                     runCatching {
                         val addresses = InetAddress.getAllByName(domain)
                             .mapNotNull { it.hostAddress }.joinToString("\n")
-                        ctx.javaClass.getMethod("success", String::class.java)
-                            .invoke(ctx, addresses)
+                        ctx?.javaClass?.getMethod("success", String::class.java)
+                            ?.invoke(ctx, addresses)
                     }.onFailure {
                         runCatching {
-                            ctx.javaClass.getMethod("errorCode", Int::class.javaPrimitiveType)
-                                .invoke(ctx, 3)
+                            ctx?.javaClass?.getMethod("errorCode", Int::class.javaPrimitiveType)
+                                ?.invoke(ctx, 3)
                         }
                     }
                     null
