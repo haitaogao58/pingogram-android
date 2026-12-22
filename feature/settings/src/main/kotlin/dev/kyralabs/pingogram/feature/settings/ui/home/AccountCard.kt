@@ -320,6 +320,13 @@ private fun AccountMenuItems(
                         )
                     },
                     shape = MenuDefaults.itemShape(index, switcher.accounts.size).shape,
+                    // Stage 4.5: item container transparent — the glass
+                    // group is the only surface (white rectangle behind
+                    // icon+label in the owner's screenshot).
+                    colors = MenuDefaults.itemColors().copy(
+                        containerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent,
+                    ),
                     leadingIcon = {
                         Avatar(
                             photo = account.photo,
@@ -353,6 +360,10 @@ private fun AccountMenuItems(
                 },
                 text = { Text(stringResource(R.string.settings_add_account)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
+                colors = MenuDefaults.itemColors().copy(
+                    containerColor = Color.Transparent,
+                    disabledContainerColor = Color.Transparent,
+                ),
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_person_add), contentDescription = null) },
             )
         }

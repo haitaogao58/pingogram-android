@@ -143,7 +143,10 @@ internal fun FolderTabs(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // As wide as its chips, or the room left beside "Edit folders", then scrolling.
-            Box(Modifier.weight(1f, fill = false).folderTabMenuContainer(menu)) {
+            // Stage 4.5: fill=true so the scroll viewport shrinks
+            // beside Edit-folders instead of sliding under it
+            // ("Personal" was covered/truncated by the button).
+            Box(Modifier.weight(1f).folderTabMenuContainer(menu)) {
                 FolderButtonGroup(tabs, selectedFolderId, onSelect, tabMenu)
                 if (enabled) FolderTabMenuAnchor(menu, tabs, canEditFolders, onAction)
             }
@@ -278,7 +281,12 @@ private fun FolderButton(
                                 // its label legible. Half tier, bottom
                                 // shade, single rim, no double edge.
                                 tint = GlassTint.SelectedStrong,
-                                sampling = GlassSampling.Half,
+                                // Stage 4.5: Fallback, not Half — the
+                                // shell already refracts the list at
+                                // Half; a second sampled lens inside it
+                                // doubled dispersion at the chip seam
+                                // (rainbow X artifact, owner screenshot).
+                                sampling = GlassSampling.Fallback,
                                 elevationHint = 1f,
                             )
                     } else {

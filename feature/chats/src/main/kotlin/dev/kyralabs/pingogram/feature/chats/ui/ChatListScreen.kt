@@ -201,7 +201,8 @@ internal fun ChatListScreen(
                         // On the expanded header's subtitle line, following
                         // the reveal 1:1 in the draw phase.
                         val density = androidx.compose.ui.platform.LocalDensity.current
-                        val collapsedPx = with(density) { MaterialTheme.sizes.denseTopAppBar.toPx() }
+                        val collapsedPx = with(density) { MaterialTheme.sizes.denseTopAppBar.toPx() } +
+                            androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
                         PullRevealRow(
                             state = pullReveal,
                             onOpenDownloads = { headerActions?.openDownloads?.invoke() },

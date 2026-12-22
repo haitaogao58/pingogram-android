@@ -290,10 +290,16 @@ fun GlassMaterialToggleButton(
             // Both containers transparent (stage 4.2b check): the glass
             // pill behind is the only tint, checked or not — no second
             // container layer over the glass.
-            colors = androidx.compose.material3.ToggleButtonDefaults.colors(
+            // Stage 4.5: forward the caller's colors (containers
+            // forced transparent — the glass pill behind is the only
+            // tint). Ignoring them left folder labels on Material's
+            // default content colors: white on the pale shell.
+            colors = (colors ?: androidx.compose.material3.ToggleButtonDefaults.colors()).copy(
                 containerColor = Color.Transparent,
                 checkedContainerColor = Color.Transparent,
             ),
+            shapes = shapes ?: androidx.compose.material3.ToggleButtonDefaults.shapesFor(androidx.compose.material3.ButtonDefaults.MinHeight),
+            interactionSource = interactionSource,
             elevation = null,
             contentPadding = contentPadding,
             content = content,

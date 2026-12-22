@@ -262,7 +262,8 @@ private fun ContactsTopBar(
         // Below the expanded header, following the reveal in the draw phase;
         // it takes no layout room in the collapsed header.
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val collapsedPx = with(density) { MaterialTheme.sizes.denseTopAppBar.toPx() }
+        val collapsedPx = with(density) { MaterialTheme.sizes.denseTopAppBar.toPx() } +
+            androidx.compose.foundation.layout.WindowInsets.statusBars.getTop(density)
         ContactActionGroup(
             pullReveal, onActionGroupHeight, onInvite, onOpenMyQrCode, onScanQrCode,
             modifier = Modifier.graphicsLayer { translationY = collapsedPx + pullReveal.revealPx },

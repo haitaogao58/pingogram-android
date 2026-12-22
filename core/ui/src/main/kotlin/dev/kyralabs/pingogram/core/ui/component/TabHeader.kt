@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
@@ -175,7 +176,12 @@ private fun MorphTabHeader(
     val titleMargin = extraMargin + spacing.windowMarginCompact
     val collapsedScale =
         (collapsedStyle.fontSize.value / expandedStyle.fontSize.value).coerceIn(0.4f, 1f)
-    Box(modifier = modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+    // Stage 4.5: the custom morph header must avoid the status bar
+    // itself — unlike Material's TwoRowsTopAppBar it gets no window
+    // insets from the Scaffold top-bar slot, so at rest its dense row
+    // (title + actions) sat on the status icons once the demo banner
+    // no longer pushed it down (owner screenshots, real login).
+    Box(modifier = modifier.fillMaxWidth().statusBarsPadding(), contentAlignment = Alignment.TopCenter) {
         Box(
             Modifier
                 .widthIn(max = MaterialTheme.sizes.contentMaxWidth)
