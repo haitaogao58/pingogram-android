@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.core.data.repository
 
 import dev.kyralabs.pingogram.core.common.ApplicationScope
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.common.result.map
 import dev.kyralabs.pingogram.core.common.result.onSuccess
@@ -11,6 +12,7 @@ import dev.kyralabs.pingogram.core.data.mapper.toRichMessage
 import dev.kyralabs.pingogram.core.data.mapper.toTdFormattedText
 import dev.kyralabs.pingogram.core.data.mapper.toTdMessageTopic
 import dev.kyralabs.pingogram.core.data.repository.HistoryPage.Kind
+import dev.kyralabs.pingogram.core.data.updates.updateRouter
 import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.model.FormattedText
 import dev.kyralabs.pingogram.core.domain.model.Message
@@ -82,6 +84,29 @@ class TdlibMessageRepository
         private val loads = HistoryLoads(store, scope)
 
         private val pages = HistoryPages(client)
+
+        init {
+            // Stage 7.2 live segment log: registered after the store's handler, so the
+            // window already reflects this update when this runs (router calls handlers in
+            // registration order). Counts only — never content or ids.
+            client.updateRouter(scope).onUpdates(setOf(TdApi.UpdateNewMessage::class)) { update ->
+                val message = (update as TdApi.UpdateNewMessage).message
+                val windows = store.state.value.windowsOf(message.chatId)
+                if (windows.isNotEmpty() && message.schedulingState == null) {
+                    val applied = windows.any { window -> window.messages.any { it.id == message.id } }
+                    val excluded =
+                        !applied && windows.any { window ->
+                            !window.reachedEnd && (window.messages.firstOrNull()?.id ?: Long.MAX_VALUE) < message.id
+                        }
+                    if (applied || excluded) {
+                        OpenChatLog.live(
+                            "new-message ${if (applied) "applied" else "excluded-not-reached-end"} " +
+                                "windows=${windows.size} reachedEnd=${windows.count { it.reachedEnd }}",
+                        )
+                    }
+                }
+            }
+        }
 
         override fun history(
             chatId: Long,

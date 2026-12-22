@@ -85,11 +85,18 @@ internal class ChatWindow(
     /** The jump loading its messages. */
     private var jump: Job? = null
 
+    /** Stage 7.2: the silent newer-pages catch-up toward the live end, while it runs. */
+    private var catchUp: Job? = null
+
+    /** Stage 7.2: whether the live catch-up collector is running. */
+    private var liveWatching = false
+
     /**
      * Loads the messages the conversation opens at, and shows them with their anchor, unless a jump asked for first
      * showed its message; again after a failure.
      */
     fun open() {
+        watchLive()
         opening?.cancel()
         opening =
             scope.launch {
@@ -175,6 +182,7 @@ internal class ChatWindow(
                         "open cache-hit target=$target elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                     syncInBackground(target, unreadAfter)
+                    maybeCatchUp(chat)
                     return@launch
                 }
                 // A found message that is gone says so; one the list showed before process death does not.
@@ -200,8 +208,14 @@ internal class ChatWindow(
                             // Stage 6.9: re-anchoring to the target already shown made a bubble
                             // flash/stretch as the list re-laid out; the history flow merges the
                             // filled page by itself when the anchor does not change.
-                            if (provisional != target) showLoaded(target, unavailable = foundMessage)
+                            // Stage 7.2: nor re-anchor over a jump the user made meanwhile
+                            // (its load superseded this fill, which then answers success).
+                            val anchorUnchanged = mutableState.value.shown?.anchor?.target == provisional
+                            if (provisional != target && anchorUnchanged) {
+                                showLoaded(target, unavailable = foundMessage)
+                            }
                             reportFirstShown(target, unreadAfter, repository.history(chatId).first())
+                            maybeCatchUp(chat)
                         } else {
                             // Stage 6.9: background fill failure is silent (never a toast over
                             // shown history), logged, and retried with backoff.
@@ -239,6 +253,7 @@ internal class ChatWindow(
                     is Outcome.Success -> {
                         showLoaded(target, unavailable = foundMessage)
                         reportFirstShown(target, unreadAfter, repository.history(chatId).first())
+                        maybeCatchUp(chat)
                     }
                 }
             }
@@ -303,6 +318,79 @@ internal class ChatWindow(
         }
     }
 
+    /**
+     * Stage 7.2: watches the chat's last message while the conversation is open. Typing
+     * arrives on its own small state and shows at once, but a live new message only joins
+     * the window when it already reaches the end ([HistoryWindow] excludes it otherwise,
+     * as messages between could be missing) — and nothing paged newer unless the user
+     * scrolled to the newest loaded message or tapped the jump button, whose load then
+     * queued behind the opening fill. So a window short of the live end now catches up by
+     * itself: silent newer pages (local first) until it reaches the end, after which
+     * updates join the list at typing speed. Bounded pages and window size, so reading
+     * far back in history is not evicted by the catch-up; a large gap is the jump
+     * button's loadNewest, which now supersedes background loads instead of queueing.
+     */
+    private fun watchLive() {
+        if (liveWatching) return
+        liveWatching = true
+        scope.launch {
+            var lastSeenId = 0L
+            chat.collect { current ->
+                val lastId = current.lastMessage?.id ?: 0L
+                if (lastId != lastSeenId) {
+                    lastSeenId = lastId
+                    maybeCatchUp(current)
+                }
+            }
+        }
+        scope.launch {
+            var newestSeenId = 0L
+            history.collect { current ->
+                val newestId = current.messages.firstOrNull()?.id ?: 0L
+                if (newestId != 0L && newestId != newestSeenId) {
+                    if (newestSeenId != 0L && mutableState.value.shown != null) {
+                        OpenChatLog.live(
+                            "history-newest advanced reachedEnd=${current.reachedEnd} size=${current.messages.size}",
+                        )
+                    }
+                    newestSeenId = newestId
+                }
+            }
+        }
+    }
+
+    /** Pages newer silently toward the live end when the shown window falls short of it. */
+    private fun maybeCatchUp(current: Chat) {
+        if (mutableState.value.shown == null || catchUp?.isActive == true || jump?.isActive == true) return
+        val lastId = current.lastMessage?.id ?: return
+        catchUp =
+            scope.launch {
+                val startedAt = System.currentTimeMillis()
+                var pages = 0
+                while (pages < LIVE_CATCH_UP_PAGES) {
+                    val window = repository.history(chatId).first()
+                    val newestId = window.messages.firstOrNull()?.id ?: break
+                    if (window.reachedEnd || newestId >= lastId) break
+                    if (window.messages.size > LIVE_CATCH_UP_MAX_WINDOW) break
+                    val result = repository.loadNewer(chatId)
+                    pages++
+                    if (result is Outcome.Failure) {
+                        OpenChatLog.error("live-catch-up failed type=${result.error::class.simpleName}")
+                        break
+                    }
+                    val after = repository.history(chatId).first()
+                    if ((after.messages.firstOrNull()?.id ?: 0L) <= newestId && !after.reachedEnd) break
+                }
+                if (pages > 0) {
+                    val window = repository.history(chatId).first()
+                    OpenChatLog.live(
+                        "catch-up pages=$pages reachedEnd=${window.reachedEnd} " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
+                }
+            }
+    }
+
     /** The oldest message coming near loads the next page, also after a failure; once at the start nothing. */
     fun onNearOldestChanged(nearOldest: Boolean) {
         isNearOldest = nearOldest
@@ -364,7 +452,11 @@ internal class ChatWindow(
                             }
                         }
 
-                        is Outcome.Success -> showLoaded(AnchorTarget.Message(messageId), unavailable = true)
+                        // Stage 7.2: a superseded jump answers success too; only the
+                        // current jump may anchor.
+                        is Outcome.Success -> {
+                            if (jump === job) showLoaded(AnchorTarget.Message(messageId), unavailable = true)
+                        }
                     }
                 }
             }
@@ -393,7 +485,9 @@ internal class ChatWindow(
                     }
                 }
 
-                is Outcome.Success -> showLoaded(AnchorTarget.Newest)
+                is Outcome.Success -> {
+                    if (jump === job) showLoaded(AnchorTarget.Newest)
+                }
             }
         }
     }
@@ -595,3 +689,9 @@ private const val BACKGROUND_RETRIES = 3
 
 /** Stage 6.9: first background-retry delay; each next attempt waits a multiple of it. */
 private const val BACKGROUND_RETRY_BASE_MILLIS = 1_000L
+
+/** Stage 7.2: newer pages one live catch-up may page silently (50 messages each). */
+private const val LIVE_CATCH_UP_PAGES = 2
+
+/** Stage 7.2: above this window size the catch-up leaves the live end to the jump button. */
+private const val LIVE_CATCH_UP_MAX_WINDOW = 200

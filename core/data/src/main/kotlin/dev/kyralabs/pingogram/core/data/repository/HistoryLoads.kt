@@ -73,6 +73,20 @@ internal class HistoryLoads(
             // running one (same message) re-asserts it as the newest intent.
             if (key.kind == LoadKind.Around) latestAround[key.history] = running.aroundSeq
             if (!cancellable) running.joined = true
+            // Stage 7.2: a load toward what the user is looking at now (a jump to a message or
+            // to the newest, or paging toward the live end) supersedes the history's other
+            // loads instead of queueing behind them. The screenshot case: the opening's
+            // background fill (around the unread divider, a server round trip for a thread)
+            // held this serial lock for seconds while typing already showed, new messages
+            // stayed outside the not-reached-end window, and tapping the jump-to-newest
+            // button queued its loadNewest behind the fill — spinner over a chat whose
+            // newest messages TDLib already had locally. Superseded callers answer success
+            // silently (background work nobody waits for); cancelling the running fetch
+            // frees the lock at once (TDLib's request itself cannot be cancelled, its late
+            // answer is simply dropped by the cancelled continuation).
+            if (key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer) {
+                supersedeOthers(key.history, running)
+            }
             running.load.start()
             result =
                 try {
@@ -80,8 +94,14 @@ internal class HistoryLoads(
                 } catch (cancelled: CancellationException) {
                     // Stopped by a prefetch, not by this caller leaving: load again.
                     currentCoroutineContext().ensureActive()
-                    if (cancellable) throw cancelled
-                    null
+                    when {
+                        // Stage 7.2: superseded by a newer intent for this history; the
+                        // caller was background work, so this is a silent success, not a
+                        // failure to toast or retry at once.
+                        running.superseded -> Outcome.Success(Unit)
+                        cancellable -> throw cancelled
+                        else -> null
+                    }
                 } finally {
                     if (cancellable && !running.joined && !currentCoroutineContext().isActive) {
                         loads.remove(key, running)
@@ -101,6 +121,18 @@ internal class HistoryLoads(
             loads.compute(key) { _, current -> current?.takeUnless { it.load.isCancelled } ?: newLoad(key, fetch) },
         ) { "compute never maps a load to null here" }
 
+    /** Marks every other load of [history] superseded and cancels it, freeing the lock for [keep]. */
+    private fun supersedeOthers(
+        history: HistoryKey,
+        keep: Running,
+    ) {
+        for (other in loads.values) {
+            if (other === keep || other.key.history != history || other.key.kind == LoadKind.Local) continue
+            other.superseded = true
+            other.load.cancel()
+        }
+    }
+
     /** Load [key], lazy so it cannot finish, and remove itself, before it is in [loads]. */
     private fun newLoad(
         key: LoadKey,
@@ -114,7 +146,10 @@ internal class HistoryLoads(
                     chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock {
                         // Superseded while queued: a newer jump owns the window now, and this
                         // page would only replace it with a stale one nobody is waiting for.
-                        if (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq) {
+                        if (
+                            loads[key]?.superseded == true ||
+                            (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq)
+                        ) {
                             Outcome.Success(Unit)
                         } else {
                             loadPage(key.history, fetch)
@@ -125,6 +160,7 @@ internal class HistoryLoads(
                     loads.computeIfPresent(key) { _, entry -> entry.takeUnless { it.load === self } }
                 }
             },
+            key = key,
             aroundSeq = aroundSeq,
         )
     }
@@ -151,11 +187,16 @@ internal class HistoryLoads(
     /** A load running or waiting: [joined] once a caller other than a prefetch waits for it too. */
     private class Running(
         val load: Deferred<Outcome<Unit>>,
+        val key: LoadKey,
         /** This load's place among the history's around-loads; 0 for other kinds. */
         val aroundSeq: Long = 0L,
     ) {
         @Volatile
         var joined = false
+
+        /** Stage 7.2: a newer intent for this history replaced this load; answer silent success. */
+        @Volatile
+        var superseded = false
     }
 }
 
@@ -223,9 +264,16 @@ internal class HistoryPages(
             }
         }
         if (messages.isEmpty()) return Outcome.Success(null)
-        // reachedEnd stays false: local newest may lag the server's; the background exact load
-        // (or a newer page) is what proves the end. reachedStart likewise unproven locally.
-        return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = false))
+        // Stage 7.2: prove reachedEnd locally where TDLib's memory can (a whole chat's last
+        // message, getChat). It used to stay false until the background fill landed, and
+        // HistoryWindow.putting excludes live new messages from a not-reached-end window —
+        // so for the whole fill round trip (seconds on a slow proxy, a server fetch for a
+        // thread) typing showed at once while new messages did not join the list at all.
+        // A topic/thread keeps false (its last-message question may itself go to the
+        // server); the window's live catch-up then pages newer in the background.
+        // reachedStart stays unproven locally.
+        val reachedEnd = key.topic == null && messages.reaches(lastMessageId(key))
+        return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = reachedEnd))
     }
 
     /** One page of the chat's own history from TDLib's local database only, filtered to [key]'s topic. */

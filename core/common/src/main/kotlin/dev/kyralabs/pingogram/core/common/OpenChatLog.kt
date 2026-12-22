@@ -22,6 +22,10 @@ object OpenChatLog {
     @Synchronized
     fun error(message: String) = add("[error] $message")
 
+    /** Stage 7.2: a live-update segment (applied/excluded/catch-up, counts and ms only). */
+    @Synchronized
+    fun live(message: String) = add("[live] $message")
+
     private fun add(message: String) {
         lines.addLast("${timeFormat.format(Date())} $message")
         while (lines.size > MAX_LINES) lines.removeFirst()
