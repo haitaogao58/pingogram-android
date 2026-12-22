@@ -34,7 +34,6 @@ import dev.kyralabs.pingogram.feature.chat.ui.pinned.ChatPinnedMessages
 import dev.kyralabs.pingogram.feature.chat.ui.pinned.PinnedFollowUp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
