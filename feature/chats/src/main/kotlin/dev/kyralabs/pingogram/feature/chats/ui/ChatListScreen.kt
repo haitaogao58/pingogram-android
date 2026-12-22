@@ -70,7 +70,6 @@ import dev.kyralabs.pingogram.core.ui.component.withTop
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
-import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
@@ -177,7 +176,11 @@ internal fun ChatListScreen(
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
-    Box(modifier.glassAuroraBackground()) {
+    // Stage 4.3: no second aurora — the app shell paints it behind
+    // every destination, and the rows now refract that same single
+    // aurora from the background backdrop; a second copy here made
+    // the visible scene stronger than the sampled one.
+    Box(modifier) {
         Scaffold(
             modifier = Modifier.nestedScroll(pullReveal.connection),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the
@@ -315,7 +318,16 @@ private fun ChatListBody(
     val showsTabs = uiState.kind == ChatListKind.Chats && uiState.folderTabs.isNotEmpty()
     val tabsAtBottom = LocalChatSwipes.current.folderTabsAtBottom
     val folderBar = remember { FolderBarSpace() }
-    ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { sheetPadding ->
+    ContentSheet(
+        innerPadding.withTop(0.dp),
+        Modifier.consumeWindowInsets(innerPadding),
+        // Stage 4.3: thinner veil than the default 0.52 — the rows are
+        // liquid glass refracting the aurora now, and the gaps between
+        // them must show that aurora, not a white sheet (owner
+        // recording: pale flat cards). Row text contrast is carried
+        // by the ChatRow tint role over the sampled aurora.
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+    ) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
         // Stage 2.1: extra bottom room so the last rows rest clear of the
         // floating bar instead of under it (owner screenshot: row text

@@ -330,9 +330,12 @@ object GlassCanonical {
  * indicator, full-resolution, byte-identical to the canonical bar).
  * [Half] is the floating chrome around it — folder bar shell and its
  * selected chip, top bars, composer pill, FABs, in-window floating
- * toolbars/pills and selected chips — sampling at half resolution per
- * axis (`downscaleFactor = 2`). [Fallback] is everything repeated,
- * small or in a separate window (list rows, cards, bubbles, settings
+ * toolbars/pills and selected chips — and, since stage 4.3, the
+ * chat-list rows (owner: every conversation row liquid glass like
+ * the bar; they sample the static aurora backdrop, never the list
+ * recording they sit in) — sampling at half resolution per
+ * axis (`downscaleFactor = 2`). [Fallback] is everything else
+ * repeated, small or in a separate window (cards, bubbles, settings
  * rows, chips, menus, sheets, dialogs): the same surface recipe and
  * rim, no lens. Separate-window surfaces cannot sample the recording
  * in the activity window at all, so modal sheets/dialogs/menus stay
@@ -380,6 +383,11 @@ enum class GlassTint {
     Inverse,
     /** List row / settings row surface. */
     Row,
+    /** Chat-list row surface (stage 4.3): true Half-tier refraction of
+     * the aurora backdrop like the bar, so the tint stays thinner than
+     * [Row]'s fallback veil — the sampled aurora is the body, this only
+     * lifts text contrast over it. */
+    ChatRow,
     /** Card / panel surface (a Material Surface container). */
     Card,
     /** Top-bar / header strip surface. */
@@ -417,6 +425,7 @@ enum class GlassTint {
         Dialog -> scheme.surface.copy(alpha = 0.82f)
         Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
         Row -> scheme.surface.copy(alpha = 0.38f)
+        ChatRow -> scheme.surface.copy(alpha = 0.24f)
         Card -> scheme.surface.copy(alpha = 0.55f)
         TopBar -> scheme.surface.copy(alpha = 0.35f)
         Panel -> scheme.surfaceContainerHigh.copy(alpha = 0.62f)
@@ -510,6 +519,15 @@ fun GlassShaderWarmup(modifier: Modifier = Modifier) {
                     .size(40.dp)
                     .alpha(0.02f)
                     .canonicalGlass(sampling = GlassSampling.Full),
+            )
+            // Stage 4.3: the Half tier (folder shell, composer, chat
+            // rows) is a different downscale variant; warm it too so
+            // the first chat/settings entry does not compile it.
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .alpha(0.02f)
+                    .canonicalGlass(sampling = GlassSampling.Half),
             )
         }
     }
@@ -669,7 +687,13 @@ private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
     // theme and strength hold and it is at least as tall as asked: the
     // aurora is soft glows, drawing its top crop at a shorter height is the
     // same picture. It is rebuilt only when it must grow or its inputs change.
-    val holder = remember { AuroraBitmapHolder() }
+    // Stage 4.3: the holder is process-wide, not per composition. Every
+    // pushed page paints its own aurora root, and a fresh holder made
+    // each destination rasterise ten full-screen gradients into a new
+    // bitmap in its first transition frame — the click-then-stall the
+    // owner felt on entering a chat or a settings page (Back was
+    // smooth: nothing new composes). Pages now blit the shared bitmap.
+    val holder = AuroraBitmapCache.holder
     return drawWithCache {
         val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
         val bgBlur = GlassSettings.params.backgroundBlur
@@ -707,6 +731,11 @@ private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
             }
         }
     }
+}
+
+/** Process-wide aurora bitmap cache (stage 4.3, see [cachedAuroraBackground]). Main thread only. */
+private object AuroraBitmapCache {
+    val holder = AuroraBitmapHolder()
 }
 
 /** The aurora bitmap [cachedAuroraBackground] reuses across size changes (stage 3.3). */

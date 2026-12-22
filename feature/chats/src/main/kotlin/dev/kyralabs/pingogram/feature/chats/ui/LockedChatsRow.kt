@@ -13,6 +13,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.component.LocalLockedChatsLauncher
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -39,6 +41,8 @@ internal fun LockedChatsRow(
         modifier = modifier.padding(insets),
         enabled = enabled,
         contentPadding = insetContentPadding(insets),
+        glassTint = GlassTint.ChatRow,
+        glassSampling = GlassSampling.Half,
         leadingContent = {
             Avatar(
                 photo = null,

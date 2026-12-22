@@ -32,7 +32,6 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.R as UiR
-import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 /**
  * The Proxy tab (stage 1): a liquid-glass placeholder for the future built-in sing-box proxy
@@ -44,7 +43,11 @@ import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 internal fun ProxyScreen(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
-    Box(modifier.fillMaxSize().glassAuroraBackground()) {
+    // Stage 4.3: no second aurora here — the app shell already paints
+    // it behind every destination; painting it again stacked the glows
+    // into the big blurred blob at the page's foot (owner recording),
+    // the more so at high background-strength settings.
+    Box(modifier.fillMaxSize()) {
         // Hard-edged color blobs so the glass panel's refraction is visible on an empty page.
         Box(
             Modifier

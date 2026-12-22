@@ -265,11 +265,14 @@ fun PingogramApp(
                         Box(
                             Modifier
                                 .fillMaxSize()
-                                // Stage 2.4: aurora painted visibly inside the content
-                                // recording, so the bar refracts aurora + sheet + rows
-                                // (was: content only, white pill over empty areas).
-                                .glassAuroraBackground()
-                                // Stage 3.2 perf: recording the whole nav content
+                                // Stage 4.3 order fix: the recording layer is the
+                                // OUTER modifier and the aurora inside it (the
+                                // glassContentSource order, stage 4.2b). Aurora
+                                // first painted it outside the content recording,
+                                // so the bar refracted sheet + rows over an empty
+                                // background and read white over empty areas; now
+                                // it refracts aurora + sheet + rows, the visible
+                                // scene. Stage 3.2 perf: recording the whole nav content
                                 // full-screen every frame only feeds the floating
                                 // bar; in a chat (bar hidden) it was pure cost.
                                 // Stage 4.0: keep recording through a page
@@ -284,7 +287,8 @@ fun PingogramApp(
                                     } else {
                                         Modifier
                                     }
-                                ),
+                                )
+                                .glassAuroraBackground(),
                         ) {
                             CompositionLocalProvider(
                                 // Stage 2.1: in-page glass (header buttons, folder bar, cards)

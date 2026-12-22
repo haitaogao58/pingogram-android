@@ -53,6 +53,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.domain.model.ArchiveRowStyle
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.spokenList
@@ -118,6 +120,8 @@ internal fun ArchiveRow(
                 shapes = listItemShapes(rounded = menuOpen || dragged),
                 colors = listItemColors(selected = menuOpen),
                 contentPadding = insetContentPadding(insets),
+                glassTint = if (menuOpen) GlassTint.Selected else GlassTint.ChatRow,
+                glassSampling = GlassSampling.Half,
                 leadingContent = { ArchiveIcon() },
                 trailingContent = { if (entry.unreadCount > 0) ArchiveUnreadCount(entry.unreadCount) },
             ) { ArchiveTitle(title, unread = entry.unreadCount > 0) }

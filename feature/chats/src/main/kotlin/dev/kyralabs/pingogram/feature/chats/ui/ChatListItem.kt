@@ -33,6 +33,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.component.Avatar
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.sticker.EmojiStatus
@@ -143,6 +145,12 @@ internal fun ChatListItem(
             shapes = listItemShapes(rounded = selected || open || dragged, segment = segment),
             colors = listItemColors(selected || open, grouped = segment != null),
             contentPadding = contentPadding,
+            // Stage 4.3 (owner: every conversation row liquid glass
+            // like the floating bar): Half-tier true refraction of the
+            // aurora backdrop; selected/open rows take the bar
+            // indicator's Selected tint role.
+            glassTint = if (selected || open) GlassTint.Selected else GlassTint.ChatRow,
+            glassSampling = GlassSampling.Half,
             content = headline,
         )
     } else {
@@ -157,6 +165,8 @@ internal fun ChatListItem(
             trailingContent = trailing,
             supportingContent = supporting,
             contentPadding = contentPadding,
+            glassTint = GlassTint.ChatRow,
+            glassSampling = GlassSampling.Half,
             content = headline,
         )
     }

@@ -124,15 +124,15 @@ internal fun FolderTabs(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 2.2: the floating bar's own tint role (Surface,
-                // surfaceContainerHigh at 0.05); rows under the bar are
-                // muted by the sampled backdrop the glass draws, not by
-                // tint. Stage 4.2b: the folder shell is the Half tier,
-                // and its light outline comes from refraction + rim +
-                // the directional bottom shade — no grey edge.
+                // Stage 4.3: the bar's 0.05 Surface tint over pale rows
+                // left the shell invisible and its labels low-contrast
+                // (owner recording). The shell takes the TopBar veil
+                // role (surface at 0.35) so row text refracting behind
+                // it is muted and labels read; still no grey edge, the
+                // outline is refraction + rim + bottom shade.
                 .canonicalGlass(
                     shape = CircleShape,
-                    tint = GlassTint.Surface,
+                    tint = GlassTint.TopBar,
                     sampling = GlassSampling.Half,
                     elevationHint = 1f,
                 ),
@@ -271,12 +271,13 @@ private fun FolderButton(
                             .clip(CircleShape)
                             .canonicalGlass(
                                 shape = CircleShape,
-                                // The floating bar's selected indicator
-                                // tint role exactly (Selected), at the
-                                // Half tier for a selected chip, with the
-                                // bottom shade instead of a grey edge
-                                // (stage 4.2b). Single rim, no double edge.
-                                tint = GlassTint.Selected,
+                                // SelectedStrong (stage 4.3): the bar
+                                // indicator's Selected 0.32 over the
+                                // now-veiled shell read washed out; the
+                                // deeper role keeps the checked chip and
+                                // its label legible. Half tier, bottom
+                                // shade, single rim, no double edge.
+                                tint = GlassTint.SelectedStrong,
                                 sampling = GlassSampling.Half,
                                 elevationHint = 1f,
                             )

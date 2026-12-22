@@ -29,6 +29,11 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTwoRowsTopAppBar as TwoRowsTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
@@ -269,7 +274,20 @@ internal fun SettingsContent(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val margin = windowMargin()
+    // Stage 4.3 enter jank: a settings page's body is one scrolling
+    // Column that composes and measures every row (below the fold
+    // included) in its first frame, which ate the push transition's
+    // first frames — tap, stall, then the page slides (Back is
+    // smooth: the page below is already composed). The scaffold,
+    // top bar and aurora slide in first; the body composes one
+    // frame later, while the page is already moving.
+    var bodyReady by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        bodyReady = true
+    }
     SettingsBody(innerPadding, modifier) { contentPadding ->
+        if (!bodyReady) return@SettingsBody
         Column(
             modifier =
                 Modifier

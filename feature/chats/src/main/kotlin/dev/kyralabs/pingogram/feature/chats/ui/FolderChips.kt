@@ -20,7 +20,10 @@ internal fun folderButtonColors(): ToggleButtonColors {
     val scheme = MaterialTheme.colorScheme
     return ToggleButtonDefaults.colors(
         containerColor = Color.Transparent,
-        contentColor = scheme.onSurfaceVariant,
+        // Stage 4.3: onSurface (was onSurfaceVariant) — unselected
+        // labels over the glass shell were low-contrast in the
+        // owner's recording.
+        contentColor = scheme.onSurface,
         // Stage 1: transparent — the selected chip's container is the liquid-glass pill drawn
         // behind it (FolderButton), translucent and refracting, not solid lavender.
         // Stage 4.2b check: unselected containerColor above is likewise transparent, so no

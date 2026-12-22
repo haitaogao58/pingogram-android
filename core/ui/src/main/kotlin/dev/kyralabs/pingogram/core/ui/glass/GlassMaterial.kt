@@ -623,16 +623,25 @@ fun GlassMaterialCard(
 }
 
 @Composable
-internal fun Modifier.glassRow(): Modifier =
+internal fun Modifier.glassRow(
+    tint: GlassTint = GlassTint.Row,
+    sampling: GlassSampling = GlassSampling.Fallback,
+): Modifier =
     // Stage 3.2 performance: rows are full-width and many on screen while
     // scrolling, so each one running the drawBackdrop lens was a main
     // scroll-jank cost. Rows use the cheap translucent fallback instead
     // (same tint, sheen and highlight rim, same GlassParams sliders, no
     // backdrop sampling); only floating controls refract for real.
+    // Stage 4.3 exception (owner: every conversation row liquid glass
+    // like the floating bar): the chat-list rows opt into Half-tier
+    // true refraction of the static aurora backdrop (LocalGlassBackdrop
+    // there is the background recording, not the list recording the
+    // rows sit in, so no self-sampling). Half resolution per axis is
+    // the scroll budget; never Full per row.
     clip(GlassRowShape).canonicalGlass(
         shape = GlassRowShape,
-        tint = GlassTint.Row,
-        sampling = GlassSampling.Fallback,
+        tint = tint,
+        sampling = sampling,
     )
 
 @Composable
@@ -647,10 +656,12 @@ fun GlassMaterialListItem(
     shapes: ListItemShapes = ListItemDefaults.shapes(),
     colors: ListItemColors = ListItemDefaults.colors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Fallback,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -680,11 +691,13 @@ fun GlassMaterialListItem(
     colors: ListItemColors = ListItemDefaults.colors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Fallback,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
         onClick = onClick,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -717,12 +730,14 @@ fun GlassMaterialListItem(
     colors: ListItemColors = ListItemDefaults.colors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Fallback,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -753,6 +768,8 @@ fun GlassMaterialListItem(
     tonalElevation: Dp = 0.dp,
     shadowElevation: Dp = 0.dp,
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Fallback,
 ) = GlassMaterialListItem(
     modifier = modifier,
     leadingContent = leadingContent,
@@ -761,6 +778,8 @@ fun GlassMaterialListItem(
     supportingContent = supportingContent,
     colors = colors,
     contentPadding = contentPadding,
+    glassTint = glassTint,
+    glassSampling = glassSampling,
     content = headlineContent,
 )
 

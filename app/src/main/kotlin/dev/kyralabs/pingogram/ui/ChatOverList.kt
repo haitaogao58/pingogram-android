@@ -79,11 +79,14 @@ internal class ChatOverList(
             // frames. If the unfold clock starts before that composition,
             // progress leaps past those frames and the band jumps — the
             // 卡几帧 the owner saw on the first tap, every cold start.
-            // Let the chat compose and draw once (band still closed, list
-            // still showing), then unfold at one linear speed.
+            // Let the chat compose once (band still closed, list still
+            // showing), then unfold at one linear speed. Stage 4.3:
+            // one frame, not two — the second dead frame read as a
+            // stall after the tap (owner: 点击卡一瞬然后才进入, Back
+            // smooth because it never waits). Composition lands in
+            // the waited frame; the slide starts on the next.
             if (!listWaits && !panes.isCovering) {
                 panes.beginCover()
-                withFrameNanos { }
                 withFrameNanos { }
             }
             panes.cover(spec)

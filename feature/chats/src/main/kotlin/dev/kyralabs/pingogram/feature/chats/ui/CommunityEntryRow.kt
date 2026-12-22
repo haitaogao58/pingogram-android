@@ -107,6 +107,8 @@ internal fun CommunityEntryRow(
                 ),
             colors = listItemColors(selected = menuOpen, grouped = true),
             contentPadding = insetContentPadding(insets),
+            glassTint = if (menuOpen) GlassTint.Selected else GlassTint.ChatRow,
+            glassSampling = GlassSampling.Half,
             leadingContent = { CommunityAvatar(entry) },
             supportingContent = { Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingContent = { CommunityEntryEnd(entry, raised = menuOpen) },
