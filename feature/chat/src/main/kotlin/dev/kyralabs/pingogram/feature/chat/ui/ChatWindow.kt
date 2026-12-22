@@ -9,6 +9,7 @@ import dev.kyralabs.pingogram.core.domain.model.Chat
 import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -196,8 +197,19 @@ internal class ChatWindow(
                                 "elapsed=${System.currentTimeMillis() - startedAt}ms",
                         )
                         if (result is Outcome.Success) {
-                            showLoaded(target, unavailable = foundMessage)
+                            // Stage 6.9: re-anchoring to the target already shown made a bubble
+                            // flash/stretch as the list re-laid out; the history flow merges the
+                            // filled page by itself when the anchor does not change.
+                            if (provisional != target) showLoaded(target, unavailable = foundMessage)
                             reportFirstShown(target, unreadAfter, repository.history(chatId).first())
+                        } else {
+                            // Stage 6.9: background fill failure is silent (never a toast over
+                            // shown history), logged, and retried with backoff.
+                            OpenChatLog.error(
+                                "background-fill failed type=" +
+                                    ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout"),
+                            )
+                            syncInBackground(target, unreadAfter)
                         }
                     } finally {
                         OpenChatLog.log(
@@ -269,13 +281,25 @@ internal class ChatWindow(
         unreadAfter: Long,
     ) {
         // Stage 6.8: silent background fill, no indicator (see open()).
+        // Stage 6.9: a failed fill retries quietly with backoff and only logs; it never
+        // becomes an error toast over history the user is already reading.
         val startedAt = System.currentTimeMillis()
         scope.launch {
-            try {
-                repository.loadFor(chatId, target, unreadAfter)
-            } finally {
-                OpenChatLog.log("background-sync done elapsed=${System.currentTimeMillis() - startedAt}ms")
+            var attempt = 0
+            while (true) {
+                val result = repository.loadFor(chatId, target, unreadAfter)
+                if (result is Outcome.Success || attempt >= BACKGROUND_RETRIES) {
+                    if (result is Outcome.Failure) {
+                        OpenChatLog.error(
+                            "background-sync failed type=${result.error::class.simpleName} attempts=${attempt + 1}",
+                        )
+                    }
+                    break
+                }
+                attempt++
+                delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
             }
+            OpenChatLog.log("background-sync done elapsed=${System.currentTimeMillis() - startedAt}ms")
         }
     }
 
@@ -319,7 +343,16 @@ internal class ChatWindow(
                             if (jump === job) mutableState.update { it.copy(isFindingMessage = false) }
                         }
                     when (result) {
-                        is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error))
+                        // Stage 6.9: a jump replaced by a newer one (or left) must not toast:
+                        // its failure belongs to a request nobody is waiting for any more.
+                        is Outcome.Failure -> {
+                            if (jump === job) {
+                                onEffect(ChatEffect.ShowError(result.error, source = "jump-to-message"))
+                            } else {
+                                OpenChatLog.error("jump superseded, failure not shown")
+                            }
+                        }
+
                         is Outcome.Success -> showLoaded(AnchorTarget.Message(messageId), unavailable = true)
                     }
                 }
@@ -341,7 +374,14 @@ internal class ChatWindow(
                     if (jump === job) mutableState.update { it.copy(isFindingNewest = false) }
                 }
             when (result) {
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error))
+                is Outcome.Failure -> {
+                    if (jump === job) {
+                        onEffect(ChatEffect.ShowError(result.error, source = "jump-to-newest"))
+                    } else {
+                        OpenChatLog.error("jump-to-newest superseded, failure not shown")
+                    }
+                }
+
                 is Outcome.Success -> showLoaded(AnchorTarget.Newest)
             }
         }
@@ -396,7 +436,16 @@ internal class ChatWindow(
         if (state.isLoading) return
         mutableState.value = state.copy(isLoading = true, error = null)
         scope.launch {
-            val result = repository.loadOlder(chatId)
+            // Stage 6.9: a failed page retries quietly with backoff while the edge stays near;
+            // the inline error (with its retry) is only for a failure that outlasts the retries.
+            var result = repository.loadOlder(chatId)
+            var attempt = 0
+            while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearOldest) {
+                OpenChatLog.error("older-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
+                attempt++
+                delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
+                result = repository.loadOlder(chatId)
+            }
             // The repository has applied the page by now; a fresh look tells whether it reached the start.
             val reachedStart = result is Outcome.Success && repository.history(chatId).first().reachedStart
             mutableState.update { it.copy(isLoading = false, error = (result as? Outcome.Failure)?.error) }
@@ -410,7 +459,14 @@ internal class ChatWindow(
         if (state.isLoadingNewer) return
         mutableState.value = state.copy(isLoadingNewer = true, newerError = null)
         scope.launch {
-            val result = repository.loadNewer(chatId)
+            var result = repository.loadNewer(chatId)
+            var attempt = 0
+            while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearNewest) {
+                OpenChatLog.error("newer-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
+                attempt++
+                delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
+                result = repository.loadNewer(chatId)
+            }
             val reachedEnd = result is Outcome.Success && repository.history(chatId).first().reachedEnd
             mutableState.update { it.copy(isLoadingNewer = false, newerError = (result as? Outcome.Failure)?.error) }
             if (result is Outcome.Success && !reachedEnd && isNearNewest) loadNewerPage()
@@ -522,3 +578,9 @@ private const val LOCAL_OPEN_TIMEOUT_MILLIS = 2_000L
 
 /** Stage 6.7: about one screenful, for the opening's early read report ([ChatWindow.reportFirstShown]). */
 private const val FIRST_SCREENFUL = 20
+
+/** Stage 6.9: quiet retries of a background fill/page before it is left to the inline retry. */
+private const val BACKGROUND_RETRIES = 3
+
+/** Stage 6.9: first background-retry delay; each next attempt waits a multiple of it. */
+private const val BACKGROUND_RETRY_BASE_MILLIS = 1_000L

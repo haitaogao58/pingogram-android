@@ -150,7 +150,7 @@ internal class ChatThread(
         scope.launch {
             when (val found = repositories.threads.thread(chatId, messageId)) {
                 is Outcome.Success -> onEffect(ChatEffect.OpenThread(found.value.chatId, found.value.topic))
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(found.error))
+                is Outcome.Failure -> onEffect(ChatEffect.ShowError(found.error, source = "thread-open"))
             }
         }
     }

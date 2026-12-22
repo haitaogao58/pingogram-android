@@ -584,7 +584,9 @@ class ChatViewModel internal constructor(
             attachments = thread.attachments(attachmentRepository),
         )
 
-    private val files = ChatFiles(fileRepository, viewModelScope) { effectChannel.trySend(ChatEffect.ShowError(it)) }
+    private val files = ChatFiles(fileRepository, viewModelScope) {
+        effectChannel.trySend(ChatEffect.ShowError(it, source = "file-download"))
+    }
 
     private val autoDownloads = ChatAutoDownloads(fileRepository, files, autoDownloadPolicy.rules, viewModelScope)
 
@@ -630,7 +632,7 @@ class ChatViewModel internal constructor(
             chatId = chatId,
             topic = topic,
             loaded = ::currentHistory,
-            showError = { effectChannel.trySend(ChatEffect.ShowError(it)) },
+            showError = { effectChannel.trySend(ChatEffect.ShowError(it, source = "playback")) },
             showPlaybackFailed = { effectChannel.trySend(ChatEffect.PlaybackFailed) },
         )
 

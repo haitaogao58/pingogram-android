@@ -26,6 +26,8 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.OpenChatLog
+import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.component.LocalMiniAppSettingsLauncher
@@ -545,7 +547,23 @@ internal fun ChatEffects(
     val updateWebView by rememberUpdatedState(LocalWebViewUpdateLauncher.current)
     LaunchedEffect(effects) {
         var snackbar: Job? = null
+        // Stage 6.9: the same error toast again within the cooldown is suppressed (and logged with
+        // its source), so a failing background-adjacent path cannot刷屏 over the conversation.
+        var lastErrorKey: String? = null
+        var lastErrorAt = 0L
         effects.collect { effect ->
+            if (effect is ChatEffect.ShowError && effect.error != DomainError.Silent) {
+                val key = effect.source + ":" + effect.error
+                val now = System.currentTimeMillis()
+                val suppressed = key == lastErrorKey && now - lastErrorAt < ERROR_TOAST_COOLDOWN_MILLIS
+                OpenChatLog.error(
+                    "toast source=${effect.source} type=${effect.error::class.simpleName} " +
+                        "code=${(effect.error as? DomainError.Unknown)?.code ?: -1} suppressed=$suppressed",
+                )
+                if (suppressed) return@collect
+                lastErrorKey = key
+                lastErrorAt = now
+            }
             val message =
                 when (effect) {
                     is ChatEffect.ShowError, is TranslationEffect -> {
@@ -819,3 +837,6 @@ internal fun geoUri(location: ChatEffect.OpenLocation): String {
 
 /** [text] percent-encoded for a URI. `URLEncoder` writes spaces as "+", which maps apps would show as such. */
 private fun uriEncoded(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
+
+/** Stage 6.9: identical error toasts inside this window show once. */
+private const val ERROR_TOAST_COOLDOWN_MILLIS = 30_000L

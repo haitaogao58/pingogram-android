@@ -10,9 +10,14 @@ import dev.kyralabs.pingogram.feature.chat.ui.interactions.MessageInteractionsVi
 
 /** One-off effects of [ChatViewModel], handled by the screen once each (`docs/ARCHITECTURE.md`, ViewModels). */
 sealed interface ChatEffect {
-    /** An action failed: a snackbar shows the error's text, none for [DomainError.Silent]. Errors are never dialogs. */
+    /**
+     * An action failed: a snackbar shows the error's text, none for [DomainError.Silent]. Errors are never dialogs.
+     * [source] names the path for the error log and toast de-duplication (stage 6.9); background loads must not
+     * use this at all — they retry silently and only log.
+     */
     data class ShowError(
         val error: DomainError,
+        val source: String = "user-action",
     ) : ChatEffect
 
     /**

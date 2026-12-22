@@ -16,8 +16,14 @@ object OpenChatLog {
     private val lines = ArrayDeque<String>()
 
     @Synchronized
-    fun log(message: String) {
-        lines.addLast("${timeFormat.format(Date())} [open] $message")
+    fun log(message: String) = add("[open] $message")
+
+    /** Stage 6.9: an error path (source, type, code — never content or ids), exported with the proxy log. */
+    @Synchronized
+    fun error(message: String) = add("[error] $message")
+
+    private fun add(message: String) {
+        lines.addLast("${timeFormat.format(Date())} $message")
         while (lines.size > MAX_LINES) lines.removeFirst()
     }
 
