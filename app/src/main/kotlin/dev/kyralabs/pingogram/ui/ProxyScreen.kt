@@ -450,14 +450,14 @@ private fun ConnectButton(
         ProxyEngine.Phase.DISCONNECTED -> "连接"
     }
     val subText = when (phase) {
-        ProxyEngine.Phase.CONNECTED -> "$modeLabel模式 · 点击断开"
+        ProxyEngine.Phase.CONNECTED -> "$modeLabel · 点击断开"
         ProxyEngine.Phase.CONNECTING ->
-            listOfNotNull(nodeName, "$modeLabel模式", "点击取消").joinToString(" · ")
+            listOfNotNull(nodeName, "${modeLabel}模式", "点击取消").joinToString(" · ")
         ProxyEngine.Phase.FAILED ->
-            listOfNotNull(nodeName, "$modeLabel模式").joinToString(" · ")
+            listOfNotNull(nodeName, "${modeLabel}模式").joinToString(" · ")
         ProxyEngine.Phase.DISCONNECTED ->
             if (hasSelection) {
-                listOfNotNull(nodeName, "$modeLabel模式").joinToString(" · ")
+                listOfNotNull(nodeName, "${modeLabel}模式").joinToString(" · ")
             } else {
                 "请先导入订阅并选择节点"
             }
