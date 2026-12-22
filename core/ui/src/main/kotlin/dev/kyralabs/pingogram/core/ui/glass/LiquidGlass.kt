@@ -24,6 +24,7 @@ import android.content.Intent
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -142,6 +143,27 @@ val LocalGlassModalSurface = compositionLocalOf { false }
  * wallpaper snapshot is used, as before.
  */
 val LocalGlassModalSnapshot = compositionLocalOf<ImageBitmap?> { null }
+
+/**
+ * Stage 6.6 (owner: 这个液态玻璃不能穿透这一层, 模糊呀, 要不然看上去
+ * 很丑): true inside a floating overlay layer whose glass carries its
+ * own text over live content — the long-press message menu (action
+ * groups, delete group, quick-reaction pill and its buttons). Such
+ * glass samples the sharp recording, so with the 背景模糊 slider low
+ * (default 0) the messages behind read straight through the menu text.
+ * Frosted glass keeps the canonical tint/rim/lens but its sampled
+ * scene is blurred at least [FROSTED_MIN_BLUR_DP] (the same 16dp the
+ * conversation behind the menu is blurred by, so inside and outside
+ * the menu are one frosted scene), plus the owner's 背景模糊 on top,
+ * capped at 24dp like every sampling blur. Bubble tints are exempt:
+ * they keep 消息模糊 alone, so the lifted message itself is unchanged.
+ * Separate-window modal containers (Menu/Sheet/Dialog tints) do not
+ * need this: their snapshot body is already blurred 16dp+.
+ */
+val LocalGlassFrosted = compositionLocalOf { false }
+
+/** Minimum sampling blur (dp) of frosted overlay glass; see [LocalGlassFrosted]. */
+internal const val FROSTED_MIN_BLUR_DP = 16f
 
 /**
  * The app's Q-elastic spring specs (stage 1.2, owner direction; stage 2
@@ -735,12 +757,34 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
         val factor = (1f + cappedBlur * 0.9f).coerceIn(1f, 19f)
         val smallW = (size.width / factor).toInt().coerceAtLeast(8)
         val smallH = (size.height / factor).toInt().coerceAtLeast(8)
-        val key = "${System.identityHashCode(bitmap)}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH:${(cappedBlur * 10f).toInt()}"
-        val cachedSmall = WallpaperBlurCache.bitmap
-        val small: android.graphics.Bitmap = if (WallpaperBlurCache.key == key && cachedSmall != null) {
-            cachedSmall
+        val key = "${System.identityHashCode(bitmap)}:${bitmap.width}x${bitmap.height}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH:${(cappedBlur * 10f).toInt()}"
+        val cachedSmall = WallpaperBlurCache.bitmap?.takeIf { !it.isRecycled }
+        // Stage 6.6 (owner: 长按点转发直接闪退): the chat modal snapshot
+        // comes from GraphicsLayer.toImageBitmap(), a HARDWARE bitmap.
+        // The mip chain below draws the source into software bitmaps,
+        // and a software canvas rejects a hardware source with
+        // "Software rendering doesn't support hardware bitmaps" — thrown
+        // in the draw phase the first time a modal container (forward
+        // sheet, delete dialog, reply-in-another-chat sheet) blurred
+        // the snapshot as its body, killing the app. The long-press
+        // menu itself never hit it (in-window Half sampling, no
+        // snapshot), which is why only 转发 crashed. Convert hardware
+        // sources to a software copy before the chain, and never let
+        // a blur failure take the app down: fall back to the sharp
+        // image under the modal tint and log it.
+        val small: android.graphics.Bitmap? = try {
+            if (WallpaperBlurCache.key == key && cachedSmall != null) {
+                cachedSmall
         } else {
             val paint = android.graphics.Paint().apply { isFilterBitmap = true }
+            val rawSource = bitmap.asAndroidBitmap()
+            val source = when {
+                rawSource.isRecycled -> throw IllegalStateException("wallpaper bitmap recycled")
+                rawSource.config == android.graphics.Bitmap.Config.HARDWARE ->
+                    rawSource.copy(android.graphics.Bitmap.Config.ARGB_8888, false)
+                        ?: throw IllegalStateException("hardware wallpaper copy failed")
+                else -> rawSource
+            }
             // (1) Mip chain: halve until one more halving would pass
             // the target, then draw to the exact small size.
             var cur: android.graphics.Bitmap? = null
@@ -756,7 +800,7 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
                 val from = cur
                 if (from == null) {
                     canvas.drawBitmap(
-                        bitmap.asAndroidBitmap(),
+                        source,
                         android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
                         android.graphics.RectF(0f, 0f, nextW.toFloat(), nextH.toFloat()),
                         paint,
@@ -780,7 +824,7 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
             val from = cur
             if (from == null) {
                 canvas.drawBitmap(
-                    bitmap.asAndroidBitmap(),
+                    source,
                     android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
                     android.graphics.RectF(0f, 0f, smallW.toFloat(), smallH.toFloat()),
                     paint,
@@ -812,16 +856,29 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
             WallpaperBlurCache.bitmap = bmp
             bmp
         }
-        val paint = android.graphics.Paint().apply { isFilterBitmap = true }
-        // Overscan slightly so the softened edges never show a hard
-        // transparent rim inside the page.
-        val over = cappedBlur.dp.toPx()
-        drawContext.canvas.nativeCanvas.drawBitmap(
-            small,
-            null,
-            android.graphics.RectF(-over, -over, size.width + over, size.height + over),
-            paint,
-        )
+        } catch (e: Exception) {
+            Log.w("BGlass", "wallpaper blur failed; drawing sharp under the tint", e)
+            null
+        }
+        if (small != null) {
+            val paint = android.graphics.Paint().apply { isFilterBitmap = true }
+            // Overscan slightly so the softened edges never show a hard
+            // transparent rim inside the page.
+            val over = cappedBlur.dp.toPx()
+            drawContext.canvas.nativeCanvas.drawBitmap(
+                small,
+                null,
+                android.graphics.RectF(-over, -over, size.width + over, size.height + over),
+                paint,
+            )
+        } else {
+            drawImage(
+                image = bitmap,
+                srcOffset = IntOffset(srcX, srcY),
+                srcSize = IntSize(srcW, srcH),
+                dstSize = IntSize(size.width.toInt(), size.height.toInt()),
+            )
+        }
     } else {
         drawImage(
             image = bitmap,
@@ -1254,6 +1311,7 @@ private fun Modifier.glassBody(
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
     val inModal = LocalGlassModalSurface.current
+    val frosted = LocalGlassFrosted.current
     val effectiveSampling = if (inModal) GlassSampling.Fallback else sampling
     // Stage 5.5 modal glass: menus/sheets/dialogs live in separate windows and cannot
     // sample the recording layer, so their container draws the same global wallpaper
@@ -1299,6 +1357,14 @@ private fun Modifier.glassBody(
                 // smears into streaks instead of softening.
                 val blurRadius = if (tint.isBubble) {
                     gp.messageBlur.coerceIn(0f, 24f)
+                } else if (frosted) {
+                    // Stage 6.6: frosted overlay glass (long-press menu)
+                    // never samples sharp, whatever the 背景模糊 slider
+                    // says — the floor keeps the text behind illegible,
+                    // the slider still adds on top. Same effects chain
+                    // and texel rules as stage 6.5, only the radius
+                    // grows; padding below already covers it.
+                    (FROSTED_MIN_BLUR_DP + gp.blur.coerceIn(0f, 12f)).coerceAtMost(24f)
                 } else {
                     gp.blur.coerceIn(0f, 12f)
                 }

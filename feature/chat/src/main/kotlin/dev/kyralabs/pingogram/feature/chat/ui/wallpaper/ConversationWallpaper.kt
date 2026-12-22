@@ -20,7 +20,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
+import android.graphics.Bitmap
+import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.unit.dp
@@ -241,7 +245,22 @@ internal fun ConversationModalSnapshotProvider(content: @Composable () -> Unit) 
         kotlinx.coroutines.delay(450)
         withFrameNanos { }
         withFrameNanos { }
-        runCatching { snapshot = layer.toImageBitmap() }
+        // Stage 6.6 (owner: 长按点转发直接闪退): toImageBitmap() is a
+        // HARDWARE bitmap; modal glass blurs it through software
+        // canvases (drawCustomBackground's mip chain), which reject
+        // hardware sources and crashed the first modal sheet (the
+        // forward picker). Hand over a software copy instead — the
+        // capture is 90x195dp, the copy is cheap and one-off. A failed
+        // capture leaves the snapshot null and modal glass keeps the
+        // global wallpaper body, as before; log it either way.
+        runCatching {
+            val captured = layer.toImageBitmap().asAndroidBitmap()
+            snapshot = if (captured.config == Bitmap.Config.HARDWARE) {
+                captured.copy(Bitmap.Config.ARGB_8888, false)?.asImageBitmap()
+            } else {
+                captured.asImageBitmap()
+            }
+        }.onFailure { Log.w("BGlass", "modal snapshot capture failed; global body kept", it) }
         capturing = false
     }
     Box {

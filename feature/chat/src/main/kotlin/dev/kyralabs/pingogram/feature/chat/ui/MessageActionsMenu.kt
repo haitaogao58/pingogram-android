@@ -36,6 +36,7 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Scrim
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
@@ -65,6 +66,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.ui.component.rememberSelectionBack
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassFrosted
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.predictiveBackScale
@@ -133,6 +135,13 @@ internal fun MessageActionsMenu(
     val endIsRight = LocalLayoutDirection.current == LayoutDirection.Ltr
     val originX = if (alignEnd == endIsRight) 1f else 0f
     val focus = rememberMenuFocus(lift)
+    // Stage 6.6 (owner: 这个液态玻璃不能穿透这一层, 模糊呀): the whole
+    // overlay is a frosted layer — menu groups, delete group, reaction
+    // pill and its buttons sample the conversation blurred at least
+    // 16dp (LocalGlassFrosted), so message text behind never reads
+    // through the menu's own text. The lifted bubble is exempt (bubble
+    // tints keep 消息模糊), so the message itself stays as it was.
+    CompositionLocalProvider(LocalGlassFrosted provides true) {
     Box(modifier.fillMaxSize().menuFocus(focus) { close(ChatEvent.DismissMessageActions) }) {
         Scrim(
             contentDescription = stringResource(R.string.message_actions_close),
@@ -167,6 +176,7 @@ internal fun MessageActionsMenu(
                 modifier = Modifier.popIn(motion, lift, TransformOrigin(originX, 0f)),
             )
         }
+    }
     }
     if (sheet.showsPicker && sheet.picker != null) MessageActionsBottomSheet(sheet, onEvent, onClose = close)
 }
@@ -373,13 +383,16 @@ private fun MenuGroups(
     ) {
         groups.forEachIndexed { groupIndex, group ->
             // Liquid glass (stage 2): each menu group is a glass panel over the scrim and the
-            // blurred messages; Material paints no container over the refraction.
+            // blurred messages; Material paints no container over the refraction. Stage 6.6:
+            // the Menu tint role (0.52 surface, the same as every dropdown menu) over the
+            // frosted sampling — the old Selected tint (0.32) over a sharp sample let the
+            // messages behind read through the action labels.
             DropdownMenuGroup(
                 shapes = MenuDefaults.groupShape(groupIndex, groups.size),
                 modifier =
                     Modifier.chatGlass(
                         shape = MenuDefaults.groupShape(groupIndex, groups.size).shape,
-                        tint = GlassTint.Selected,
+                        tint = GlassTint.Menu,
                     ),
                 containerColor = Color.Transparent,
                 tonalElevation = 0.dp,
