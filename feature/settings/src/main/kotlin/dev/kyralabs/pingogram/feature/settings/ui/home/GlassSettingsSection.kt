@@ -125,6 +125,14 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
+                label = "白边强度",
+                value = params.rimIntensity.coerceIn(0f, 2f),
+                range = 0f..2f,
+                format = { "%.2f".format(Locale.US, it) },
+                onChange = { v -> update { it.copy(rimIntensity = v) } },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
                 label = "表面底色",
                 value = params.tintScale,
                 range = 0f..3f,

@@ -91,7 +91,13 @@ internal fun ChatTitle(
             .fillMaxWidth()
             .chatGlass(
                 shape = RoundedCornerShape(50),
-                tint = GlassTint.Selected,
+                // Stage 6.5: Surface, the round buttons' own tint. The
+                // Selected tint (secondaryContainer at 0.32) over the
+                // bar strip veiled the refraction out and read as flat
+                // fake glass next to the buttons; thin tint + Half true
+                // refraction of the screen backdrop is the same material
+                // as the buttons and the pinned bar.
+                tint = GlassTint.Surface,
             ).titleClick(
                 when {
                     userId != null && onOpenProfile != null -> openLabel to { onOpenProfile(userId) }

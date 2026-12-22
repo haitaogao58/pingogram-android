@@ -112,12 +112,11 @@ import dev.kyralabs.pingogram.feature.chat.ui.voice.RecordModeUiState
 import dev.kyralabs.pingogram.feature.chat.ui.voice.VoiceRecordingUiState
 import dev.kyralabs.pingogram.feature.chat.ui.voice.voiceEvents
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBackdropBox
+import dev.kyralabs.pingogram.core.ui.glass.GlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationBarSlot
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationSheet
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationWallpaperLayer
@@ -248,10 +247,18 @@ internal fun ChatScreen(
     val scrollToSent = rememberScrollingToSent(state.content, scrollToNewest)
     val bubbleResources = rememberChatBubbleResources(state, jumpState, lift, onEvent)
     val lifted = liftedBubble(state.messageActions, (state.content as? ChatContent.Content)?.items, lift)
+    // Stage 6.5: the screen recording (chat wallpaper + messages) lives
+    // here, not inside ChatScaffold, so the long-press menu and the
+    // sheets below sample it too. They used to sit outside every
+    // provider and fell back to the app-level backdrop — the global
+    // wallpaper — so the reply/edit/share menu blurred the global
+    // image over a chat with its own wallpaper (owner: 割裂).
+    val screenBackdrop = rememberGlassBackdrop()
     // Stage 4.0: opaque page root (own aurora) so the cover slides as one layer.
     Box(modifier.glassAuroraBackground(useGlobalWallpaper = false).conversationKeys(state, searching = search != null, onEvent)) {
         PausedUnderMenu(lift) {
             ChatScaffold(
+                screenBackdrop = screenBackdrop,
                 state = state,
                 header = state.header ?: known?.header,
                 onEvent = onEvent,
@@ -296,11 +303,15 @@ internal fun ChatScreen(
                 overlay = { RoundVideoPreview(recording, videoNotePreview) },
             )
         }
-        ConversationMenus(state, lifted, lift, bubbleResources, onEvent)
+        CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+            ConversationMenus(state, lifted, lift, bubbleResources, onEvent)
+        }
     }
-    ChatSheets(state, onEvent, reportComment, actionsInSheet = lifted == null)
-    recordMode.rationale?.let { VideoNotePermissionSheet(it, onEvent) }
-    AttachSheets(state, attach, attachMenuOpen, onCloseMenu = { attachMenuOpen = false }, onEvent, scrollToSent)
+    CompositionLocalProvider(LocalGlassBackdrop provides screenBackdrop) {
+        ChatSheets(state, onEvent, reportComment, actionsInSheet = lifted == null)
+        recordMode.rationale?.let { VideoNotePermissionSheet(it, onEvent) }
+        AttachSheets(state, attach, attachMenuOpen, onCloseMenu = { attachMenuOpen = false }, onEvent, scrollToSent)
+    }
 }
 
 /**
@@ -311,6 +322,7 @@ internal fun ChatScreen(
 @Suppress("LongParameterList") // The state, back, list, snackbars, what the bubbles share, search, connection, slots.
 @Composable
 private fun ChatScaffold(
+    screenBackdrop: GlassBackdrop,
     state: ChatUiState,
     header: ChatHeader?,
     onEvent: (ChatEvent) -> Unit,
@@ -334,10 +346,10 @@ private fun ChatScaffold(
     overlay: @Composable () -> Unit = {},
 ) {
     val selection = state.selection
-    // Stage 2.6 floating layer: messages recorded; top bar, composer and
-    // jump button sample them from their Scaffold slots (siblings outside
+    // Stage 2.6 floating layer: messages recorded into [screenBackdrop]
+    // (hoisted to ChatScreen at stage 6.5); top bar, composer and jump
+    // button sample them from their Scaffold slots (siblings outside
     // the recording), so bubbles bend at the controls' rims.
-    val screenBackdrop = rememberGlassBackdrop()
     // The floating top bars' stack height with its insets, 0 while none shows: measured on the
     // overlay stack below, read in layout by the list and the date pill (FloatingTopPadding).
     val topBarsHeight = remember { mutableIntStateOf(0) }

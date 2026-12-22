@@ -110,6 +110,7 @@ import dev.kyralabs.pingogram.core.ui.glass.liquid.InnerShadow
 import dev.kyralabs.pingogram.core.ui.glass.liquid.innerShadow
 import dev.kyralabs.pingogram.core.ui.glass.liquid.lens
 import dev.kyralabs.pingogram.core.ui.glass.liquid.vibrancy
+import dev.kyralabs.pingogram.core.ui.image.gaussianBlur
 import dev.kyralabs.pingogram.core.ui.theme.PingogramColors
 import dev.kyralabs.pingogram.core.ui.theme.pingogramColors
 import kotlinx.coroutines.Dispatchers
@@ -131,6 +132,16 @@ val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
  * glassBody forces the Fallback recipe there; the modal container itself (Menu/Sheet/
  * Dialog tint) draws a blurred wallpaper snapshot instead (see glassBody). */
 val LocalGlassModalSurface = compositionLocalOf { false }
+
+/**
+ * Stage 6.5: a snapshot of the current conversation's wallpaper, provided
+ * inside a chat (see ConversationModalSnapshotProvider) so modal glass
+ * (menu/sheet/dialog containers, which cannot sample the activity
+ * recording from their own window) blurs the chat's own wallpaper as its
+ * body instead of the global one. Null outside a chat: the global
+ * wallpaper snapshot is used, as before.
+ */
+val LocalGlassModalSnapshot = compositionLocalOf<ImageBitmap?> { null }
 
 /**
  * The app's Q-elastic spring specs (stage 1.2, owner direction; stage 2
@@ -224,6 +235,12 @@ data class GlassParams(
     // the pinned bar used the bar pill's 0.05 surface tint, invisible over
     // a busy wallpaper; its own opacity, default readable, refraction kept.
     val pinnedBarOpacity: Float = 0.42f,
+    // "白边强度" 0..2 (stage 6.5, owner: 全局液态玻璃的白边要可以调):
+    // multiplier on the canonical rim highlight alpha. Default 1 is
+    // exactly the bar's rim as before; 0 removes the white edge, 2
+    // doubles it (alphas clamp at 1). The highlight slider still scales
+    // the same rim; this is the owner's dedicated white-edge knob.
+    val rimIntensity: Float = 1f,
 )
 
 object GlassSettings {
@@ -315,6 +332,7 @@ object GlassSettings {
             backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur).coerceIn(0f, 20f),
             messageBlur = prefs.getFloat("gp_message_blur", d.messageBlur).coerceIn(0f, 24f),
             pinnedBarOpacity = prefs.getFloat("gp_pinned_opacity", d.pinnedBarOpacity).coerceIn(0f, 0.85f),
+            rimIntensity = prefs.getFloat("gp_rim_intensity", d.rimIntensity).coerceIn(0f, 2f),
         )
         backgroundUri = prefs.getString("background_uri", null)?.let { Uri.parse(it) }
         chatWallpaperUris = prefs.all.entries.mapNotNull { (key, value) ->
@@ -340,6 +358,7 @@ object GlassSettings {
             .putFloat("bg_blur", gp.backgroundBlur)
             .putFloat("gp_message_blur", gp.messageBlur)
             .putFloat("gp_pinned_opacity", gp.pinnedBarOpacity)
+            .putFloat("gp_rim_intensity", gp.rimIntensity)
             .apply()
     }
 
@@ -699,31 +718,99 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
     val cappedBlur = blurDp.coerceIn(0f, 24f)
     if (cappedBlur > 0.05f) {
         // Stage 5.6: BlurMaskFilter only blurs the alpha mask, so an
-        // opaque wallpaper smeared into horizontal streaks (owner:
-        // 异常条纹涂抹). Real blur here is a cached downscale: shrink
-        // the crop by a factor tied to the radius, then draw it back
-        // up filtered — smooth at every value, no streaks, and the
-        // small bitmap is rebuilt only when image/blur/size change.
+        // opaque wallpaper smeared into horizontal streaks. Stage 6.5
+        // (owner: 壁纸模糊拉大变马赛克方块, 模糊逻辑错了): the 5.6
+        // replacement shrank the crop to its final tiny size in ONE
+        // filtered draw. A single bilinear step from full size to
+        // 1/19 samples only a 2x2 texel neighbourhood per output
+        // pixel, so the small bitmap is aliased point samples, and
+        // drawing it back up shows those samples as a mosaic of
+        // squares instead of a smooth blur. Real blur here is:
+        // (1) halve the crop repeatedly with filtering (each step is
+        // a proper 2x2 average, together a mip chain), (2) a true
+        // Gaussian pass on the small bitmap, sigma growing with the
+        // slider, (3) filtered upscale. Bigger value = smaller
+        // bitmap + wider sigma, monotonic, no squares, no streaks.
+        // The small bitmap is rebuilt only when image/blur/size change.
         val factor = (1f + cappedBlur * 0.9f).coerceIn(1f, 19f)
         val smallW = (size.width / factor).toInt().coerceAtLeast(8)
         val smallH = (size.height / factor).toInt().coerceAtLeast(8)
-        val key = "${System.identityHashCode(bitmap)}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH"
+        val key = "${System.identityHashCode(bitmap)}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH:${(cappedBlur * 10f).toInt()}"
         val cachedSmall = WallpaperBlurCache.bitmap
         val small: android.graphics.Bitmap = if (WallpaperBlurCache.key == key && cachedSmall != null) {
             cachedSmall
         } else {
-            android.graphics.Bitmap.createBitmap(smallW, smallH, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
-                val c = android.graphics.Canvas(bmp)
-                val paint = android.graphics.Paint().apply { isFilterBitmap = true }
-                c.drawBitmap(
+            val paint = android.graphics.Paint().apply { isFilterBitmap = true }
+            // (1) Mip chain: halve until one more halving would pass
+            // the target, then draw to the exact small size.
+            var cur: android.graphics.Bitmap? = null
+            var curW = srcW
+            var curH = srcH
+            while (curW / 2 >= smallW && curH / 2 >= smallH && curW / 2 >= 8 && curH / 2 >= 8) {
+                val nextW = curW / 2
+                val nextH = curH / 2
+                val next = android.graphics.Bitmap.createBitmap(
+                    nextW, nextH, android.graphics.Bitmap.Config.ARGB_8888,
+                )
+                val canvas = android.graphics.Canvas(next)
+                val from = cur
+                if (from == null) {
+                    canvas.drawBitmap(
+                        bitmap.asAndroidBitmap(),
+                        android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
+                        android.graphics.RectF(0f, 0f, nextW.toFloat(), nextH.toFloat()),
+                        paint,
+                    )
+                } else {
+                    canvas.drawBitmap(
+                        from, null,
+                        android.graphics.RectF(0f, 0f, nextW.toFloat(), nextH.toFloat()),
+                        paint,
+                    )
+                    from.recycle()
+                }
+                cur = next
+                curW = nextW
+                curH = nextH
+            }
+            var bmp = android.graphics.Bitmap.createBitmap(
+                smallW, smallH, android.graphics.Bitmap.Config.ARGB_8888,
+            )
+            val canvas = android.graphics.Canvas(bmp)
+            val from = cur
+            if (from == null) {
+                canvas.drawBitmap(
                     bitmap.asAndroidBitmap(),
                     android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
                     android.graphics.RectF(0f, 0f, smallW.toFloat(), smallH.toFloat()),
                     paint,
                 )
-                WallpaperBlurCache.key = key
-                WallpaperBlurCache.bitmap = bmp
+            } else {
+                canvas.drawBitmap(
+                    from, null,
+                    android.graphics.RectF(0f, 0f, smallW.toFloat(), smallH.toFloat()),
+                    paint,
+                )
+                from.recycle()
             }
+            // (2) True Gaussian on the small bitmap. Skipped while the
+            // small bitmap is still large (tiny blur values, where the
+            // mip chain alone is already smooth and a full Gaussian
+            // would cost main-thread time on every slider step).
+            if (smallW <= 384) {
+                val sigma = (cappedBlur * 0.28f).coerceIn(0.8f, 6f)
+                val pixels = IntArray(smallW * smallH)
+                bmp.getPixels(pixels, 0, smallW, 0, 0, smallW, smallH)
+                val blurred = android.graphics.Bitmap.createBitmap(
+                    gaussianBlur(pixels, smallW, smallH, sigma),
+                    smallW, smallH, android.graphics.Bitmap.Config.ARGB_8888,
+                )
+                bmp.recycle()
+                bmp = blurred
+            }
+            WallpaperBlurCache.key = key
+            WallpaperBlurCache.bitmap = bmp
+            bmp
         }
         val paint = android.graphics.Paint().apply { isFilterBitmap = true }
         // Overscan slightly so the softened edges never show a hard
@@ -1015,7 +1102,9 @@ private fun DrawScope.drawGlassSurface(
  *   its exact original geometry, centred on the outline.
  */
 private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
-    val h = GlassSettings.params.highlight
+    // Stage 6.5: 白边强度 multiplies the rim alpha; default 1 keeps the
+    // canonical bar rim byte-identical.
+    val h = GlassSettings.params.highlight * GlassSettings.params.rimIntensity.coerceIn(0f, 2f)
     val outline = shape.createOutline(size, layoutDirection, this)
     val cornerRadius = when (outline) {
         is androidx.compose.ui.graphics.Outline.Rounded -> maxOf(
@@ -1171,6 +1260,10 @@ private fun Modifier.glassBody(
     // (or aurora) blurred as its body — snapshot glass, canonical tint/sheen/rim on top.
     val isModalTint = tint == GlassTint.Menu || tint == GlassTint.Sheet || tint == GlassTint.Dialog
     val modalWallpaper = if (isModalTint) rememberCustomBackground() else null
+    // Stage 6.5: inside a chat the modal body is the chat's own
+    // wallpaper snapshot, not the global one (owner: 长按菜单糊的是
+    // 全局壁纸, 不是当前聊天背景, 割裂).
+    val modalSnapshot = if (isModalTint) LocalGlassModalSnapshot.current else null
     val modalColors = MaterialTheme.colorScheme
     // Stage 3.2 perf: GlassParams is read inside the draw-phase lambdas
     // below, not in composition — dragging a slider used to recompose
@@ -1193,7 +1286,6 @@ private fun Modifier.glassBody(
             effects = {
                 val gp = GlassSettings.params
                 val press = pressProgress().coerceIn(0f, 1f)
-                padding = maxOf(padding, 40.dp.toPx())
                 vibrancy(gp.saturation)
                 // Stage 4.6: message bubbles add the owner's 消息模糊
                 // radius on top of the global glass blur, applied to the
@@ -1210,15 +1302,38 @@ private fun Modifier.glassBody(
                 } else {
                     gp.blur.coerceIn(0f, 12f)
                 }
-                if (blurRadius > 0.05f) {
-                    blur(blurRadius.dp.toPx(), blurRadius.dp.toPx())
-                } else {
+                // Stage 6.5 (owner: 消息模糊异常有拉伸, 滚动时气泡内
+                // 壁纸纵向拉伸/错位): the effect order was blur() first
+                // (which raises padding to its kernel reach and sets
+                // downscaleFactor adaptively for its kernel), then
+                // downscaleFactor forced to 2 for the Half tier. The
+                // blur chain and the recording scale then disagreed:
+                // the kernel steps were computed for one texel size
+                // and sampled at another, so the sampled wallpaper
+                // smeared/stretched instead of sitting aligned behind
+                // the bubble while scrolling. Now padding is raised
+                // up front to cover lens reach + blur reach (a raise
+                // after blur re-runs the block and can rebuild the
+                // chain mid-scroll), the Half factor is preset before
+                // blur so blur() adapts from it, and nothing overrides
+                // downscaleFactor after blur: blur, lens (which divides
+                // its uniforms by the final factor) and the recording
+                // all share one texel size, so the slice behind a
+                // bubble is the wallpaper at that exact place.
+                padding = maxOf(
+                    padding,
+                    40.dp.toPx(),
+                    gp.refractionAmount.dp.toPx(),
+                    blurRadius.dp.toPx(),
+                )
+                if (effectiveSampling == GlassSampling.Half) {
+                    downscaleFactor = 2f
+                } else if (blurRadius <= 0.05f) {
                     downscaleFactor = 1f
                 }
-                // Stage 4.2b Half tier: true downsampling, half
-                // resolution per axis. Full (the bar) leaves the
-                // factor exactly as the canonical path set it above.
-                if (effectiveSampling == GlassSampling.Half) downscaleFactor = 2f
+                if (blurRadius > 0.05f) {
+                    blur(blurRadius.dp.toPx(), blurRadius.dp.toPx())
+                }
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
                     refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() *
@@ -1257,7 +1372,9 @@ private fun Modifier.glassBody(
                 clipPath(shapePath(shape)) {
                     if (isModalTint) {
                         val gp = GlassSettings.params
-                        if (modalWallpaper != null) {
+                        if (modalSnapshot != null) {
+                            drawCustomBackground(modalSnapshot, (16f + gp.backgroundBlur.coerceIn(0f, 12f)).coerceAtMost(24f))
+                        } else if (modalWallpaper != null) {
                             drawCustomBackground(modalWallpaper, (16f + gp.backgroundBlur.coerceIn(0f, 12f)).coerceAtMost(24f))
                         } else {
                             drawAurora(modalColors, gp.backgroundStrength.coerceIn(0f, 1.5f), null, 20f)

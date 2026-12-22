@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.runtime.Composable
+import dev.kyralabs.pingogram.core.ui.transition.LocalCoverSettled
 import dev.kyralabs.pingogram.core.ui.transition.rememberEnterSettled
 
 /**
@@ -11,7 +12,16 @@ import dev.kyralabs.pingogram.core.ui.transition.rememberEnterSettled
 @Composable
 internal fun rememberShowsMessages(opensWithMessages: Boolean): Boolean {
     val enterSettled = rememberEnterSettled()
-    return opensWithMessages || enterSettled
+    // Stage 6.5: inside the cover slide (chat over the list) even
+    // in-memory messages wait for the slide to nearly settle. Composing
+    // them in the waited first frame was the click-then-stall: the
+    // slide could not start until that composition landed, and a
+    // channel's media/file bubbles made it a long frame. The page
+    // (wallpaper, title pill, composer) slides in at once; messages
+    // fill in on the slide's slow tail. Pushed destinations keep the
+    // in-memory bypass, as before.
+    val inCover = LocalCoverSettled.current != null
+    return (opensWithMessages && !inCover) || enterSettled
 }
 
 /** This state, its content still loading until the messages may show ([rememberShowsMessages]). */

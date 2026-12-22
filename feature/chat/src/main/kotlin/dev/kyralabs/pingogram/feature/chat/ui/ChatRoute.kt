@@ -113,6 +113,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.translation.failureNotice
 import dev.kyralabs.pingogram.feature.chat.ui.voice.voiceNoticeText
 import dev.kyralabs.pingogram.feature.chat.ui.voice.voiceStartOrAsk
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ChatWallpaperViewModel
+import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationModalSnapshotProvider
 import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.LocalConversationWallpaper
 import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackEvent
 import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackViewModel
@@ -416,6 +417,9 @@ internal fun ConversationRoute(
         LocalConversationWallpaper provides conversationWallpaper,
         LocalChatMenuEnd provides menuEnd,
     ) {
+      // Stage 6.5: modal glass in this chat blurs this chat's wallpaper
+      // snapshot, not the global one (menus/sheets/dialogs alike).
+      ConversationModalSnapshotProvider {
         // What TDLib suggests about a chat someone new started; a topic's or thread's conversation has no bar.
         // The conversation in its wallpaper's colors (docs/adr/0041-chat-colors-from-the-wallpaper.md).
         // A secret chat's text fields never let the keyboard learn, whatever the setting (REQUIREMENTS.md FR-X7).
@@ -464,6 +468,7 @@ internal fun ConversationRoute(
         SuggestedPostDialogOnDemand(suggestedPosts, chatId)
         topicActions?.let { TopicManagementDialogs(it.management, it.onEvent) }
         MessageInteractionsOnDemand(interactions, "$chatId-$topic", onOpenProfile, onOpenChatInfo ?: onOpenChat)
+      }
     }
     // No screenshots, screen recordings or recent-apps thumbnails of a secret chat (REQUIREMENTS.md FR-E1).
     SecureWindow(secure = state.header?.secret != null)

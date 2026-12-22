@@ -31,6 +31,7 @@ import dev.kyralabs.pingogram.core.ui.theme.PAGE_PARALLAX_FRACTION
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.core.ui.trace.TeardownTrace
 import dev.kyralabs.pingogram.core.ui.transition.LocalAnimationsPaused
+import dev.kyralabs.pingogram.core.ui.transition.LocalCoverSettled
 
 /**
  * Two layers, [cover] drawn over [below] while [state] covers (`docs/adr/0049-chat-list-under-the-conversation.md`):
@@ -99,13 +100,22 @@ fun CoveringPanes(
         }
         if (state.coverShown) {
             key(state.generation) {
+                // Stage 6.5: heavy cover content (a conversation's
+                // messages) waits for the slide to nearly settle
+                // (eased progress 0.92, the slow tail of the iOS curve)
+                // instead of composing in its first frames; the slide
+                // itself starts at once and stays with the finger.
+                val coverSettled = remember(state) {
+                    { state.coversFully || (state.isCovering && state.progress.value >= 0.92f) }
+                }
                 CoverLayer(
                     state,
                     Modifier
                         .then(if (state.isCovering) TakesTouches else Modifier)
                         .coverMotion(state),
-                    cover,
-                )
+                ) {
+                    CompositionLocalProvider(LocalCoverSettled provides coverSettled) { cover() }
+                }
             }
         }
     }

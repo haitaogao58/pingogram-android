@@ -113,6 +113,16 @@ internal fun ChatTopBar(
                 expandedHeight = height,
                 colors = barColors,
                 contentPadding = edgePadding,
+                // Stage 6.5 (owner: 上面的信息栏除了按钮以外是假液态
+                // 玻璃): the GlassMaterial mirror lays its own full-width
+                // TopBar strip (alpha 0.35) behind the whole bar, and the
+                // title pill + buttons then sample through that veil —
+                // two stacked tints, refraction invisible, flat fake
+                // glass. The chat bar's design (stage 3.3) is floating
+                // pills only: no strip, title pill and round buttons
+                // each refract the screen backdrop (wallpaper + messages
+                // behind them) directly, one layer, same material.
+                glassEnabled = false,
             )
         } else {
             TopAppBar(
@@ -133,6 +143,7 @@ internal fun ChatTopBar(
                 expandedHeight = height,
                 colors = barColors,
                 contentPadding = edgePadding,
+                glassEnabled = false, // stage 6.5: floating pills only, no strip (see above)
             )
         }
     }

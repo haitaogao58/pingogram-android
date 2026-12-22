@@ -4,20 +4,32 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassModalSnapshot
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.theme.WallpaperBarColors
@@ -197,5 +209,55 @@ internal fun ConversationSheet(
         CompositionLocalProvider(LocalGlassBackdrop provides wallpaperBackdrop) {
             content(contentPadding)
         }
+    }
+}
+
+/**
+ * Stage 6.5: provides a snapshot of this conversation's wallpaper for
+ * modal glass ([LocalGlassModalSnapshot]). Menus, sheets and dialogs
+ * live in separate windows and cannot sample the activity recording, so
+ * their container blurs a wallpaper snapshot as its body; that snapshot
+ * was always the global wallpaper, which read as a foreign image over a
+ * chat with its own wallpaper (owner: 长按菜单背景割裂). Here the chat
+ * wallpaper layer is drawn once into a small offscreen layer shortly
+ * after the chat settles (never in the enter frames) and captured;
+ * modal containers in this chat then blur that. Until the capture lands
+ * (or if it fails) the snapshot is null and modal glass keeps the
+ * global snapshot, as before. Recaptured when the wallpaper, the local
+ * album photo or the theme changes; the old snapshot stays until the
+ * new one lands, so no modal flashes the global image in between.
+ */
+@Composable
+internal fun ConversationModalSnapshotProvider(content: @Composable () -> Unit) {
+    val conversation = LocalConversationWallpaper.current
+    val dark = isDarkTheme()
+    val local = GlassSettings.chatWallpaperUri(conversation.chatId)
+    var snapshot by remember { mutableStateOf<ImageBitmap?>(null) }
+    var capturing by remember(conversation, local, dark) { mutableStateOf(true) }
+    val layer = rememberGraphicsLayer()
+    LaunchedEffect(conversation, local, dark) {
+        // After the enter slide and the wallpaper image's first load;
+        // the same image the visible layer shows, from Coil's cache.
+        kotlinx.coroutines.delay(450)
+        withFrameNanos { }
+        withFrameNanos { }
+        runCatching { snapshot = layer.toImageBitmap() }
+        capturing = false
+    }
+    Box {
+        if (capturing) {
+            Box(
+                Modifier
+                    .size(width = 90.dp, height = 195.dp)
+                    .alpha(0f)
+                    .drawWithContent {
+                        layer.record { this@drawWithContent.drawContent() }
+                        drawLayer(layer)
+                    },
+            ) {
+                ConversationWallpaperLayer(Modifier.fillMaxSize())
+            }
+        }
+        CompositionLocalProvider(LocalGlassModalSnapshot provides snapshot) { content() }
     }
 }
