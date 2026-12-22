@@ -79,12 +79,17 @@ class ChatWallpaperViewModel
                 own,
                 appearance.appearance.map { it.chat.wallpaperDimming }.distinctUntilChanged(),
                 seeds,
-                ::ConversationWallpaper,
-            ).stateIn(
+            ) { account, ownWallpaper, dimming, seedMap ->
+                ConversationWallpaper(account, ownWallpaper, dimming, seedMap, chatId)
+            }.stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
                 // The seeds already known, so the first frame has the wallpaper's colors (audit F5).
-                ConversationWallpaper(repository.defaults.value, seeds = seedRepository.knownSeeds().toImmutableMap()),
+                ConversationWallpaper(
+                    repository.defaults.value,
+                    seeds = seedRepository.knownSeeds().toImmutableMap(),
+                    chatId = chatId,
+                ),
             )
 
         /** Keeps the [seed] found for photo [wallpaperId]; if it cannot be kept, it is found again next time. */
@@ -110,6 +115,8 @@ data class ConversationWallpaper(
     val own: ChatWallpaperOverride? = null,
     val accountDimming: Int = ChatAppearance.DEFAULT_WALLPAPER_DIMMING,
     val seeds: ImmutableMap<Long, Int> = persistentMapOf(),
+    /** Stage 5.7: which chat this is, for its local album wallpaper. */
+    val chatId: Long = 0L,
 ) {
     /** What shows in [dark] theme, its dimming and its seed; a null wallpaper for the theme-color one. */
     fun forTheme(dark: Boolean): ShownWallpaper {

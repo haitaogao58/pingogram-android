@@ -12,7 +12,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.scale
+import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -45,8 +53,11 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val spacing = MaterialTheme.spacing
     val params = GlassSettings.params
-    fun update(newParams: GlassParams) {
-        GlassSettings.params = newParams
+    // Stage 5.6: always copy from the CURRENT params, never the
+    // composition snapshot — a stale snapshot rolled sibling sliders
+    // back while dragging (背景模糊/消息模糊/极光强度串扰).
+    fun update(transform: (GlassParams) -> GlassParams) {
+        GlassSettings.params = transform(GlassSettings.params)
     }
     fun save() = GlassSettings.save(context)
     // AiYuPlayer custom background: SAF OpenDocument, persistable grant,
@@ -73,7 +84,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 )
                 GlassButton(
                     onClick = {
-                        update(GlassParams())
+                        update { GlassParams() }
                         save()
                     },
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
@@ -86,7 +97,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.refractionHeight,
                 range = 0f..48f,
                 format = { "%.0f".format(Locale.US, it) },
-                onChange = { update(params.copy(refractionHeight = it)) },
+                onChange = { v -> update { it.copy(refractionHeight = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -94,7 +105,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.refractionAmount,
                 range = 0f..56f,
                 format = { "%.0f".format(Locale.US, it) },
-                onChange = { update(params.copy(refractionAmount = it)) },
+                onChange = { v -> update { it.copy(refractionAmount = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -102,7 +113,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.chromaticAberration,
                 range = 0f..1.5f,
                 format = { "%.2f".format(Locale.US, it) },
-                onChange = { update(params.copy(chromaticAberration = it)) },
+                onChange = { v -> update { it.copy(chromaticAberration = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -110,7 +121,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.highlight,
                 range = 0f..2f,
                 format = { "%.2f".format(Locale.US, it) },
-                onChange = { update(params.copy(highlight = it)) },
+                onChange = { v -> update { it.copy(highlight = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -118,7 +129,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.tintScale,
                 range = 0f..3f,
                 format = { "%.2f".format(Locale.US, it) },
-                onChange = { update(params.copy(tintScale = it)) },
+                onChange = { v -> update { it.copy(tintScale = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -126,7 +137,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.sheen,
                 range = 0f..0.4f,
                 format = { "%.2f".format(Locale.US, it) },
-                onChange = { update(params.copy(sheen = it)) },
+                onChange = { v -> update { it.copy(sheen = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -134,15 +145,15 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.blur,
                 range = 0f..12f,
                 format = { "%.1f".format(Locale.US, it) },
-                onChange = { update(params.copy(blur = it)) },
+                onChange = { v -> update { it.copy(blur = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
                 label = "消息模糊",
-                value = params.messageBlur,
-                range = 0f..40f,
+                value = params.messageBlur.coerceIn(0f, 24f),
+                range = 0f..24f,
                 format = { "%.0f".format(Locale.US, it) },
-                onChange = { update(params.copy(messageBlur = it)) },
+                onChange = { v -> update { it.copy(messageBlur = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -150,7 +161,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.saturation,
                 range = 0.5f..2.5f,
                 format = { "%.2f".format(Locale.US, it) },
-                onChange = { update(params.copy(saturation = it)) },
+                onChange = { v -> update { it.copy(saturation = v) } },
                 onFinished = ::save,
             )
             GlassParamSlider(
@@ -158,7 +169,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 value = params.backgroundStrength,
                 range = 0f..1.5f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
-                onChange = { update(params.copy(backgroundStrength = it)) },
+                onChange = { v -> update { it.copy(backgroundStrength = v) } },
                 onFinished = ::save,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -183,19 +194,44 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             }
             GlassParamSlider(
                 label = "壁纸模糊",
-                value = params.backgroundBlur,
-                range = 0f..30f,
+                value = params.backgroundBlur.coerceIn(0f, 20f),
+                range = 0f..20f,
                 format = { "%.0f".format(Locale.US, it) },
-                onChange = { update(params.copy(backgroundBlur = it)) },
+                onChange = { v -> update { it.copy(backgroundBlur = v) } },
                 onFinished = ::save,
             )
+            // Stage 5.7: Q弹 had no visible feedback where it is tuned;
+            // this pill pops with the live spring on tap (and re-pops
+            // when the slider settles) so the strength is seen at once.
+            var bouncePops by remember { mutableIntStateOf(0) }
+            val bounceScale = remember { Animatable(1f) }
+            LaunchedEffect(bouncePops) {
+                if (bouncePops > 0) {
+                    bounceScale.snapTo(0.82f)
+                    bounceScale.animateTo(1f, GlassSprings.pop)
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Q弹预览",
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                )
+                GlassButton(
+                    onClick = { bouncePops++ },
+                    modifier = Modifier.scale(bounceScale.value),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                ) { Text("点我试试", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+            }
             GlassParamSlider(
                 label = "Q弹强度",
                 value = params.bounce,
                 range = 0f..1f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
-                onChange = { update(params.copy(bounce = it)) },
-                onFinished = ::save,
+                onChange = { v -> update { it.copy(bounce = v) } },
+                onFinished = { save(); bouncePops++ },
             )
         }
     }

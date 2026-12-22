@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.catchup
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -141,7 +144,7 @@ private fun DoneStats(stage: CatchUpStage.Done) {
             Column(
                 modifier =
                     modifier
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+                        .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                         .padding(MaterialTheme.spacing.medium)
                         .semantics(mergeDescendants = true) {},
                 horizontalAlignment = Alignment.CenterHorizontally,

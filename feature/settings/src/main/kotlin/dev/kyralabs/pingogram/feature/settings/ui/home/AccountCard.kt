@@ -89,8 +89,8 @@ internal fun AccountCard(
                 .canonicalGlass(
                     shape = GlassRowShape,
                     tint = GlassTint.Selected,
-                    // A card in a scrolling list: Fallback tier (stage 4.2b).
-                    sampling = GlassSampling.Fallback,
+                    // Stage 5.5: Half true refraction, same tier as the rows below.
+                    sampling = GlassSampling.Half,
                 ).padding(spacing.large),
         verticalArrangement = Arrangement.spacedBy(spacing.medium),
     ) {

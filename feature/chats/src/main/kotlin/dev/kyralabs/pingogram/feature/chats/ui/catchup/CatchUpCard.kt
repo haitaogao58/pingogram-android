@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.catchup
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -210,7 +213,7 @@ private fun CardMessage(message: CatchUpMessage) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.large)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small)
                 .semantics(mergeDescendants = true) {},
     ) {

@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.catchup
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -112,7 +115,7 @@ private fun ReplyQuote(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerLowest, MaterialTheme.shapes.large)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                 .padding(start = MaterialTheme.spacing.medium),
         horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.small),
         verticalAlignment = Alignment.CenterVertically,

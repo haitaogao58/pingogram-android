@@ -10,13 +10,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSegmentedListItem as SegmentedListItem
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
-import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
-// Stage 4.1: rows are fallback glass (GlassSampling.Fallback) — sampling
-// the aurora behind full-width text rows fringed the edge and embossed
-// the glyphs (owner screenshot); the tint, sheen and rim stay.
+// Stage 5.5 (owner: account card glass, rows below flat): rows are Half-tier
+// true refraction like chat rows (ChatRow tint) via the segmented item's own
+// glassRow — no second outer glass layer stacked on it.
 // Every settings row is Material's segmented list item with its title in `titleMedium` (owner decision 2026-11-19,
 // docs/DESIGN_SYSTEM.md §6 "Settings rows"): the list item sets its headline's style itself, so these set it again
 // inside, and a row that adapts the style (user content, numbers) adapts `titleMedium`. Summaries keep the list item's
@@ -38,7 +36,7 @@ internal fun SettingsListItem(
 ) {
     SegmentedListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
+        modifier = modifier.clip(GlassRowShape),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -66,7 +64,7 @@ internal fun SettingsListItem(
     SegmentedListItem(
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
+        modifier = modifier.clip(GlassRowShape),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -93,10 +91,11 @@ internal fun SettingsListItem(
     content: @Composable () -> Unit,
 ) {
     SegmentedListItem(
+        glassTint = if (selected) GlassTint.Selected else GlassTint.ChatRow,
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.clip(GlassRowShape).canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
+        modifier = modifier.clip(GlassRowShape),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,

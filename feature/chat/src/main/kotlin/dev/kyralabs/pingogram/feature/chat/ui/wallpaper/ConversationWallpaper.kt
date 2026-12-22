@@ -23,7 +23,9 @@ import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.theme.WallpaperBarColors
 import dev.kyralabs.pingogram.core.ui.theme.isDarkTheme
 import dev.kyralabs.pingogram.core.ui.theme.wallpaperBarColors
+import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.wallpaper.ChatWallpaperLayer
+import dev.kyralabs.pingogram.core.ui.wallpaper.LocalPhotoWallpaperLayer
 import dev.kyralabs.pingogram.core.ui.wallpaper.WallpaperFrame
 import dev.kyralabs.pingogram.core.ui.wallpaper.rememberWallpaperFrame
 import dev.kyralabs.pingogram.core.ui.wallpaper.wallpaperFrame
@@ -50,8 +52,17 @@ internal fun ConversationWallpaperLayer(
     placeholder: Color = Color.Unspecified,
     wash: Color = Color.Unspecified,
 ) {
-    val shown = LocalConversationWallpaper.current.forTheme(isDarkTheme())
-    ChatWallpaperLayer(shown.wallpaper, shown.darkThemeDimming, modifier, frame, blurred, placeholder, wash)
+    val conversation = LocalConversationWallpaper.current
+    val shown = conversation.forTheme(isDarkTheme())
+    // Stage 5.7: a local album wallpaper wins over Telegram's — it is
+    // the only way groups/channels (and anyone who just wants a photo
+    // without uploading) can set one. Clearing it falls back here.
+    val local = GlassSettings.chatWallpaperUri(conversation.chatId)
+    if (local != null) {
+        LocalPhotoWallpaperLayer(local, shown.darkThemeDimming, modifier, frame, blurred, placeholder, wash)
+    } else {
+        ChatWallpaperLayer(shown.wallpaper, shown.darkThemeDimming, modifier, frame, blurred, placeholder, wash)
+    }
 }
 
 /**
@@ -69,10 +80,14 @@ internal class ConversationBackdrop(
 @Composable
 internal fun rememberConversationBackdrop(): ConversationBackdrop? {
     val dark = isDarkTheme()
-    val shown = LocalConversationWallpaper.current.forTheme(dark)
+    val conversation = LocalConversationWallpaper.current
+    val shown = conversation.forTheme(dark)
+    val local = GlassSettings.chatWallpaperUri(conversation.chatId)
     val frame = rememberWallpaperFrame()
     val bar = wallpaperBarColors(dark)
-    return remember(shown.wallpaper, frame, bar) { shown.wallpaper?.let { ConversationBackdrop(frame, bar) } }
+    return remember(shown.wallpaper, local, frame, bar) {
+        if (shown.wallpaper != null || local != null) ConversationBackdrop(frame, bar) else null
+    }
 }
 
 /** The [ConversationBackdrop] the conversation's parts draw for; null for today's look. */

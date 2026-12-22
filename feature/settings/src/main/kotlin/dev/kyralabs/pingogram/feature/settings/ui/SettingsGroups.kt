@@ -177,7 +177,7 @@ internal fun SettingsSegment(
             modifier
                 .fillMaxWidth()
                 .clip(GlassRowShape)
-                .canonicalGlass(shape = GlassRowShape, tint = GlassTint.Row, sampling = GlassSampling.Fallback),
+                .canonicalGlass(shape = GlassRowShape, tint = GlassTint.ChatRow, sampling = GlassSampling.Half),
         content = content,
     )
 }
@@ -277,8 +277,8 @@ internal fun PageItem(
                 .canonicalGlass(
                     shape = GlassRowShape,
                     tint =
-                        if (selected == true) { GlassTint.Selected } else { GlassTint.Row },
-                    sampling = GlassSampling.Fallback,
+                        if (selected == true) { GlassTint.Selected } else { GlassTint.ChatRow },
+                    sampling = GlassSampling.Half,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, selected = selected == true) } },
         onClick = onClick,

@@ -18,6 +18,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -148,7 +149,7 @@ private fun PanelTabBar(
                 modifier = Modifier.align(Alignment.Center).selectableGroup(),
                 horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                tabs.forEachIndexed { index, entry ->
+                tabs.forEach { entry ->
                     val selected = entry == tab
                     val label = stringResource(entry.label)
                     Box(Modifier.panelTab(label, selected, onSelect = { onSelect(entry) })) {
@@ -158,12 +159,19 @@ private fun PanelTabBar(
                         ToggleButton(
                             checked = selected,
                             onCheckedChange = { onSelect(entry) },
+                            // Stage 5.4: capsule in every state. The connected
+                            // leading/middle/trailing shapes are square-cornered
+                            // at rest and morph to a full ellipse when checked,
+                            // so the selected tab read as an ellipse wrapped in
+                            // a square. Shape, pressed and checked are all the
+                            // same pill the glass wrapper draws — one capsule,
+                            // no square bottom, selected or not.
                             shapes =
-                                when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
+                                ToggleButtonShapes(
+                                    shape = CircleShape,
+                                    pressedShape = CircleShape,
+                                    checkedShape = CircleShape,
+                                ),
                             colors = colors,
                         ) {
                             val typography = MaterialTheme.typography

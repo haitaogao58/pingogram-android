@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.settings.ui.wallpaper
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -42,7 +43,12 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalContext
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
+import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.core.ui.theme.WallpaperColorsTheme
@@ -94,6 +100,15 @@ internal fun WallpaperPageRoute(
                 viewModel.onEvent(WallpaperPageEvent.Picker(WallpaperEvent.PickPhoto(it.toString(), screenSidePx)))
             }
         }
+    // Stage 5.7: local album wallpaper (this chat's, or the default for
+    // every conversation on the account page) — applies at once, no
+    // upload, works for groups/channels Telegram backgrounds cannot.
+    val context = LocalContext.current
+    val localChatId = chatId ?: 0L
+    val localUri = GlassSettings.chatWallpaperUris[localChatId]
+    val localPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) GlassSettings.setChatWallpaper(context, localChatId, uri)
+    }
     PreviewSeedEffect(state, onSeed = { photo, seed -> viewModel.onEvent(WallpaperPageEvent.SeedFound(photo, seed)) })
     val colors = MaterialTheme.colorScheme
     // Other apps draw a pattern on its own fill: the theme's colors, as Pingogram draws it.
@@ -104,6 +119,9 @@ internal fun WallpaperPageRoute(
         onEvent = viewModel::onEvent,
         onPickPhoto = { photoPicker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly)) },
         onApply = { forBoth -> viewModel.onEvent(WallpaperPageEvent.Apply(patternFill, forBoth)) },
+        localWallpaperSet = localUri != null,
+        onPickLocalPhoto = { localPicker.launch(arrayOf("image/*")) },
+        onClearLocalPhoto = { GlassSettings.setChatWallpaper(context, localChatId, null) },
         onBack = onBack,
         modifier = modifier,
         snackbarHostState = snackbarHostState,
@@ -123,6 +141,9 @@ internal fun WallpaperPageScreen(
     onEvent: (WallpaperPageEvent) -> Unit,
     onPickPhoto: () -> Unit,
     onApply: (forBoth: Boolean) -> Unit,
+    localWallpaperSet: Boolean = false,
+    onPickLocalPhoto: () -> Unit = {},
+    onClearLocalPhoto: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
@@ -150,7 +171,7 @@ internal fun WallpaperPageScreen(
             },
         ) { innerPadding ->
             Box(Modifier.fillMaxSize().padding(top = innerPadding.calculateTopPadding()), Alignment.TopCenter) {
-                WallpaperPageGrid(state, innerPadding, onEvent, onPickPhoto)
+                WallpaperPageGrid(state, innerPadding, onEvent, onPickPhoto, localWallpaperSet, onPickLocalPhoto, onClearLocalPhoto)
             }
         }
         if (choosing) {
@@ -173,6 +194,9 @@ private fun WallpaperPageGrid(
     innerPadding: PaddingValues,
     onEvent: (WallpaperPageEvent) -> Unit,
     onPickPhoto: () -> Unit,
+    localWallpaperSet: Boolean = false,
+    onPickLocalPhoto: () -> Unit = {},
+    onClearLocalPhoto: () -> Unit = {},
 ) {
     val gridState = rememberLazyGridState()
     val panel = MaterialTheme.colorScheme.surfaceContainerLow
@@ -221,6 +245,24 @@ private fun WallpaperPageGrid(
                 }
             }
         }
+        item(key = "local-album", span = { GridItemSpan(maxLineSpan) }, contentType = "local") {
+            Column(
+                Modifier.fillMaxWidth().padding(top = spacing.large),
+                verticalArrangement = Arrangement.spacedBy(spacing.small),
+            ) {
+                Text(
+                    text = if (state.isChat) "本机相册壁纸（仅此对话，立即生效）" else "本机相册壁纸（所有对话默认，立即生效）",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
+                    Button(onClick = onPickLocalPhoto) { Text("从相册选图") }
+                    if (localWallpaperSet) {
+                        TextButton(onClick = onClearLocalPhoto) { Text("清除本机壁纸") }
+                    }
+                }
+            }
+        }
         item(key = PANEL_KEY, span = { GridItemSpan(maxLineSpan) }, contentType = "options") {
             WallpaperOptions(state, onEvent, onPickPhoto, Modifier.padding(top = spacing.large))
         }
@@ -250,6 +292,6 @@ private fun panelTop(state: LazyGridState): Float? {
 private const val PANEL_KEY = "options"
 
 /** The options' place in the grid: after the preview and "Reset to default". */
-private const val PANEL_INDEX = 2
+private const val PANEL_INDEX = 3
 
 private const val RGB = 0xFFFFFF

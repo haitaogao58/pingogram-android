@@ -14,12 +14,14 @@ import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassModalSurface
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 
@@ -67,9 +69,10 @@ internal fun PingogramBottomSheet(
         onDismissRequest = onDismissRequest,
         // Outside Material's own modifiers: its anchors count from below the inset, so expanded the sheet stops there
         // and hidden it is still off screen; the content's top inset is consumed here.
-        // Stage 3 global glass: sheets are a separate window and cannot
-        // sample the backdrop, so translucent glass fallback
-        // (GlassSampling.Fallback) over a transparent container; every sheet inherits it.
+        // Stage 5.5 modal glass: sheets are a separate window and cannot sample
+        // the backdrop, so the container draws a blurred wallpaper snapshot
+        // (GlassTint.Sheet in glassBody); content rows are marked modal so they
+        // do not try to sample from the wrong window.
         modifier = Modifier.windowInsetsPadding(topInset).then(modifier)
             .canonicalGlass(
                 shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
@@ -79,7 +82,9 @@ internal fun PingogramBottomSheet(
         containerColor = Color.Transparent,
         sheetState = sheetState,
         properties = properties,
-        content = content,
+        content = {
+            CompositionLocalProvider(LocalGlassModalSurface provides true) { content() }
+        },
     )
 }
 

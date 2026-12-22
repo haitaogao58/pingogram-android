@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.bookmarks
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -169,7 +172,7 @@ private fun MessagePreview(state: BookmarkSheetUiState) {
         modifier =
             Modifier
                 .fillMaxWidth()
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.large)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Sheet, sampling = GlassSampling.Fallback)
                 .padding(MaterialTheme.spacing.medium),
     ) {
         state.sender?.let {

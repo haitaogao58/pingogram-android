@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.bookmarks
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -86,7 +89,7 @@ internal fun BookmarkCard(
                     modifier =
                         Modifier
                             .fillMaxWidth()
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.shapes.medium)
+                            .canonicalGlass(shape = MaterialTheme.shapes.medium, tint = GlassTint.Surface, sampling = GlassSampling.Half)
                             .padding(horizontal = MaterialTheme.spacing.medium, vertical = MaterialTheme.spacing.small),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = NOTE_LINES,

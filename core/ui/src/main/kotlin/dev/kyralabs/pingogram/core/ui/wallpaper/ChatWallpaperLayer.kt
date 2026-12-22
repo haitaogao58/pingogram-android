@@ -114,6 +114,29 @@ fun PhotoPreviewWallpaperLayer(
 }
 
 /**
+ * Stage 5.7: a local album photo (content [uri]) as the conversation
+ * wallpaper, drawn exactly like a photo wallpaper. Local only — groups
+ * and channels cannot carry a Telegram background, so this is how an
+ * album photo becomes their wallpaper.
+ */
+@Composable
+fun LocalPhotoWallpaperLayer(
+    uri: String,
+    darkThemeDimming: Int,
+    modifier: Modifier = Modifier,
+    frame: WallpaperFrame? = null,
+    blurred: Boolean = false,
+    placeholder: Color = Color.Unspecified,
+    wash: Color = Color.Unspecified,
+) {
+    val photo = remember { Wallpaper.Photo(PREVIEW_ID, PREVIEW_IMAGE, isBlurred = false) }
+    WallpaperLayer(
+        photo, darkThemeDimming, android.net.Uri.parse(uri), modifier, frame,
+        placeholder = placeholder, barBlur = blurred, wash = wash,
+    )
+}
+
+/**
  * [wallpaper] drawn with its image loaded from [data] (a [TdlibFileImage] or a local [File]); null for a fill. A photo
  * takes the top bar's stronger blur with [barBlur]; [wash] goes over it all.
  */

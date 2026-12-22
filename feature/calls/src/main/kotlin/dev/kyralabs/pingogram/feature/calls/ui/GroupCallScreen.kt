@@ -1,6 +1,7 @@
 @file:Suppress("TooManyFunctions") // One composable per part of the voice chat's screen.
 
 package dev.kyralabs.pingogram.feature.calls.ui
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 import androidx.annotation.DrawableRes
 import androidx.compose.animation.AnimatedContent
@@ -120,7 +121,7 @@ fun GroupCallScreen(
     onShareLink: (String) -> Unit = {},
 ) {
     // A Surface, so text and icons take the window's content color.
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier.fillMaxSize()) {
+    Surface(modifier = modifier.fillMaxSize().glassAuroraBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         Box(Modifier.fillMaxSize()) {
             GroupCallContent(
                 state,

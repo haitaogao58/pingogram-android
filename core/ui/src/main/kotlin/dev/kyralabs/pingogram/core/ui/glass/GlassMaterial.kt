@@ -624,8 +624,11 @@ fun GlassMaterialCard(
 
 @Composable
 internal fun Modifier.glassRow(
-    tint: GlassTint = GlassTint.Row,
-    sampling: GlassSampling = GlassSampling.Fallback,
+    // Stage 5.5 (owner: settings rows were flat while the account card was glass):
+    // rows default to the chat-row tier — ChatRow tint, Half true refraction of the
+    // global wallpaper backdrop. Inside a modal window glassBody forces Fallback.
+    tint: GlassTint = GlassTint.ChatRow,
+    sampling: GlassSampling = GlassSampling.Half,
 ): Modifier =
     // Stage 3.2 performance: rows are full-width and many on screen while
     // scrolling, so each one running the drawBackdrop lens was a main
@@ -795,11 +798,13 @@ fun GlassMaterialSegmentedListItem(
     colors: ListItemColors = ListItemDefaults.segmentedColors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
+    glassTint: GlassTint = GlassTint.ChatRow,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialSegmentedListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -827,12 +832,14 @@ fun GlassMaterialSegmentedListItem(
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    glassTint: GlassTint = GlassTint.ChatRow,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialSegmentedListItem(
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -861,13 +868,15 @@ fun GlassMaterialSegmentedListItem(
     verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    glassTint: GlassTint = GlassTint.ChatRow,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialSegmentedListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -924,7 +933,7 @@ fun GlassMaterialTextField(
     MaterialTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
@@ -977,7 +986,7 @@ fun GlassMaterialTextField(
     MaterialTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
@@ -1030,7 +1039,7 @@ fun GlassMaterialOutlinedTextField(
     MaterialOutlinedTextField(
         value = value,
         onValueChange = onValueChange,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
@@ -1073,7 +1082,7 @@ fun GlassMaterialListItem(
     MaterialListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -1120,7 +1129,7 @@ fun GlassMaterialTextField(
 ) {
     MaterialTextField(
         state = state,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,
@@ -1176,7 +1185,7 @@ fun GlassMaterialOutlinedTextField(
 ) {
     MaterialOutlinedTextField(
         state = state,
-        modifier = modifier.glassRow(),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         readOnly = readOnly,
         textStyle = textStyle,

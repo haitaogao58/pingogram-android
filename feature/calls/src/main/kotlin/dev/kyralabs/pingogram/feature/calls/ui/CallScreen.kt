@@ -1,6 +1,7 @@
 @file:Suppress("TooManyFunctions") // The call screen's parts: the person, the key, the controls, the permission step.
 
 package dev.kyralabs.pingogram.feature.calls.ui
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 
 import android.view.accessibility.AccessibilityManager
 import androidx.annotation.DrawableRes
@@ -151,7 +152,7 @@ fun CallScreen(
     video: CallVideo = PlaceholderVideo,
     pictureInPicture: Boolean = false,
 ) {
-    Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(modifier = modifier.fillMaxSize().glassAuroraBackground(), color = androidx.compose.ui.graphics.Color.Transparent) {
         when (state) {
             CallUiState.Loading, CallUiState.Closed -> {}
 

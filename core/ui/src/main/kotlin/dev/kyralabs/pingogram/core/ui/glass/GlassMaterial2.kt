@@ -84,6 +84,9 @@ fun GlassMaterialAlertDialog(
     properties: DialogProperties = DialogProperties(),
 ) {
     val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Dialog)
+    // Stage 5.5: modal window — container is snapshot glass (GlassTint.Dialog),
+    // rows inside must not sample the activity recording from the wrong window.
+    androidx.compose.runtime.CompositionLocalProvider(LocalGlassModalSurface provides true) {
     MaterialAlertDialog(
         onDismissRequest = onDismissRequest,
         confirmButton = confirmButton,
@@ -100,6 +103,7 @@ fun GlassMaterialAlertDialog(
         tonalElevation = 0.dp,
         properties = properties,
     )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -115,6 +119,7 @@ fun GlassMaterialBasicAlertDialog(
         modifier = modifier,
         properties = properties,
     ) {
+      androidx.compose.runtime.CompositionLocalProvider(LocalGlassModalSurface provides true) {
         Box(
             Modifier
                 .clip(DialogShape)
@@ -124,6 +129,7 @@ fun GlassMaterialBasicAlertDialog(
                     sampling = GlassSampling.Fallback,
                 ),
         ) { content() }
+      }
     }
 }
 

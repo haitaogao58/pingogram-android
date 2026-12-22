@@ -66,6 +66,7 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
@@ -125,6 +126,12 @@ class GlassBackdrop(val layerBackdrop: LayerBackdrop)
 
 val LocalGlassBackdrop = compositionLocalOf<GlassBackdrop?> { null }
 
+/** Stage 5.5: true inside a modal window (sheet/dialog). In-window rows default to Half
+ * refraction, but a separate window cannot sample the activity recording reliably, so
+ * glassBody forces the Fallback recipe there; the modal container itself (Menu/Sheet/
+ * Dialog tint) draws a blurred wallpaper snapshot instead (see glassBody). */
+val LocalGlassModalSurface = compositionLocalOf { false }
+
 /**
  * The app's Q-elastic spring specs (stage 1.2, owner direction; stage 2
  * naturalised): presses, indicators and expansions overshoot a little and
@@ -177,8 +184,11 @@ object GlassSprings {
             // 0 -> critically damped (1.0, no overshoot), natural at the default.
             1f + (natural - 1f) * (bounce / NATURAL_BOUNCE)
         } else {
-            // Default -> natural, pulled full -> very elastic (0.35).
-            natural + (0.35f - natural) * ((bounce - NATURAL_BOUNCE) / (1f - NATURAL_BOUNCE))
+            // Default -> natural, pulled full -> very elastic. Stage
+            // 5.7: 0.35 read as "no effect" on the owner device (press
+            // squash is only 3%), so full pull now lands at 0.18 and
+            // the press scale below grows with the slider too.
+            natural + (0.18f - natural) * ((bounce - NATURAL_BOUNCE) / (1f - NATURAL_BOUNCE))
         }
     }
 }
@@ -202,7 +212,7 @@ data class GlassParams(
     val backgroundStrength: Float = 0.30f,
     // Custom-background blur (AiYuPlayer bg_blur), default 0 = original image.
     val backgroundBlur: Float = 0f,
-    // "消息模糊" 0..40dp (stage 4.6, owner: 消息上的模糊要可以调节):
+    // "消息模糊" 0..24dp (stage 5.6 cap; was 40) (stage 4.6, owner: 消息上的模糊要可以调节):
     // blur radius applied to the wallpaper sampled behind message
     // bubbles only, so a patterned wallpaper (the owner's maths-formula
     // one) softens behind the bubble instead of cutting through the
@@ -217,6 +227,40 @@ object GlassSettings {
 
     /** Custom background image (AiYuPlayer background_uri), null = aurora. */
     var backgroundUri by mutableStateOf<Uri?>(null)
+
+    /**
+     * Stage 5.7: local conversation wallpapers picked from the album,
+     * keyed by chat id (0 = the default for every conversation).
+     * Telegram only lets a private/secret chat carry its own background
+     * (SetChatBackground), so groups/channels had no way to set an album
+     * photo at all (owner: 对话壁纸设定不了相册照片) — these live on the
+     * device, apply at once, and never touch the global wallpaper.
+     */
+    var chatWallpaperUris by mutableStateOf<Map<Long, String>>(emptyMap())
+        private set
+
+    /** The local album wallpaper for [chatId], else the default one. */
+    fun chatWallpaperUri(chatId: Long): String? =
+        chatWallpaperUris[chatId] ?: chatWallpaperUris[0L]
+
+    fun setChatWallpaper(context: Context, chatId: Long, uri: Uri?) {
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
+        chatWallpaperUris = if (uri == null) {
+            chatWallpaperUris - chatId
+        } else {
+            chatWallpaperUris + (chatId to uri.toString())
+        }
+        val edit = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE).edit()
+        if (uri == null) edit.remove("chat_wallpaper_$chatId")
+        else edit.putString("chat_wallpaper_$chatId", uri.toString())
+        edit.apply()
+    }
 
     fun setBackground(context: Context, uri: Uri?) {
         if (uri != null) {
@@ -260,14 +304,18 @@ object GlassSettings {
             highlight = prefs.getFloat("gp_highlight", d.highlight),
             tintScale = prefs.getFloat("gp_tint_scale", d.tintScale),
             sheen = prefs.getFloat("gp_sheen", d.sheen),
-            blur = prefs.getFloat("gp_blur", d.blur),
+            blur = prefs.getFloat("gp_blur", d.blur).coerceIn(0f, 12f),
             saturation = prefs.getFloat("gp_saturation", d.saturation),
             bounce = prefs.getFloat("gp_bounce", d.bounce),
             backgroundStrength = prefs.getFloat("gp_background_strength", d.backgroundStrength),
-            backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur),
-            messageBlur = prefs.getFloat("gp_message_blur", d.messageBlur),
+            backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur).coerceIn(0f, 20f),
+            messageBlur = prefs.getFloat("gp_message_blur", d.messageBlur).coerceIn(0f, 24f),
         )
         backgroundUri = prefs.getString("background_uri", null)?.let { Uri.parse(it) }
+        chatWallpaperUris = prefs.all.entries.mapNotNull { (key, value) ->
+            val id = key.removePrefix("chat_wallpaper_").toLongOrNull()
+            if (key.startsWith("chat_wallpaper_") && id != null && value is String) id to value else null
+        }.toMap()
     }
 
     /** Persists [params]; call after the settings sliders change it. */
@@ -431,9 +479,9 @@ enum class GlassTint {
         PrimarySoft -> scheme.primary.copy(alpha = 0.38f)
         Error -> scheme.errorContainer.copy(alpha = 0.45f)
         ErrorStrong -> scheme.error.copy(alpha = 0.85f)
-        Menu -> scheme.surface.copy(alpha = 0.78f)
-        Sheet -> scheme.surface.copy(alpha = 0.72f)
-        Dialog -> scheme.surface.copy(alpha = 0.82f)
+        Menu -> scheme.surface.copy(alpha = 0.52f) // stage 5.5: over blurred wallpaper snapshot
+        Sheet -> scheme.surface.copy(alpha = 0.48f) // stage 5.5: over blurred wallpaper snapshot
+        Dialog -> scheme.surface.copy(alpha = 0.58f) // stage 5.5: over blurred wallpaper snapshot
         Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
         Row -> scheme.surface.copy(alpha = 0.38f)
         ChatRow -> scheme.surface.copy(alpha = 0.16f) // stage 4.4: thinner, aurora shows through the row face
@@ -639,15 +687,42 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
     val srcH = (size.height / scale).toInt().coerceIn(1, bitmap.height)
     val srcX = (bitmap.width - srcW) / 2
     val srcY = (bitmap.height - srcH) / 2
-    if (blurDp > 0.05f) {
-        val paint = android.graphics.Paint().apply {
-            isFilterBitmap = true
-            maskFilter = android.graphics.BlurMaskFilter(blurDp.dp.toPx(), android.graphics.BlurMaskFilter.Blur.NORMAL)
+    val cappedBlur = blurDp.coerceIn(0f, 24f)
+    if (cappedBlur > 0.05f) {
+        // Stage 5.6: BlurMaskFilter only blurs the alpha mask, so an
+        // opaque wallpaper smeared into horizontal streaks (owner:
+        // 异常条纹涂抹). Real blur here is a cached downscale: shrink
+        // the crop by a factor tied to the radius, then draw it back
+        // up filtered — smooth at every value, no streaks, and the
+        // small bitmap is rebuilt only when image/blur/size change.
+        val factor = (1f + cappedBlur * 0.9f).coerceIn(1f, 19f)
+        val smallW = (size.width / factor).toInt().coerceAtLeast(8)
+        val smallH = (size.height / factor).toInt().coerceAtLeast(8)
+        val key = "${System.identityHashCode(bitmap)}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH"
+        val small = if (WallpaperBlurCache.key == key) {
+            WallpaperBlurCache.bitmap
+        } else {
+            android.graphics.Bitmap.createBitmap(smallW, smallH, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
+                val c = android.graphics.Canvas(bmp)
+                val paint = android.graphics.Paint().apply { isFilterBitmap = true }
+                c.drawBitmap(
+                    bitmap.asAndroidBitmap(),
+                    android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
+                    android.graphics.RectF(0f, 0f, smallW.toFloat(), smallH.toFloat()),
+                    paint,
+                )
+                WallpaperBlurCache.key = key
+                WallpaperBlurCache.bitmap = bmp
+            }
         }
+        val paint = android.graphics.Paint().apply { isFilterBitmap = true }
+        // Overscan slightly so the softened edges never show a hard
+        // transparent rim inside the page.
+        val over = cappedBlur.dp.toPx()
         drawContext.canvas.nativeCanvas.drawBitmap(
-            bitmap.asAndroidBitmap(),
-            android.graphics.Rect(srcX, srcY, srcX + srcW, srcY + srcH),
-            android.graphics.RectF(0f, 0f, size.width, size.height),
+            small,
+            null,
+            android.graphics.RectF(-over, -over, size.width + over, size.height + over),
             paint,
         )
     } else {
@@ -658,6 +733,12 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
             dstSize = IntSize(size.width.toInt(), size.height.toInt()),
         )
     }
+}
+
+/** Single-entry cache for the downscaled blurred wallpaper (stage 5.6). Main thread only. */
+private object WallpaperBlurCache {
+    var key: String? = null
+    var bitmap: android.graphics.Bitmap? = null
 }
 
 @Composable
@@ -716,9 +797,12 @@ private fun Modifier.cachedAuroraBackground(custom: ImageBitmap?): Modifier {
     // owner felt on entering a chat or a settings page (Back was
     // smooth: nothing new composes). Pages now blit the shared bitmap.
     val holder = AuroraBitmapCache.holder
+    // Stage 5.7: read in composition, not only inside drawWithCache —
+    // the owner dragged 壁纸模糊 and saw nothing change; subscribing
+    // here guarantees a fresh modifier (and redraw) per slider step.
+    val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
+    val bgBlur = GlassSettings.params.backgroundBlur.coerceIn(0f, 20f)
     return drawWithCache {
-        val strength = GlassSettings.params.backgroundStrength.coerceIn(0f, 1.5f)
-        val bgBlur = GlassSettings.params.backgroundBlur
         if (custom != null) {
             onDrawBehind { drawAurora(colors, strength, custom, bgBlur) }
         } else {
@@ -1070,6 +1154,14 @@ private fun Modifier.glassBody(
     pressScaleY: Float,
 ): Modifier = composed {
     val backdrop = LocalGlassBackdrop.current
+    val inModal = LocalGlassModalSurface.current
+    val effectiveSampling = if (inModal) GlassSampling.Fallback else sampling
+    // Stage 5.5 modal glass: menus/sheets/dialogs live in separate windows and cannot
+    // sample the recording layer, so their container draws the same global wallpaper
+    // (or aurora) blurred as its body — snapshot glass, canonical tint/sheen/rim on top.
+    val isModalTint = tint == GlassTint.Menu || tint == GlassTint.Sheet || tint == GlassTint.Dialog
+    val modalWallpaper = if (isModalTint) rememberCustomBackground() else null
+    val modalColors = MaterialTheme.colorScheme
     // Stage 3.2 perf: GlassParams is read inside the draw-phase lambdas
     // below, not in composition — dragging a slider used to recompose
     // every glass component in the tree (1194 call sites).
@@ -1079,7 +1171,7 @@ private fun Modifier.glassBody(
         // must not require PingogramTheme (previews, tests).
         if (tint.isBubble) MaterialTheme.pingogramColors else null,
     )
-    if (sampling != GlassSampling.Fallback && backdrop != null && Build.VERSION.SDK_INT >= 33) {
+    if (effectiveSampling != GlassSampling.Fallback && backdrop != null && Build.VERSION.SDK_INT >= 33) {
         // Stage 2.1: exactly the floating bar's code path, nothing stacked
         // under or over it. In-page glass samples the background backdrop
         // (a sibling layer it is not inside, see GlassBackdropBackground),
@@ -1098,7 +1190,16 @@ private fun Modifier.glassBody(
                 // sampled wallpaper layer only — bubble text/media are
                 // drawn after, sharp. Read here in the draw phase, so
                 // the slider applies live without recomposing the list.
-                val blurRadius = gp.blur + if (tint.isBubble) gp.messageBlur.coerceIn(0f, 40f) else 0f
+                // Stage 5.6 (owner: 背景模糊和消息模糊要分开): bubbles
+                // take 消息模糊 alone, every other surface takes 背景模糊
+                // alone — the old sum coupled the two sliders. Both are
+                // capped at sane radii; past ~24dp the sampled layer
+                // smears into streaks instead of softening.
+                val blurRadius = if (tint.isBubble) {
+                    gp.messageBlur.coerceIn(0f, 24f)
+                } else {
+                    gp.blur.coerceIn(0f, 12f)
+                }
                 if (blurRadius > 0.05f) {
                     blur(blurRadius.dp.toPx(), blurRadius.dp.toPx())
                 } else {
@@ -1107,7 +1208,7 @@ private fun Modifier.glassBody(
                 // Stage 4.2b Half tier: true downsampling, half
                 // resolution per axis. Full (the bar) leaves the
                 // factor exactly as the canonical path set it above.
-                if (sampling == GlassSampling.Half) downscaleFactor = 2f
+                if (effectiveSampling == GlassSampling.Half) downscaleFactor = 2f
                 lens(
                     refractionHeight = gp.refractionHeight.dp.toPx(),
                     refractionAmount = (gp.refractionAmount + 14f * press).dp.toPx() *
@@ -1144,6 +1245,14 @@ private fun Modifier.glassBody(
             .drawBehind {
                 val press = pressProgress().coerceIn(0f, 1f)
                 clipPath(shapePath(shape)) {
+                    if (isModalTint) {
+                        val gp = GlassSettings.params
+                        if (modalWallpaper != null) {
+                            drawCustomBackground(modalWallpaper, (16f + gp.backgroundBlur.coerceIn(0f, 12f)).coerceAtMost(24f))
+                        } else {
+                            drawAurora(modalColors, gp.backgroundStrength.coerceIn(0f, 1.5f), null, 20f)
+                        }
+                    }
                     // Stage 4.2: the fallback is the bar's surface recipe
                     // only (thin tint + sheen + canonical rim) — no extra
                     // white/black gradient stacked under it. Stage 4.2b:
@@ -1152,7 +1261,7 @@ private fun Modifier.glassBody(
                         resolvedTint,
                         press,
                         body = Color.Transparent,
-                        fallback = true,
+                        fallback = !isModalTint,
                         elevationHint = elevationHint,
                     )
                 }
@@ -1199,8 +1308,8 @@ fun GlassButton(
                     tint = tint,
                     sampling = sampling,
                     pressProgress = press,
-                    pressScaleX = 1.03f,
-                    pressScaleY = 0.97f,
+                    pressScaleX = 1f + 0.03f + 0.07f * GlassSettings.params.bounce.coerceIn(0f, 1f),
+                    pressScaleY = 1f - 0.03f - 0.05f * GlassSettings.params.bounce.coerceIn(0f, 1f),
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -1262,8 +1371,8 @@ fun GlassIconButton(
                     tint = tint,
                     sampling = sampling,
                     pressProgress = press,
-                    pressScaleX = 1.03f,
-                    pressScaleY = 0.97f,
+                    pressScaleX = 1f + 0.03f + 0.07f * GlassSettings.params.bounce.coerceIn(0f, 1f),
+                    pressScaleY = 1f - 0.03f - 0.05f * GlassSettings.params.bounce.coerceIn(0f, 1f),
                 )
                 .innerShadow(shape = shape) {
                     InnerShadow(
@@ -1450,6 +1559,14 @@ fun GlassSlider(
     modifier: Modifier = Modifier,
 ) {
     var dragging by remember { mutableStateOf(false) }
+    // Stage 5.6: pointerInput below is keyed only by valueRange, so the
+    // gesture lambdas captured the FIRST onValueChange — which closed
+    // over the params snapshot from first composition. Dragging one
+    // slider then wrote copy() from that stale snapshot and rolled
+    // every other slider back (owner: 拖背景模糊消息模糊跟着变).
+    // Always invoke the latest callbacks.
+    val currentOnValueChange by rememberUpdatedState(onValueChange)
+    val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
     val fraction = ((value - valueRange.start) /
         (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f))
         .coerceIn(0f, 1f)
@@ -1481,13 +1598,13 @@ fun GlassSlider(
             .pointerInput(valueRange) {
                 fun update(x: Float) {
                     val f = (x / size.width).coerceIn(0f, 1f)
-                    onValueChange(
+                    currentOnValueChange(
                         valueRange.start + f * (valueRange.endInclusive - valueRange.start)
                     )
                 }
                 detectTapGestures { offset ->
                     update(offset.x)
-                    onValueChangeFinished()
+                    currentOnValueChangeFinished()
                 }
             }
             .pointerInput(valueRange) {
@@ -1495,23 +1612,23 @@ fun GlassSlider(
                     onDragStart = { offset ->
                         dragging = true
                         val f = (offset.x / size.width).coerceIn(0f, 1f)
-                        onValueChange(
+                        currentOnValueChange(
                             valueRange.start +
                                 f * (valueRange.endInclusive - valueRange.start)
                         )
                     },
                     onDragEnd = {
                         dragging = false
-                        onValueChangeFinished()
+                        currentOnValueChangeFinished()
                     },
                     onDragCancel = {
                         dragging = false
-                        onValueChangeFinished()
+                        currentOnValueChangeFinished()
                     },
                 ) { change, _ ->
                     change.consume()
                     val f = (change.position.x / size.width).coerceIn(0f, 1f)
-                    onValueChange(
+                    currentOnValueChange(
                         valueRange.start + f * (valueRange.endInclusive - valueRange.start)
                     )
                 }

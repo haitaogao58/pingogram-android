@@ -70,9 +70,14 @@ internal fun HeaderSources.toHeader(): ChatHeader {
     )
 }
 
-/** A private or secret chat, but a deleted account's, whose wallpaper TDLib lets the user set. */
+/**
+ * Stage 5.7: every chat (but a deleted account's) can open the wallpaper
+ * page — Telegram backgrounds are private/secret-only, but the local
+ * album wallpaper works for groups and channels too, which previously
+ * had no entry at all (owner: 对话壁纸设定不了相册照片).
+ */
 private val HeaderSources.canSetWallpaper: Boolean
-    get() = (chat.type is ChatType.Private || chat.type is ChatType.Secret) && user?.isDeleted != true
+    get() = user?.isDeleted != true
 
 /** The symbol in place of a photo: Saved Messages' bookmark, a deleted account's person; null for other chats. */
 private fun placeholderIcon(

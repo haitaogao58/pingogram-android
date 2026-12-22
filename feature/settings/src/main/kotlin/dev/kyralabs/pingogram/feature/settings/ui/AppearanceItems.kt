@@ -294,10 +294,9 @@ internal fun SwitchItem(
                 .clip(GlassRowShape)
                 .canonicalGlass(
                     shape = GlassRowShape,
-                    tint = GlassTint.Row,
-                    // Fallback glass: sampling behind the row text embossed
-                    // the glyphs (stage 4.1, owner screenshot).
-                    sampling = GlassSampling.Fallback,
+                    tint = GlassTint.ChatRow,
+                    // Stage 5.5: Half true refraction like chat rows.
+                    sampling = GlassSampling.Half,
                 ),
         startAction = icon?.let { { SettingsItemIcon(it, enabled = enabled) } },
         bottomAction = preview?.let { { it() } },

@@ -1,4 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.catchup
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -60,7 +63,7 @@ internal fun CatchUpStack(
                         .matchParentSize()
                         .padding(horizontal = peek * 2)
                         .offset(y = peek * 2)
-                        .background(MaterialTheme.colorScheme.surfaceContainerLow, MaterialTheme.shapes.extraLarge),
+                        .canonicalGlass(shape = MaterialTheme.shapes.extraLarge, tint = GlassTint.Surface, sampling = GlassSampling.Half),
                 )
                 NextCard(stage.next, Modifier.matchParentSize().padding(horizontal = peek).offset(y = peek))
             }
