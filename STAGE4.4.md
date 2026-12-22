@@ -59,3 +59,6 @@ Half 真折射极光，但列表页看不到背景，折射无从验证、玻璃
 - 行 tint 变薄 + sheet 变透后，强极光区域（珊瑚/蓝光晕正下方）预览
   次要文字对比度需真机确认；不够先把 ChatRow tint 回到 0.20，不加边。
 - 本地无 Java 未编译，靠 CI；新 import 仅 `luminance` 与 `dp`。
+
+## 官方 API 对接（2026-12-22）
+Telegram app 已改名 BGlass（bglass），TELEGRAM_API_ID / TELEGRAM_API_HASH 已配入仓库 Actions Secrets，本次构建起为真登录包，不再是演示模式。
