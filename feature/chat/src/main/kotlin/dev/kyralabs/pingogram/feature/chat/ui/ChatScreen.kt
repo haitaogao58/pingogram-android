@@ -3,6 +3,17 @@ package dev.kyralabs.pingogram.feature.chat.ui
 import androidx.annotation.StringRes
 import androidx.camera.core.SurfaceRequest
 import androidx.compose.foundation.background
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.stringResource
+import androidx.compose.material3.Text
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.calculateTopPadding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -383,6 +394,28 @@ private fun ChatScaffold(
                     MessagesArea(state, onEvent, listState, bubbleResources, padding, nextChannel, onSearch, overlay) {
                         ConversationTopBars(state, onEvent, padding, onOpenScheduledMessages, welcome, onWelcomeEvent)
                     }
+                }
+            }
+            // Stage 5.3: cached messages are already on screen; this small glass pill is the only sign the
+            // opening refresh is still running behind them. It never blocks or covers the list.
+            val syncing = (state.content as? ChatContent.Content)?.isSyncing == true
+            if (syncing) {
+                Row(
+                    modifier =
+                        Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = innerPadding.calculateTopPadding() + 8.dp)
+                            .chatGlass(shape = RoundedCornerShape(50), tint = GlassTint.Surface)
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.chat_updating),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
                 }
             }
           }

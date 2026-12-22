@@ -276,9 +276,9 @@ class PingogramApplication :
     }
 
     /**
-     * Once the app's screens are out of sight, and whenever Android runs short of memory after that, the history of the
-     * chats no screen shows is dropped (docs/PERFORMANCE.md §3); TDLib's database gives it back at once when a chat
-     * opens again. So are the blurred minithumbnails. The caches made on demand trim themselves as they are made
+     * Once the app's screens are out of sight, and whenever Android runs short of memory after that, all but the
+     * most recently used histories no screen shows are dropped (stage 5.3; docs/PERFORMANCE.md §3 said all, which
+     * made every re-entry wait on TDLib again). So are the blurred minithumbnails. The caches made on demand trim themselves as they are made
      * (`trimWhenUiHidden`): Coil's memory cache, the animated stickers' caches and the notifications' avatars.
      */
     override fun onTrimMemory(level: Int) {

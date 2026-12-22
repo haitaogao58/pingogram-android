@@ -238,6 +238,8 @@ sealed interface ChatContent {
         val isLoadingNewer: Boolean = false,
         val newerError: DomainError? = null,
         val anchor: ListAnchor = ListAnchor(),
+        /** Cached messages shown while the opening refresh runs behind them (stage 5.3): a small top pill. */
+        val isSyncing: Boolean = false,
     ) : ChatContent
 }
 

@@ -95,6 +95,15 @@ internal class ChatWindow(
                 // Left at the newest message, it opens at the newest message, whatever came since.
                 val left = place.left?.takeIf { it < (chat.lastMessage?.id ?: Long.MAX_VALUE) }
                 val target = openTarget(restored, initialMessageId, unreadAfter, left)
+                // Stage 5.3: messages already in memory show at once — no spinner on re-entry — and the
+                // refresh that corrects anything missed while the chat was closed (a stale window, new
+                // messages past the loaded run) runs behind them with a small syncing pill.
+                val cached = repository.history(chatId).first()
+                if (cached.showsTarget(target, unreadAfter)) {
+                    showLoaded(target, unavailable = false)
+                    syncInBackground(target, unreadAfter)
+                    return@launch
+                }
                 val result = repository.loadFor(chatId, target, unreadAfter)
                 // A found message that is gone says so; one the list showed before process death does not.
                 val foundMessage = target is AnchorTarget.Message && target.highlight
@@ -103,6 +112,21 @@ internal class ChatWindow(
                     is Outcome.Success -> showLoaded(target, unavailable = foundMessage)
                 }
             }
+    }
+
+    /** The opening refresh behind already-shown cached messages ([WindowState.isSyncing]); failure is silent. */
+    private fun syncInBackground(
+        target: AnchorTarget,
+        unreadAfter: Long,
+    ) {
+        mutableState.update { it.copy(isSyncing = true) }
+        scope.launch {
+            try {
+                repository.loadFor(chatId, target, unreadAfter)
+            } finally {
+                mutableState.update { it.copy(isSyncing = false) }
+            }
+        }
     }
 
     /** The oldest message coming near loads the next page, also after a failure; once at the start nothing. */
@@ -269,6 +293,8 @@ internal data class WindowState(
     val isFindingNewest: Boolean = false,
     val shown: ShownWindow? = null,
     val openError: DomainError? = null,
+    /** Cached messages are shown while the opening refresh runs behind them (stage 5.3). */
+    val isSyncing: Boolean = false,
 ) {
     /** [live], or what [shown] took from the repository while [live] comes from before that ([ShownWindow]). */
     fun historyFor(live: ChatHistory): ChatHistory = shown?.snapshot?.takeIf { live.windowId < it.windowId } ?: live
@@ -306,6 +332,22 @@ private fun openTarget(
         left != null -> AnchorTarget.Message(left, highlight = false, atBottom = true)
         else -> AnchorTarget.Newest
     }
+
+/**
+ * Whether this history already holds what [target] opens at, so it can show before any load (stage 5.3):
+ * the target message itself, the unread divider's message (or the newest run, when the divider's message
+ * was deleted meanwhile), or the newest message.
+ */
+private fun ChatHistory.showsTarget(
+    target: AnchorTarget,
+    unreadAfter: Long,
+): Boolean =
+    messages.isNotEmpty() &&
+        when (target) {
+            is AnchorTarget.Message -> messages.findById(target.messageId) != null
+            AnchorTarget.Unread -> messages.findById(unreadAfter) != null || reachedEnd
+            AnchorTarget.Newest -> reachedEnd
+        }
 
 /** Loads the messages [target] shows: around its message, around the last message read, or the newest page. */
 private suspend fun MessageRepository.loadFor(

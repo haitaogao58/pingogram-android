@@ -52,13 +52,11 @@ import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
 import dev.kyralabs.pingogram.core.ui.component.StateCrossfade
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatGlassIconButton
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import dev.kyralabs.pingogram.feature.chat.ui.preview.PanelPreviewData
 import kotlin.math.roundToInt
 
@@ -137,10 +135,14 @@ private fun PanelTabBar(
         if (showStickers) {
             val tabs = PanelTab.entries
             // Liquid glass (stage 2): transparent containers over a glass surface per tab.
+            // Stage 5.3: content colours named explicitly — the defaults put white text on the pale
+            // selected pill. Containers stay transparent; the glass pill is the only surface.
             val colors =
                 ToggleButtonDefaults.colors(
                     containerColor = androidx.compose.ui.graphics.Color.Transparent,
                     checkedContainerColor = androidx.compose.ui.graphics.Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    checkedContentColor = MaterialTheme.colorScheme.onSurface,
                 )
             Row(
                 modifier = Modifier.align(Alignment.Center).selectableGroup(),
@@ -150,18 +152,10 @@ private fun PanelTabBar(
                     val selected = entry == tab
                     val label = stringResource(entry.label)
                     Box(Modifier.panelTab(label, selected, onSelect = { onSelect(entry) })) {
+                        // Stage 5.3: no chatGlass modifier here — the toggle wrapper already draws its
+                        // own glass pill, and stacking this connected-shape glass under it drew the
+                        // double outline (a circle inside the pill) from the report. One pill only.
                         ToggleButton(
-                            modifier =
-                                Modifier.chatGlass(
-                                    shape =
-                                        when (index) {
-                                            0 -> ButtonGroupDefaults.connectedLeadingButtonShapes().shape
-                                            tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes().shape
-                                            else -> ButtonGroupDefaults.connectedMiddleButtonShapes().shape
-                                        },
-                                    tint =
-                                        if (selected) { GlassTint.Selected } else { GlassTint.SurfaceHighest },
-                                ),
                             checked = selected,
                             onCheckedChange = { onSelect(entry) },
                             shapes =

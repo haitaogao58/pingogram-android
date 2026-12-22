@@ -33,6 +33,7 @@ import dev.kyralabs.pingogram.core.domain.repository.ForumTopicRepository
 import dev.kyralabs.pingogram.core.domain.repository.GroupRepository
 import dev.kyralabs.pingogram.core.domain.repository.LocalChatNamesRepository
 import dev.kyralabs.pingogram.core.domain.repository.MentionRepository
+import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
 import dev.kyralabs.pingogram.core.domain.repository.MutedWordsRepository
 import dev.kyralabs.pingogram.core.domain.repository.SecretChatRepository
 import dev.kyralabs.pingogram.core.domain.repository.ShownChatListRepository
@@ -56,6 +57,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -146,6 +148,8 @@ class ChatListViewModel internal constructor(
     private val timePatterns: TimePatterns,
     private val dispatcher: CoroutineDispatcher,
     private val locale: () -> Locale,
+    // Stage 5.3: warms the shown chats' histories; null in tests that do not care.
+    private val messageRepository: MessageRepository? = null,
 ) : ViewModel() {
     @AssistedInject
     constructor(
@@ -173,6 +177,7 @@ class ChatListViewModel internal constructor(
         clock: WallClock,
         timePatterns: TimePatterns,
         @Dispatcher(Default) dispatcher: CoroutineDispatcher,
+        messageRepository: MessageRepository,
     ) : this(
         kind,
         savedStateHandle,
@@ -199,6 +204,7 @@ class ChatListViewModel internal constructor(
         timePatterns,
         dispatcher,
         Locale::getDefault,
+        messageRepository,
     )
 
     /** Creates the view model of the Chats tab or of the archive. */
@@ -222,6 +228,9 @@ class ChatListViewModel internal constructor(
 
     /** The screen shows the end of [currentList], or close to it ([ChatListEvent.NearEndChanged]); main thread only. */
     private var isNearEnd = false
+
+    /** The debounced visible-rows history prefetch (stage 5.3). */
+    private var prefetchJob: Job? = null
 
     private val mapper = ChatListItemMapper()
     private var timeFormatter: ChatListTimeFormatter? = null
@@ -633,7 +642,18 @@ class ChatListViewModel internal constructor(
     private fun onListShown(event: ChatListEvent) {
         when (event) {
             is ChatListEvent.NearEndChanged -> onNearEndChanged(event.isNearEnd)
-            is ChatListEvent.RowsShown -> forumTopics.onShown(event.chatIds)
+            is ChatListEvent.RowsShown -> {
+                forumTopics.onShown(event.chatIds)
+                // Stage 5.3: the shown rows (pinned included) warm their opening page in the background,
+                // debounced so a fast scroll does not queue every chat it passes.
+                prefetchJob?.cancel()
+                val chatIds = event.chatIds
+                prefetchJob =
+                    viewModelScope.launch {
+                        delay(300)
+                        messageRepository?.prefetchVisible(chatIds)
+                    }
+            }
             else -> Unit
         }
     }

@@ -30,6 +30,9 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.mapNotNull
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
@@ -158,6 +161,34 @@ class TdlibMessageRepository
             return if (lastRead != null) around(key, lastRead, prefetch = true) else newest(key, prefetch = true)
         }
 
+        private var visiblePrefetch: kotlinx.coroutines.Job? = null
+
+        /**
+         * Stage 5.3: the chat list's shown chats read their opening page ahead, a few at a time, so entering
+         * any of them is instant. A chat held fresh is skipped; a stale one refreshes. Each call replaces the
+         * previous queue (the list scrolled on), but a load a conversation joined is never cancelled by this:
+         * the loads themselves run in the application scope ([HistoryLoads]).
+         */
+        override fun prefetchVisible(chatIds: Collection<Long>) {
+            visiblePrefetch?.cancel()
+            val wanted =
+                chatIds.distinct().filter { chatId ->
+                    val window = store.state.value.windows[HistoryKey(chatId, topic = null)]
+                    window == null || window.stale || window.messages.isEmpty()
+                }
+            if (wanted.isEmpty()) return
+            visiblePrefetch =
+                scope.launch {
+                    val gate = Semaphore(3)
+                    wanted
+                        .map { chatId ->
+                            async {
+                                gate.withPermit { prefetchOpening(chatId) }
+                            }
+                        }.forEach { it.await() }
+                }
+        }
+
         override fun holdsHistory(
             chatId: Long,
             topic: MessageTopic?,
@@ -173,7 +204,9 @@ class TdlibMessageRepository
             prefetch: Boolean,
         ): Outcome<Unit> =
             loads.load(LoadKey(key, LoadKind.Around, messageId), cancellable = prefetch) { window ->
-                if (window.messages.indexOfId(messageId) >= 0) {
+                // A stale window (stage 5.3) refetches its page: edits made while the chat was closed were
+                // not reported, and the kept messages only bridge until this answer replaces them.
+                if (!window.stale && window.messages.indexOfId(messageId) >= 0) {
                     Outcome.Success(null)
                 } else {
                     pages.around(key, messageId, fill = prefetch)
@@ -186,7 +219,8 @@ class TdlibMessageRepository
             prefetch: Boolean,
         ): Outcome<Unit> =
             loads.load(LoadKey(key, LoadKind.Newest), cancellable = prefetch) { window ->
-                val reachesNewest = window.reachedEnd && (window.messages.isNotEmpty() || window.reachedStart)
+                val reachesNewest =
+                    !window.stale && window.reachedEnd && (window.messages.isNotEmpty() || window.reachedStart)
                 if (reachesNewest) Outcome.Success(null) else pages.newest(key, fill = prefetch)
             }
 

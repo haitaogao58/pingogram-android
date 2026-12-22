@@ -27,4 +27,10 @@ data class ChatHistory(
      * gets snapshots on more than one path can tell from it whether one is from before a replacement.
      */
     val windowId: Long = 0,
+    /**
+     * TDLib unloaded some of these messages from its memory while the chat was closed (stage 5.3): they are kept
+     * so the conversation opens at once, but edits made meanwhile were not reported, so a background refresh
+     * replaces them right after opening. Never shown as current without that refresh running.
+     */
+    val stale: Boolean = false,
 )

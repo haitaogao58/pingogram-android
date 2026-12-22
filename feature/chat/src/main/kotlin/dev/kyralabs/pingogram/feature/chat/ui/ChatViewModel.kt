@@ -1340,6 +1340,7 @@ internal fun ChatItemMapper.content(
                 isLoadingNewer = load.isLoadingNewer || load.isFindingNewest,
                 newerError = load.newerError,
                 anchor = shown.anchor,
+                isSyncing = load.isSyncing,
             )
         }
 

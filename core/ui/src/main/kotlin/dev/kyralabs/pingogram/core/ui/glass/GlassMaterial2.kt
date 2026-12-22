@@ -4,7 +4,11 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.InputTransformation
@@ -128,18 +132,29 @@ fun GlassMaterialSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     snackbar: @Composable (SnackbarData) -> Unit = { data ->
-        val shape = RoundedCornerShape(16.dp)
-        MaterialSnackbar(
-            snackbarData = data,
-            modifier = Modifier.clip(shape).canonicalGlass(
+        // Stage 5.3: a small centred liquid-glass pill. The old full-width Inverse bar covered the
+        // message under it (a forwarded file's bubble, in the report); the pill hugs its text, floats
+        // clear of the edges, and still dismisses itself on the snackbar's own duration.
+        val shape = RoundedCornerShape(50)
+        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+            MaterialSnackbar(
+                snackbarData = data,
+                modifier =
+                    Modifier
+                        .widthIn(max = 420.dp)
+                        .wrapContentWidth()
+                        .clip(shape)
+                        .canonicalGlass(
+                            shape = shape,
+                            tint = GlassTint.Surface,
+                            sampling = GlassSampling.Fallback,
+                        ),
+                containerColor = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+                actionContentColor = MaterialTheme.colorScheme.primary,
                 shape = shape,
-                tint = GlassTint.Inverse,
-                sampling = GlassSampling.Fallback,
-            ),
-            containerColor = Color.Transparent,
-            contentColor = MaterialTheme.colorScheme.inverseOnSurface,
-            shape = shape,
-        )
+            )
+        }
     },
 ) = MaterialSnackbarHost(hostState = hostState, modifier = modifier, snackbar = snackbar)
 

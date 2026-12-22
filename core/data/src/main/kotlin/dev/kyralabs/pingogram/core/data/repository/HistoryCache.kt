@@ -21,8 +21,15 @@ import kotlinx.collections.immutable.toPersistentList
 import kotlinx.collections.immutable.toPersistentMap
 import org.drinkless.tdlib.TdApi
 
-/** Windows kept at most, unless more chats are observed (`docs/PERFORMANCE.md` §3: an LRU of 3 chats). */
-private const val MAX_WINDOWS = 3
+/**
+ * Windows kept at most, unless more chats are observed. Stage 5.3: 3 was too few — browsing a handful of groups
+ * evicted each in turn, so every re-entry waited on TDLib again. 12 windows of at most [MAX_WINDOW_MESSAGES]
+ * messages is a few MB of domain objects, and the list prefetches what it shows into them.
+ */
+private const val MAX_WINDOWS = 12
+
+/** Unobserved windows [HistoryCache.trimmed] keeps, most recently used first (stage 5.3). */
+private const val MAX_TRIMMED_WINDOWS = 6
 
 /**
  * Messages a window holds at most (`docs/PERFORMANCE.md` §3, six pages): loading a page past it drops as many from the
@@ -85,8 +92,23 @@ internal data class HistoryCache(
         page: HistoryPage?,
     ) = changing(key) { window -> if (window.loadId == loadId) window.finishingLoad(page) else window }
 
-    /** Only the windows someone observes. */
-    fun trimmed() = copy(windows = windows.filterValues { it.collectors > 0 }.toPersistentMap())
+    /**
+     * The windows someone observes, and the [MAX_TRIMMED_WINDOWS] most recently used others (stage 5.3: dropping
+     * every unobserved window when the UI hid made the next entry into any group spin again, although TDLib's
+     * database would have answered; the kept ones open from memory and refresh in the background).
+     */
+    fun trimmed(): HistoryCache {
+        val kept =
+            windows.entries
+                .filter { it.value.collectors == 0 }
+                .sortedByDescending { it.value.lastUsed }
+                .take(MAX_TRIMMED_WINDOWS)
+                .map { it.key }
+                .toSet()
+        return copy(
+            windows = windows.filter { (key, window) -> window.collectors > 0 || key in kept }.toPersistentMap(),
+        )
+    }
 
     /**
      * Keeps [message], fetched as the message a message of [chatId] replies to, with that chat's windows, if it has
@@ -193,8 +215,10 @@ internal data class HistoryWindow(
     val changesWhileLoading: PersistentList<HistoryChange> = persistentListOf(),
     val replied: PersistentMap<Long, Message> = persistentMapOf(),
     val windowId: Long = 0,
+    /** TDLib unloaded some loaded messages while the chat was closed; see [unloading] and [ChatHistory.stale]. */
+    val stale: Boolean = false,
 ) {
-    val history get() = ChatHistory(messages, reachedStart, reachedEnd, windowId)
+    val history get() = ChatHistory(messages, reachedStart, reachedEnd, windowId, stale)
 
     /** Applies [change], from one of the chat's updates, for this window ([HistoryChange.within]). */
     fun applying(change: HistoryChange): HistoryWindow {
@@ -205,13 +229,19 @@ internal data class HistoryWindow(
 
     /** Ends the load with [page], null if it failed, which leaves the messages as they are. */
     fun finishingLoad(page: HistoryPage?): HistoryWindow {
-        val done = copy(loadId = null, changesWhileLoading = persistentListOf())
+        // A page that arrived is TDLib's current word on these messages: no longer stale. A failed load keeps
+        // the flag, so the next opening refreshes again instead of trusting the kept messages.
+        val done = copy(loadId = null, changesWhileLoading = persistentListOf(), stale = stale && page == null)
         if (page == null) return done
         val merged = done.merging(page)
         // Filling an empty window replaces no run of messages.
         val replacing = page.kind == HistoryPage.Kind.Replacing && messages.isNotEmpty()
         val replaced = if (replacing) merged.copy(windowId = loadId ?: windowId) else merged
-        return changesWhileLoading.fold(replaced) { window, change -> window.applyingNow(change) }
+        // An unload that arrived while the page loaded concerns the state before it: the page just returned
+        // those messages from TDLib, so it does not mark the window stale again (stage 5.3).
+        return changesWhileLoading.fold(replaced) { window, change ->
+            if (change is HistoryChange.Unload) window else window.applyingNow(change)
+        }
     }
 
     private fun applyingNow(change: HistoryChange): HistoryWindow =
@@ -297,16 +327,15 @@ internal data class HistoryWindow(
 
     /**
      * TDLib unloaded [messageIds] from its memory (`updateDeleteMessages.from_cache`, sent for chats that are not
-     * open): they still exist, but TDLib sends no updates about them until it returns them again, so they would go
-     * stale here. They are dropped with every older message, which keeps the window without gaps; loading older pages
-     * brings them back. Applied again after a page, this may drop messages the page brought back, which costs a load.
+     * open): they still exist, but TDLib sends no updates about them until it returns them again. Stage 5.3: the
+     * messages are kept and the window marked [stale] instead of dropping them with every older message — dropping
+     * them was why re-entering a group spun every time, although the messages were right here. The next opening
+     * shows them at once and refreshes in the background ([ChatHistory.stale]); edits and deletions made while
+     * closed are corrected by that refresh, never presented as current. New messages still arrive by update and
+     * join the window meanwhile.
      */
-    private fun unloading(messageIds: Set<Long>): HistoryWindow {
-        // Newest first, so this is the newest unloaded message.
-        val index = messages.indexOfFirst { it.id in messageIds }
-        if (index < 0) return this
-        return copy(messages = messages.mutate { it.subList(index, it.size).clear() }, reachedStart = false)
-    }
+    private fun unloading(messageIds: Set<Long>): HistoryWindow =
+        if (stale || messages.none { it.id in messageIds }) this else copy(stale = true)
 
     /**
      * Adds the [page]'s messages to the loaded ones, or puts them in their place for a [HistoryPage.Kind.Replacing]

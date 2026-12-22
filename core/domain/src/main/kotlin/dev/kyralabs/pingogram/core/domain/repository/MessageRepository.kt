@@ -96,6 +96,14 @@ interface MessageRepository {
     suspend fun prefetchOpening(chatId: Long): Outcome<Unit>
 
     /**
+     * Warms the opening page of each of [chatIds] in the background (stage 5.3: the chats the chat list shows,
+     * pinned ones included, so tapping any of them opens from memory). Chats already held fresh are skipped;
+     * at most a few read at once, and a later call replaces the queue. Fire and forget: failures are silent,
+     * the conversation loads as before when opened.
+     */
+    fun prefetchVisible(chatIds: Collection<Long>) {}
+
+    /**
      * Whether the history in memory holds messages of chat [chatId] (or [topic]), or knows it has none, now: a
      * conversation opening then shows them without waiting for TDLib, as after a prefetch ([prefetchOpening]).
      */
@@ -135,7 +143,7 @@ interface MessageRepository {
         messageId: Long,
     ): Outcome<Unit>
 
-    /** Forgets the history of every chat nobody observes, for `ComponentCallbacks2.onTrimMemory`. */
+    /** Forgets all but the most recently used histories nobody observes, for `ComponentCallbacks2.onTrimMemory` (stage 5.3). */
     fun trimMemory()
 
     /**

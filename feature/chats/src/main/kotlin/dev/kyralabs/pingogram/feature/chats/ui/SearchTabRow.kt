@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTab as Tab
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -79,9 +80,14 @@ internal fun SearchTabRow(
                                     )
                                 }
                             }.testTag(SEARCH_TAB_INDICATOR_TEST_TAG)
+                            // Fallback, never sampling (stage 5.3): the indicator is drawn over the tab
+                            // labels, and a Half lens there displaced and blurred the selected label
+                            // away — the first tab read as an empty pill. The tint alone carries it,
+                            // as with the folder chips.
                             .chatsGlass(
                                 shape = RoundedCornerShape(50),
                                 tint = GlassTint.Selected,
+                                sampling = GlassSampling.Fallback,
                             ),
                 )
             },
