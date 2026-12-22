@@ -72,10 +72,13 @@ jobs:
         uses: actions/setup-go@v6
         with:
           go-version: "^1.25"
+          cache-dependency-path: libcore/go.mod
 
       - name: Build sing-box core (libcore AAR)
         if: steps.libcore-cache.outputs.cache-hit != 'true'
-        run: tools/build-libcore.sh
+        # bash explicitly: the script is pushed via the GitHub API, which
+        # drops the executable bit (CI run 50976714435 died with exit 126).
+        run: bash tools/build-libcore.sh
 
       - name: Assemble debug APK
         run: tools/ci/gradle-plugin-retry.sh -I tools/ci/maven-central-mirror.gradle :app:assembleFossDebug --stacktrace --no-daemon
