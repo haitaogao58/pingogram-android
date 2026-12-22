@@ -65,7 +65,6 @@ import dev.kyralabs.pingogram.core.navigation.ContactsRoute
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
-import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.component.plusTop
@@ -160,7 +159,7 @@ internal fun ContactsScreen(
     // body's translation can include the part beyond the title morph.
     val actionGroupHeightPx = remember { floatArrayOf(0f) }
     Scaffold(
-        modifier = modifier.glassAuroraBackground().nestedScroll(pullReveal.connection),
+        modifier = modifier.nestedScroll(pullReveal.connection), // stage 4.4: no second aurora, app shell's is the sampled one
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,
@@ -192,7 +191,14 @@ internal fun ContactsScreen(
                     translationY = pullReveal.revealPx + actionGroupHeightPx[0] * pullReveal.fraction
                 },
         ) {
-            ContentSheet(innerPadding.withTop(0.dp), Modifier.consumeWindowInsets(innerPadding)) { contentPadding ->
+            ContentSheet(
+                innerPadding.withTop(0.dp),
+                Modifier.consumeWindowInsets(innerPadding),
+                // Stage 4.4: same thin veil as the chat list — contact
+                // rows are liquid glass over the aurora, gaps show it.
+                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+                surround = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.08f),
+            ) { contentPadding ->
                 ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding), listBackdrop)
             }
         }

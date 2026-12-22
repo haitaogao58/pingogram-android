@@ -79,8 +79,6 @@ internal fun ContactRow(
             modifier =
                 Modifier
                     .padding(insets)
-                    // Stage 2.6: rows are content, not floating glass — flat
-                    // over the sheet; glass lives on the floating controls.
                     .rowSemantics(item, resources, onEdit, onDelete),
             onLongClick = { menuOpen = true },
             onLongClickLabel = stringResource(R.string.contacts_row_menu),
@@ -102,6 +100,11 @@ internal fun ContactRow(
             // Stage 2.1: slimmer than the stock two-line padding (owner
             // screenshot: rows read as oversized grey capsules).
             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+            // Stage 4.4: same liquid glass as the chat list's rows —
+            // Half-tier true refraction of the aurora backdrop
+            // (LocalGlassBackdrop here is the background recording).
+            glassTint = if (menuOpen) GlassTint.Selected else GlassTint.ChatRow,
+            glassSampling = GlassSampling.Half,
             trailingContent = if (item.fromPhone) ({ FromPhoneIcon() }) else null,
             content = { RowText(item.name, MaterialTheme.typography.titleMedium.userContent) },
         )

@@ -198,7 +198,10 @@ internal fun Modifier.row(
  */
 @Composable
 internal fun rowInsets(): PaddingValues =
-    PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = ListItemDefaults.SegmentedGap / 2)
+    // Stage 4.4: same gaps as the chat list's rows — contact rows are
+    // liquid glass over the visible aurora too, and the background
+    // shows between and around them.
+    PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = 3.dp)
 
 /** The list item's content padding less [insets], so a row's content stays where the list item puts it. */
 internal fun insetContentPadding(insets: PaddingValues): PaddingValues {

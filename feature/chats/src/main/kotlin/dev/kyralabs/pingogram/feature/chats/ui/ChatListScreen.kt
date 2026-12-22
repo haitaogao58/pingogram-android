@@ -326,7 +326,11 @@ private fun ChatListBody(
         // them must show that aurora, not a white sheet (owner
         // recording: pale flat cards). Row text contrast is carried
         // by the ChatRow tint role over the sampled aurora.
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.28f),
+        // Stage 4.4 (owner: 对话列表没有背景，验证不了): 0.28 still
+        // buried the aurora under the gaps; 0.10 veil + 0.08 surround
+        // let the colour flow between and around the rows.
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+        surround = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.08f),
     ) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
         // Stage 2.1: extra bottom room so the last rows rest clear of the

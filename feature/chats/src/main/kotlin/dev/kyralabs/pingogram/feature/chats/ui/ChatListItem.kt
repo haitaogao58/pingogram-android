@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
@@ -179,7 +180,12 @@ internal fun ChatListItem(
  */
 @Composable
 internal fun rowInsets(): PaddingValues =
-    PaddingValues(horizontal = MaterialTheme.spacing.small, vertical = ListItemDefaults.SegmentedGap / 2)
+    // Stage 4.4: rows are separate glass pieces over a visible aurora
+    // now, so the gaps around them carry the background: medium at the
+    // sides, 3 dp above/below (6 dp between rows) instead of the
+    // segmented hairline. Content padding shrinks by the same insets
+    // (insetContentPadding), so text stays where it was.
+    PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = 3.dp)
 
 /**
  * The list item's content padding less [insets]: a row padded by [insets] keeps its content where the list item puts it

@@ -81,6 +81,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -425,7 +426,7 @@ enum class GlassTint {
         Dialog -> scheme.surface.copy(alpha = 0.82f)
         Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
         Row -> scheme.surface.copy(alpha = 0.38f)
-        ChatRow -> scheme.surface.copy(alpha = 0.24f)
+        ChatRow -> scheme.surface.copy(alpha = 0.16f) // stage 4.4: thinner, aurora shows through the row face
         Card -> scheme.surface.copy(alpha = 0.55f)
         TopBar -> scheme.surface.copy(alpha = 0.35f)
         Panel -> scheme.surfaceContainerHigh.copy(alpha = 0.62f)
@@ -766,6 +767,16 @@ private fun DrawScope.drawAurora(
         )
     )
     if (strength <= 0.01f) return
+    // Stage 4.4 (owner: 对话列表没有背景，验证不了): the glows below
+    // were multiplied by the default backgroundStrength 0.30, landing
+    // at ~0.08 alpha — near-white, so the chat list read as having no
+    // background at all and the rows' true refraction had nothing
+    // visible to bend. The recipe itself is stronger now (same hues,
+    // same places, every page alike — the chat page's included); the
+    // user's strength slider still scales it, and dark themes take a
+    // smaller boost since saturated colour already reads over a dark
+    // surface (no neon).
+    val boost = if (colors.surface.luminance() < 0.5f) 1.35f else 1.9f
     // AiYuPlayer's hues: Mint / Violet / Coral / sky blue.
     val mint = Color(0xFF5EEAD4)
     val violet = Color(0xFFA78BFA)
@@ -775,8 +786,8 @@ private fun DrawScope.drawAurora(
         drawCircle(
             brush = Brush.radialGradient(
                 colorStops = arrayOf(
-                    0f to color.copy(alpha = (alpha * strength).coerceIn(0f, 1f)),
-                    0.65f to color.copy(alpha = (alpha * 0.55f * strength).coerceIn(0f, 1f)),
+                    0f to color.copy(alpha = (alpha * strength * boost).coerceIn(0f, 1f)),
+                    0.65f to color.copy(alpha = (alpha * 0.55f * strength * boost).coerceIn(0f, 1f)),
                     1f to Color.Transparent,
                 ),
                 center = center,
@@ -803,7 +814,7 @@ private fun DrawScope.drawAurora(
     glow(coral, Offset(w * 0.08f, h * 0.76f), w * 0.19f, 0.18f)
     // Ring, upper-left of centre.
     drawCircle(
-        color = violet.copy(alpha = (0.16f * strength).coerceIn(0f, 1f)),
+        color = violet.copy(alpha = (0.16f * strength * boost).coerceIn(0f, 1f)),
         radius = w * 0.30f,
         center = Offset(w * 0.06f, h * 0.52f),
         style = Stroke(width = 3.dp.toPx()),
@@ -815,7 +826,7 @@ private fun DrawScope.drawAurora(
         drawRect(
             brush = Brush.horizontalGradient(
                 listOf(
-                    coral.copy(alpha = (0.14f * strength).coerceIn(0f, 1f)),
+                    coral.copy(alpha = (0.14f * strength * boost).coerceIn(0f, 1f)),
                     Color.Transparent,
                 )
             ),

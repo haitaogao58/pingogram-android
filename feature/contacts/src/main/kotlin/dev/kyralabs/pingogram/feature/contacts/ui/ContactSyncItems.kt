@@ -36,6 +36,7 @@ import dev.kyralabs.pingogram.core.ui.contactsync.ContactSyncEvent
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialListItem as ListItem
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -215,6 +216,8 @@ internal fun ContactSyncStatusRow(
             }
         },
         colors = listItemColors(selected = false),
+        glassTint = GlassTint.ChatRow,
+        glassSampling = GlassSampling.Half,
         content = { Text(stringResource(R.string.contacts_sync_on_title)) },
     )
 }
@@ -237,6 +240,8 @@ internal fun InviteRow(
         modifier = modifier.padding(insets),
         contentPadding = insetContentPadding(insets),
         colors = listItemColors(selected = false),
+        glassTint = GlassTint.ChatRow,
+        glassSampling = GlassSampling.Half,
         leadingContent = {
             Avatar(
                 photo = null,
