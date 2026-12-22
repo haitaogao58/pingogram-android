@@ -180,7 +180,7 @@ internal fun MediaViewerScreen(
             val pb = playbackNow
             if (
                 douyin && pb != null && wasPlaying && !pb.isPlaying && pb.showsFrame &&
-                pb.progress() >= 0.999f && content?.current?.media is ViewerMedia.Clip
+                pb.progress() >= 0.999f && content.current.media is ViewerMedia.Clip
             ) {
                 onEvent(MediaViewerEvent.PlayPause)
             }
@@ -234,7 +234,7 @@ internal fun MediaViewerScreen(
                 // The media is full bleed; the chrome takes its own insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { innerPadding ->
-                if (douyin && content != null) {
+                if (douyin) {
                     // 抖音版：无下滑关闭/上滑 PiP（返回箭头 + 系统返回退出，PiP 走小按钮）；
                     // 评论抽屉打开时锁翻页，抽屉手势不误触 pager。
                     CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
