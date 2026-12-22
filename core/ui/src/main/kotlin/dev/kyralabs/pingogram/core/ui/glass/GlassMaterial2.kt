@@ -133,32 +133,51 @@ fun GlassMaterialBasicAlertDialog(
     }
 }
 
+/**
+ * Stage 6.3: every snackbar/toast in the app is the same small centred
+ * liquid-glass pill. The host default (stage 5.3) already was; the two
+ * [GlassMaterialSnackbar] overloads still defaulted to the full-width
+ * Inverse bar (alpha 0.82 inverseSurface) — the "big black egg" — and
+ * AppLinks rendered through one of them. All three entry points now share
+ * this pill: hugs its text (max 420dp), floats clear of the edges, sits
+ * above content without covering it, and dismisses itself on the
+ * snackbar's own duration. Bot callback answers reach the chat
+ * SnackbarHost, so they get the pill too.
+ */
+@Composable
+private fun GlassToastPill(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(
+        modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center,
+    ) { content() }
+}
+
+private val ToastPillShape = RoundedCornerShape(50)
+
+@Composable
+private fun Modifier.toastPillGlass(): Modifier =
+    widthIn(max = 420.dp)
+        .wrapContentWidth()
+        .clip(ToastPillShape)
+        .canonicalGlass(
+            shape = ToastPillShape,
+            tint = GlassTint.Surface,
+            sampling = GlassSampling.Half,
+        )
+
 @Composable
 fun GlassMaterialSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     snackbar: @Composable (SnackbarData) -> Unit = { data ->
-        // Stage 5.3: a small centred liquid-glass pill. The old full-width Inverse bar covered the
-        // message under it (a forwarded file's bubble, in the report); the pill hugs its text, floats
-        // clear of the edges, and still dismisses itself on the snackbar's own duration.
-        val shape = RoundedCornerShape(50)
-        Box(Modifier.fillMaxWidth().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+        GlassToastPill {
             MaterialSnackbar(
                 snackbarData = data,
-                modifier =
-                    Modifier
-                        .widthIn(max = 420.dp)
-                        .wrapContentWidth()
-                        .clip(shape)
-                        .canonicalGlass(
-                            shape = shape,
-                            tint = GlassTint.Surface,
-                            sampling = GlassSampling.Half,
-                        ),
+                modifier = Modifier.toastPillGlass(),
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 actionContentColor = MaterialTheme.colorScheme.primary,
-                shape = shape,
+                shape = ToastPillShape,
             )
         }
     },
@@ -170,26 +189,31 @@ fun GlassMaterialSnackbar(
     action: (@Composable () -> Unit)? = null,
     dismissAction: (@Composable () -> Unit)? = null,
     actionOnNewLine: Boolean = false,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = ToastPillShape,
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
     actionContentColor: Color = Color.Unspecified,
     dismissActionContentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
-    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
-    MaterialSnackbar(
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Half),
-        action = action,
-        dismissAction = dismissAction,
-        actionOnNewLine = actionOnNewLine,
-        shape = shape,
-        containerColor = Color.Transparent,
-        contentColor = contentColor,
-        actionContentColor = actionContentColor,
-        dismissActionContentColor = dismissActionContentColor,
-        content = content,
-    )
+    GlassToastPill(modifier) {
+        MaterialSnackbar(
+            modifier = Modifier.toastPillGlass(),
+            action = action,
+            dismissAction = dismissAction,
+            actionOnNewLine = actionOnNewLine,
+            shape = shape,
+            containerColor = Color.Transparent,
+            contentColor =
+                if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface
+                else contentColor,
+            actionContentColor =
+                if (actionContentColor == Color.Unspecified) MaterialTheme.colorScheme.primary
+                else actionContentColor,
+            dismissActionContentColor = dismissActionContentColor,
+            content = content,
+        )
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -301,7 +325,9 @@ fun GlassMaterialToggleButton(
     content: @Composable RowScope.() -> Unit,
 ) {
     // Glass pill; the checked state carries the selected tint.
-    val tint = if (checked) GlassTint.Selected else GlassTint.Surface
+    // Stage 6.4: Selected (0.32) was near-invisible on black/dark
+    // (shared-media tabs, default dark); SelectedStrong 0.55 reads there.
+    val tint = if (checked) GlassTint.SelectedStrong else GlassTint.Surface
     Box(
         modifier
             .clip(RoundedCornerShape(50))
@@ -321,6 +347,9 @@ fun GlassMaterialToggleButton(
             colors = (colors ?: androidx.compose.material3.ToggleButtonDefaults.colors()).copy(
                 containerColor = Color.Transparent,
                 checkedContainerColor = Color.Transparent,
+                // Stage 6.4: checked label on the stronger selected tint,
+                // explicit so dark themes keep contrast.
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             ),
             shapes = shapes ?: androidx.compose.material3.ToggleButtonDefaults.shapesFor(androidx.compose.material3.ButtonDefaults.MinHeight),
             interactionSource = interactionSource,
@@ -482,21 +511,26 @@ fun GlassMaterialSnackbar(
     snackbarData: SnackbarData,
     modifier: Modifier = Modifier,
     actionOnNewLine: Boolean = false,
-    shape: Shape = RoundedCornerShape(16.dp),
+    shape: Shape = ToastPillShape,
     containerColor: Color = Color.Unspecified,
     contentColor: Color = Color.Unspecified,
     actionContentColor: Color = Color.Unspecified,
     dismissActionContentColor: Color = Color.Unspecified,
 ) {
-    val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
-    MaterialSnackbar(
-        snackbarData = snackbarData,
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Half),
-        actionOnNewLine = actionOnNewLine,
-        shape = shape,
-        containerColor = Color.Transparent,
-        contentColor = contentColor,
-        actionContentColor = actionContentColor,
-        dismissActionContentColor = dismissActionContentColor,
-    )
+    GlassToastPill(modifier) {
+        MaterialSnackbar(
+            snackbarData = snackbarData,
+            modifier = Modifier.toastPillGlass(),
+            actionOnNewLine = actionOnNewLine,
+            shape = shape,
+            containerColor = Color.Transparent,
+            contentColor =
+                if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface
+                else contentColor,
+            actionContentColor =
+                if (actionContentColor == Color.Unspecified) MaterialTheme.colorScheme.primary
+                else actionContentColor,
+            dismissActionContentColor = dismissActionContentColor,
+        )
+    }
 }

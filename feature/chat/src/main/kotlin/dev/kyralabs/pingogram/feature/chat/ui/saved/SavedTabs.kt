@@ -50,7 +50,6 @@ import dev.kyralabs.pingogram.core.ui.component.fadingEdges
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.component.windowMargin
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -62,7 +61,6 @@ import dev.kyralabs.pingogram.core.ui.trace.OpenChatTrace
 import dev.kyralabs.pingogram.core.ui.transition.LocalCoverEntering
 import dev.kyralabs.pingogram.core.ui.transition.rememberEnterSettled
 import dev.kyralabs.pingogram.feature.chat.R
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
@@ -127,12 +125,12 @@ internal fun SavedTabs(
                         checked = selected,
                         onCheckedChange = { onSelect(tab.topicId) },
                         modifier =
+                            // Stage 6.4: one glass layer only, as the shared-media
+                            // tabs — the modifier chatGlass (connected rounded
+                            // rect) under the ToggleButton wrapper's own bubble
+                            // pill showed both shapes at once.
                             Modifier
-                                .chatGlass(
-                                    shape = connectedShapes(index, tabs.lastIndex).shape,
-                                    tint =
-                                        if (selected) { GlassTint.Selected } else { GlassTint.SurfaceHighest },
-                                ).animateWidth(interactionSource)
+                                .animateWidth(interactionSource)
                                 .onPlaced { scroll.buttonBounds[index] = it.boundsInParent() }
                                 .semantics { role = Role.Tab }
                                 .then(if (tab.topicId == null) Modifier.testTag(SAVED_TAB_ALL_TEST_TAG) else Modifier),

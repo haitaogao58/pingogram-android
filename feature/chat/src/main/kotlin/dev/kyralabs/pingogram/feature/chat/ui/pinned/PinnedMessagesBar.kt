@@ -116,7 +116,7 @@ internal fun PinnedMessagesBar(
                 // which painted the bare wallpaper opaquely over those messages.
                 .chatGlass(
                     shape = CircleShape,
-                    tint = GlassTint.Surface,
+                    tint = GlassTint.PinnedBar, // stage 6.4: own opacity (置顶栏底色 slider), was Surface 0.05 = fully transparent
                     sampling = GlassSampling.Half,
                 )
                 .clickable(onClickLabel = showLabel, role = Role.Button) { currentOnEvent(PinnedEvent.ShowCurrent) }

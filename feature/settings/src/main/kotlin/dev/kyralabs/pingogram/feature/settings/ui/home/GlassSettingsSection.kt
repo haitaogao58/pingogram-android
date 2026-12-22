@@ -157,6 +157,14 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
+                label = "置顶栏底色",
+                value = params.pinnedBarOpacity.coerceIn(0f, 0.85f),
+                range = 0f..0.85f,
+                format = { "%.0f%%".format(Locale.US, it * 100f) },
+                onChange = { v -> update { it.copy(pinnedBarOpacity = v) } },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
                 label = "饱和度",
                 value = params.saturation,
                 range = 0.5f..2.5f,

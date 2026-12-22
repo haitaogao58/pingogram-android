@@ -36,6 +36,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -72,6 +73,7 @@ import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.trace.CloseChatTrace
 import dev.kyralabs.pingogram.navigation.TopLevelDestination
+import kotlinx.coroutines.launch
 
 /**
  * [PingogramNavigationBar] while [visible] (`docs/DESIGN_SYSTEM.md` §6.1): it slides in from below by its own height on
@@ -127,11 +129,22 @@ internal fun FloatingNavigationBar(
         if (visible && !wasVisible[0]) CloseChatTrace.mark(CloseChatTrace.NAV_BAR_SHOW)
         wasVisible[0] = visible
     }
-    LaunchedEffect(visible, position) {
-        position.animateTo(
-            if (visible) 1f else 0f,
-            if (visible) pagePopProgressSpec else pagePushProgressSpec,
-        )
+    // Stage 6.4: start in the same frame the destination changes
+    // (SideEffect, not LaunchedEffect a frame later) — pushing a
+    // settings page, the bar hung over the incoming page for a beat
+    // (卡一下) and only then slid away.
+    val scope = rememberCoroutineScope()
+    val lastVisible = remember { booleanArrayOf(visible) }
+    SideEffect {
+        if (visible != lastVisible[0]) {
+            lastVisible[0] = visible
+            scope.launch {
+                position.animateTo(
+                    if (visible) 1f else 0f,
+                    if (visible) pagePopProgressSpec else pagePushProgressSpec,
+                )
+            }
+        }
     }
     PingogramNavigationBar(
         selected = selected,
@@ -145,6 +158,9 @@ internal fun FloatingNavigationBar(
                 .graphicsLayer {
                     val shownFraction = maxOf(position.value, gestureReveal().coerceIn(0f, 1f))
                     translationY = (1f - shownFraction) * size.height
+                    // Stage 6.4: fade with the slide so the bar never sits
+                    // as a hard-edged pill over the incoming page.
+                    alpha = shownFraction
                 },
     )
 }

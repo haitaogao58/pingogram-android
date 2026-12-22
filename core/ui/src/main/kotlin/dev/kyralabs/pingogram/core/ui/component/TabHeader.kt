@@ -221,8 +221,14 @@ private fun MorphTabHeader(
                         }
                         .graphicsLayer {
                             val expand = morphFraction().coerceIn(0f, 1f)
-                            alpha = expand
-                            translationY = (1f - expand) * 10.dp.toPx()
+                            // Stage 6.4: ride the reveal — the subtitle used
+                            // to fade in at its final spot while the body
+                            // sheet had not vacated it yet, overlapping the
+                            // sheet's colour block (Contacts "x人在Telegram上").
+                            // It now travels up with the body's top edge and
+                            // only fades in over the last part of the pull.
+                            alpha = ((expand - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                            translationY = -(1f - expand) * (expandedHeight - collapsedHeight).toPx()
                         },
                 ) { subtitle(true) }
                 // The collapsed subtitle (e.g. the connection state while

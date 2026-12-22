@@ -220,6 +220,10 @@ data class GlassParams(
     // stays liquid glass (refraction, dispersion, rim); 0 = sharp
     // wallpaper through the same glass.
     val messageBlur: Float = 14f,
+    // "置顶栏底色" 0..0.85 (stage 6.4, owner: 群组置顶栏背景完全透明且无法调节):
+    // the pinned bar used the bar pill's 0.05 surface tint, invisible over
+    // a busy wallpaper; its own opacity, default readable, refraction kept.
+    val pinnedBarOpacity: Float = 0.42f,
 )
 
 object GlassSettings {
@@ -310,6 +314,7 @@ object GlassSettings {
             backgroundStrength = prefs.getFloat("gp_background_strength", d.backgroundStrength),
             backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur).coerceIn(0f, 20f),
             messageBlur = prefs.getFloat("gp_message_blur", d.messageBlur).coerceIn(0f, 24f),
+            pinnedBarOpacity = prefs.getFloat("gp_pinned_opacity", d.pinnedBarOpacity).coerceIn(0f, 0.85f),
         )
         backgroundUri = prefs.getString("background_uri", null)?.let { Uri.parse(it) }
         chatWallpaperUris = prefs.all.entries.mapNotNull { (key, value) ->
@@ -334,6 +339,7 @@ object GlassSettings {
             .putFloat("gp_background_strength", gp.backgroundStrength)
             .putFloat("bg_blur", gp.backgroundBlur)
             .putFloat("gp_message_blur", gp.messageBlur)
+            .putFloat("gp_pinned_opacity", gp.pinnedBarOpacity)
             .apply()
     }
 
@@ -453,6 +459,8 @@ enum class GlassTint {
     TopBar,
     /** Composer pill / search header panel surface. */
     Panel,
+    /** Pinned-messages bar (stage 6.4): surface at the user's 置顶栏底色 opacity. */
+    PinnedBar,
     /** No tint: rim and sheen only (a button on an already-glass pill). */
     Transparent,
     BubbleOwn,
@@ -488,6 +496,7 @@ enum class GlassTint {
         Card -> scheme.surface.copy(alpha = 0.55f)
         TopBar -> scheme.surface.copy(alpha = 0.35f)
         Panel -> scheme.surfaceContainerHigh.copy(alpha = 0.62f)
+        PinnedBar -> scheme.surface.copy(alpha = GlassSettings.params.pinnedBarOpacity.coerceIn(0f, 0.85f))
         Transparent -> Color.Transparent
         BubbleOwn -> bubbles!!.outgoingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
         BubbleOther -> bubbles!!.incomingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
