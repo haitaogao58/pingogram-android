@@ -145,12 +145,12 @@ internal fun MediaViewerScreen(
         // Every way out closes the viewer once, however quickly the next one follows (DismissState.dismiss).
         val leave = remember(dismiss, onBack) { { dismiss.dismiss(onBack) } }
         PredictiveBackDismiss(dismiss, onBack)
-        ImmersiveSystemBars(hidden = content != null && !chrome.visible && !douyin, appDark = appDark)
-        val zoom = remember { ZoomState() }
-        val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
         // Stage 7.0 抖音版（默认开，actions.douyinStyle）：无顶/底栏、竖滑翻页、右侧栏 chrome；
         // 原版完整保留。切换只换 chrome/pager 方向，ViewModel/播放器不重建、进度不丢。
         val douyin = content?.actions?.douyinStyle == true
+        ImmersiveSystemBars(hidden = content != null && !chrome.visible && !douyin, appDark = appDark)
+        val zoom = remember { ZoomState() }
+        val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
         val commentsOpen = content != null && content.comments !is MediaCommentsState.Closed
         var moreOpen by remember { mutableStateOf(false) }
         val toastScope = rememberCoroutineScope()

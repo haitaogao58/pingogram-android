@@ -338,7 +338,18 @@ internal class ChatWindow(
                     mutableState.update { it.copy(isFindingMessage = true) }
                     val result =
                         try {
-                            repository.loadAround(chatId, messageId)
+                            var loaded = repository.loadAround(chatId, messageId)
+                            // Stage 7.1: a queued around-load superseded by a newer jump skips
+                            // its fetch and still answers success; if this jump is still the
+                            // current one and its message is not in the window, load once more
+                            // (now the newest intent) instead of anchoring to a missing message.
+                            if (
+                                loaded is Outcome.Success && jump === job &&
+                                repository.history(chatId).first().messages.findById(messageId) == null
+                            ) {
+                                loaded = repository.loadAround(chatId, messageId)
+                            }
+                            loaded
                         } finally {
                             if (jump === job) mutableState.update { it.copy(isFindingMessage = false) }
                         }

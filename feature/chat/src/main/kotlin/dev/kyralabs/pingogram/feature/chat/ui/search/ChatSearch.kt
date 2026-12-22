@@ -33,6 +33,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -118,6 +119,18 @@ internal class ChatSearch(
     private var paging: Job? = null
     private var dayJump: Job? = null
 
+    /**
+     * Stage 7.1: the coalesced jump of rapid older/newer taps. The counter moves at once on every
+     * tap, but [onShow] — which loads the messages around a far result through the history's
+     * serial load queue — is only asked for the last tap of a burst. Before, every tap enqueued
+     * its own un-cancellable around-load behind the previous ones, so the counter ran 5→8→11→12
+     * while the list never moved: the anchor only updates when a load lands, and the final tap's
+     * load waited behind every superseded one (owner recording, 2026-12-22).
+     */
+    private var pendingShow: Job? = null
+    private var lastShowAtMillis: Long = 0L
+
+
     /** Whether the chat is a group, whose members' messages search can be limited to, and whether it is secret. */
     private val kind: Flow<ChatKind> =
         chat
@@ -197,6 +210,7 @@ internal class ChatSearch(
         setOpen(false)
         closeSheet()
         paging?.cancel()
+        pendingShow?.cancel()
         query.clearText()
         // At once, not when the snapshot's change reaches the field's collector: opening again starts empty.
         text.value = ""
@@ -216,9 +230,16 @@ internal class ChatSearch(
             found.value = Found()
             return
         }
+        // Stage 7.1: a re-run of the same query (the chat kind settling, a retry) must not throw
+        // the user back to the newest result: the result being shown stays shown, at its new
+        // index in the fresh page, and the list is not moved again.
+        val previous = found.value
+        val keepId =
+            previous.ids.getOrNull(previous.index)
+                ?.takeIf { previous.query == query && previous.status == Status.Done }
         found.value = Found(query = query, text = query.text, status = Status.Searching)
         val restored = restoredId
-        val loaded = load(query, restored)
+        val loaded = load(query, restored ?: keepId)
         restoredId = null
         when (loaded) {
             is Outcome.Failure -> {
@@ -229,11 +250,12 @@ internal class ChatSearch(
             is Outcome.Success -> {
                 val page = loaded.value
                 val ids = page.messageIds.toPersistentList()
-                val index = restored?.let(ids::indexOf)?.takeIf { it >= 0 } ?: 0
+                val keepIndex = (restored ?: keepId)?.let(ids::indexOf)?.takeIf { it >= 0 }
+                val index = keepIndex ?: 0
                 found.value = Found(query, query.text, Status.Done, ids, page.totalCount, page.next, index = index)
                 ids.getOrNull(index)?.let { id ->
                     savedState[KEY_CURRENT] = id
-                    if (restored == null) onShow(id)
+                    if (restored == null && keepIndex == null) showNow(id)
                 }
             }
         }
@@ -266,24 +288,69 @@ internal class ChatSearch(
     private fun older() {
         val current = found.value
         if (current.status != Status.Done || current.ids.isEmpty()) return
-        val next = current.index + 1
-        if (next < current.ids.size) {
-            moveTo(next)
-            if (current.ids.size - next <= PREFETCH_DISTANCE) loadMore(advance = false)
-        } else {
-            loadMore(advance = true)
+        // Steps already tapped past the loaded results count first: the counter's next position
+        // is index + pending + 1, whether or not the page holding it has landed yet.
+        val next = current.index + current.pendingOlderSteps + 1
+        when {
+            next < current.ids.size -> {
+                moveTo(next)
+                if (current.ids.size - next <= PREFETCH_DISTANCE) loadMore(advance = false)
+            }
+
+            current.next != null -> {
+                // Past the last loaded result: remember the step instead of dropping the tap
+                // while the page loads (stage 7.1); it is applied when the page lands.
+                found.update { it.copy(pendingOlderSteps = it.pendingOlderSteps + 1) }
+                loadMore(advance = false)
+            }
+            // The oldest result: the arrows stop at the ends, they do not wrap.
         }
     }
 
     private fun newer() {
         val current = found.value
-        if (current.status == Status.Done && current.index > 0) moveTo(current.index - 1)
+        if (current.status != Status.Done) return
+        when {
+            // A newer tap first takes back an older step whose page has not landed yet.
+            current.pendingOlderSteps > 0 -> found.update { it.copy(pendingOlderSteps = it.pendingOlderSteps - 1) }
+            current.index > 0 -> moveTo(current.index - 1)
+            // The newest result: stop, as at the oldest end.
+        }
     }
 
     private fun moveTo(index: Int) {
         val id = found.value.ids.getOrNull(index) ?: return
-        found.update { it.copy(index = index) }
+        found.update { it.copy(index = index, pendingOlderSteps = 0) }
         savedState[KEY_CURRENT] = id
+        scheduleShow(id)
+    }
+
+    /**
+     * Shows [id] in the list, coalescing a burst of taps (stage 7.1): a lone tap shows at once;
+     * taps inside [SHOW_COALESCE_MILLIS] of the last show only move the counter, and the last
+     * one's jump is asked for when the burst settles — one around-load, for the result the
+     * counter names, instead of a serial queue of superseded ones the list never catches up with.
+     */
+    private fun scheduleShow(id: Long) {
+        val now = System.currentTimeMillis()
+        val wait = lastShowAtMillis + SHOW_COALESCE_MILLIS - now
+        if (wait <= 0) {
+            showNow(id)
+            return
+        }
+        pendingShow?.cancel()
+        pendingShow =
+            scope.launch {
+                delay(wait)
+                // Only if the counter still names this result: a newer tap reschedules its own.
+                val current = found.value
+                if (current.ids.getOrNull(current.index) == id) showNow(id)
+            }
+    }
+
+    private fun showNow(id: Long) {
+        pendingShow?.cancel()
+        lastShowAtMillis = System.currentTimeMillis()
         onShow(id)
     }
 
@@ -302,13 +369,14 @@ internal class ChatSearch(
                 val result = repository.search(chatId, query, cursor)
                 when (result) {
                     is Outcome.Failure -> {
-                        found.update { it.copy(isLoadingMore = false) }
+                        // The tapped steps past the loaded results cannot be honoured; the
+                        // counter falls back to the result actually shown.
+                        found.update { it.copy(isLoadingMore = false, pendingOlderSteps = 0) }
                         onEffect(ChatEffect.ShowError(result.error))
                     }
 
                     is Outcome.Success -> {
                         val page = result.value
-                        val before = found.value.ids.size
                         found.update {
                             it.copy(
                                 ids = it.ids.addAllNew(page.messageIds),
@@ -317,7 +385,27 @@ internal class ChatSearch(
                                 isLoadingMore = false,
                             )
                         }
-                        if (advance && found.value.ids.size > before) moveTo(found.value.index + 1)
+                        // Stage 7.1: apply every older step tapped while the page loaded, in
+                        // one move to the result the counter names; steps past this page too
+                        // keep waiting for the next one instead of being dropped.
+                        val landed = found.value
+                        val steps = landed.pendingOlderSteps + if (advance) 1 else 0
+                        if (steps > 0 && landed.ids.isNotEmpty()) {
+                            val target = landed.index + steps
+                            if (target < landed.ids.size) {
+                                moveTo(target)
+                            } else if (landed.next != null) {
+                                found.update {
+                                    it.copy(
+                                        index = landed.ids.lastIndex,
+                                        pendingOlderSteps = target - landed.ids.lastIndex,
+                                    )
+                                }
+                                loadMore(advance = false)
+                            } else {
+                                moveTo(landed.ids.lastIndex)
+                            }
+                        }
                     }
                 }
             }
@@ -466,6 +554,8 @@ internal class ChatSearch(
         val next: ChatSearchCursor? = null,
         val isLoadingMore: Boolean = false,
         val index: Int = 0,
+        /** Older steps tapped past the last loaded result while its next page loads (stage 7.1). */
+        val pendingOlderSteps: Int = 0,
     ) {
         fun results(): SearchResults =
             when (status) {
@@ -486,11 +576,13 @@ internal class ChatSearch(
                         SearchResults.NoResults
                     } else {
                         SearchResults.Found(
-                            position = index + 1,
+                            // The counter counts tapped steps at once, even ones whose page
+                            // has not landed yet, so it always moves by one per tap.
+                            position = index + pendingOlderSteps + 1,
                             total = maxOf(total ?: ids.size, ids.size),
                             isTotalApproximate = total == null && next != null,
-                            hasOlder = index + 1 < ids.size || next != null,
-                            hasNewer = index > 0,
+                            hasOlder = index + pendingOlderSteps + 1 < ids.size || next != null,
+                            hasNewer = index + pendingOlderSteps > 0,
                             isLoadingOlder = isLoadingMore,
                         )
                     }
@@ -518,6 +610,9 @@ internal class ChatSearch(
 
         /** Results from the last loaded one at which the next page loads. */
         const val PREFETCH_DISTANCE = 5
+
+        /** Taps closer together than this coalesce into one jump, for the last result tapped. */
+        const val SHOW_COALESCE_MILLIS = 450L
 
         /** How many pages the search after process death goes through to find the result it showed. */
         const val MAX_RESTORED_PAGES = 5

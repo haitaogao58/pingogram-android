@@ -45,6 +45,17 @@ internal class HistoryLoads(
     private val loadIds = AtomicLong()
 
     /**
+     * Stage 7.1: the newest around-load asked for per history, by sequence. Rapid search
+     * navigation taps each enqueue an around-load on the history's serial lock, and a queued one
+     * cannot be cancelled by its caller leaving — so the final tap's load waited behind every
+     * superseded tap's server round trip and the list never moved (owner recording: counter
+     * 5→8→11→12, list still). A queued around-load that a newer one has superseded now skips
+     * its fetch entirely when its turn on the lock comes.
+     */
+    private val aroundSeqs = AtomicLong()
+    private val latestAround = ConcurrentHashMap<HistoryKey, Long>()
+
+    /**
      * Runs load [key] once for every caller that asks while it runs or waits, after the other loads of its history,
      * merging the page [fetch] answers for the window: null when there is nothing to load. Nothing if the window is
      * evicted at once (while three other chats are observed). A [cancellable] caller that leaves stops the load while
@@ -58,6 +69,9 @@ internal class HistoryLoads(
         var result: Outcome<Unit>? = null
         while (result == null) {
             val running = running(key, fetch)
+            // The newest around-load asked for is the one that may fetch; re-asking for a
+            // running one (same message) re-asserts it as the newest intent.
+            if (key.kind == LoadKind.Around) latestAround[key.history] = running.aroundSeq
             if (!cancellable) running.joined = true
             running.load.start()
             result =
@@ -91,18 +105,29 @@ internal class HistoryLoads(
     private fun newLoad(
         key: LoadKey,
         fetch: suspend (HistoryWindow) -> Outcome<HistoryPage?>,
-    ): Running =
-        Running(
+    ): Running {
+        val aroundSeq = if (key.kind == LoadKind.Around) aroundSeqs.incrementAndGet() else 0L
+        return Running(
             scope.async(start = CoroutineStart.LAZY) {
                 val self = coroutineContext[Job]
                 try {
-                    chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock { loadPage(key.history, fetch) }
+                    chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock {
+                        // Superseded while queued: a newer jump owns the window now, and this
+                        // page would only replace it with a stale one nobody is waiting for.
+                        if (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq) {
+                            Outcome.Success(Unit)
+                        } else {
+                            loadPage(key.history, fetch)
+                        }
+                    }
                 } finally {
                     // Unless a newer load took its place after a prefetch stopped this one.
                     loads.computeIfPresent(key) { _, entry -> entry.takeUnless { it.load === self } }
                 }
             },
+            aroundSeq = aroundSeq,
         )
+    }
 
     private suspend fun loadPage(
         history: HistoryKey,
@@ -126,6 +151,8 @@ internal class HistoryLoads(
     /** A load running or waiting: [joined] once a caller other than a prefetch waits for it too. */
     private class Running(
         val load: Deferred<Outcome<Unit>>,
+        /** This load's place among the history's around-loads; 0 for other kinds. */
+        val aroundSeq: Long = 0L,
     ) {
         @Volatile
         var joined = false
