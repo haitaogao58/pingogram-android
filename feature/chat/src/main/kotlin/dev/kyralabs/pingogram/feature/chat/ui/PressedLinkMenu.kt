@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import androidx.compose.ui.unit.dp
+
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.compose.foundation.background
@@ -143,8 +145,8 @@ private fun LinkMenuGroup(
             sampling = GlassSampling.Fallback,
         ),
         containerColor = Color.Transparent,
-        tonalElevation = MenuDefaults.TonalElevation,
-        shadowElevation = MenuDefaults.ShadowElevation,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
         // A set width, as a group's label is otherwise no wider than an item can be; the items then fill the group.
         MenuDefaults.DropdownMenuGroupLabel(
@@ -221,6 +223,7 @@ private fun LinkMenuItem(
         modifier = Modifier.fillMaxWidth(),
         shape = MenuDefaults.itemShape(index, count = 2).shape,
         leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
+        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
     )
 }
 

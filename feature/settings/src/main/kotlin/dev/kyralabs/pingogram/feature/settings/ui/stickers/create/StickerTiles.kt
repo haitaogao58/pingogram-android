@@ -230,7 +230,7 @@ private fun TileMenu(
     val groups = actions.partition { !it.isDestructive }.toList().filter { it.isNotEmpty() }
     DropdownMenuPopup(expanded = true, onDismissRequest = onDismiss) {
         groups.forEachIndexed { groupIndex, group ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = groupIndex, count = groups.size).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 group.forEachIndexed { index, action ->
                     DropdownMenuItem(
                         onClick = action.run,
@@ -238,9 +238,9 @@ private fun TileMenu(
                         shape = MenuDefaults.itemShape(index, group.size).shape,
                         colors =
                             if (action.isDestructive) {
-                                MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error)
+                                MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             } else {
-                                MenuDefaults.itemColors()
+                                MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             },
                     )
                 }

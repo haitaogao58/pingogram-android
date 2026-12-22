@@ -144,7 +144,7 @@ internal fun LeaveButton(
             HangUpButton(R.string.group_call_leave, onLeave)
         }
         DropdownMenuPopup(expanded = menu && canEnd, onDismissRequest = { menu = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.group_call_leave)) },
                     onClick = {
@@ -153,6 +153,7 @@ internal fun LeaveButton(
                     },
                     shape = MenuDefaults.itemShape(0, 2).shape,
                     leadingIcon = { Icon(painterResource(R.drawable.ic_call_end_filled), contentDescription = null) },
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
                 DropdownMenuItem(
                     text = {
@@ -166,6 +167,7 @@ internal fun LeaveButton(
                         confirmEnd = true
                     },
                     shape = MenuDefaults.itemShape(1, 2).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

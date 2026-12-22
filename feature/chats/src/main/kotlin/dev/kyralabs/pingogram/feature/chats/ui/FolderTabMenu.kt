@@ -152,7 +152,7 @@ internal fun FolderTabMenuAnchor(
     val actions = tab.actions(canEditFolders)
     Box(Modifier.overTab(state, index)) {
         DropdownMenuPopup(expanded = actions.isNotEmpty(), onDismissRequest = { state.openIndex = null }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 actions.forEachIndexed { position, action ->
                     DropdownMenuItem(
                         onClick = {
@@ -162,6 +162,7 @@ internal fun FolderTabMenuAnchor(
                         text = { Text(stringResource(tab.labelOf(action))) },
                         shape = MenuDefaults.itemShape(position, actions.size).shape,
                         leadingIcon = { Icon(painter = painterResource(action.icon), contentDescription = null) },
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 }
             }

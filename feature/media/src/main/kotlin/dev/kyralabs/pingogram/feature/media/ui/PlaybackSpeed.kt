@@ -69,6 +69,7 @@ internal fun SpeedItems(
                 } else {
                     null
                 },
+            colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         )
     }
 }
@@ -92,7 +93,7 @@ internal fun SpeedChip(
             modifier = Modifier.semantics { contentDescription = description },
         )
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 SpeedItems(current = speed, first = 0, count = PlaybackSpeeds.size) {
                     expanded = false
                     onPick(it)

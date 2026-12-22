@@ -163,12 +163,13 @@ private fun CommunityEntryMenu(
     onSeparately: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(0, 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 text = { Text(label) },
                 onClick = onSeparately,
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = { Icon(painter = painterResource(R.drawable.ic_unfold_more), contentDescription = null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

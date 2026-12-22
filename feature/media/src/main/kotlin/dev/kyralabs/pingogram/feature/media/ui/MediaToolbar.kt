@@ -166,12 +166,12 @@ private fun MoreMenu(
                 return@DropdownMenuPopup
             }
             val groups = if (canDelete) 2 else 1
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 EverydayItems(photoFileId, copyEnabled, hasSpeed = speed != null, choose)
                 if (speed != null) SpeedItem(speed) { showsSpeeds = true }
             }
             if (canDelete) {
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                     MenuItem(
                         icon = UiR.drawable.ic_delete,
                         label = stringResource(R.string.media_delete),
@@ -237,6 +237,7 @@ private fun SpeedItem(
         shape = MenuDefaults.itemShape(1, 2).shape,
         leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null) },
         trailingContent = { Text(speedText(speed)) },
+        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
     )
 }
 
@@ -250,12 +251,13 @@ private fun SpeedPage(
     val count = PlaybackSpeeds.size + 1
     val back = stringResource(R.string.media_speed_back)
     // The arrow names the item for screen readers: "Back to more options, Speed".
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
         DropdownMenuItem(
             onClick = onBack,
             text = { Text(stringResource(R.string.media_speed)) },
             shape = MenuDefaults.itemShape(0, count).shape,
             leadingIcon = { Icon(painterResource(UiR.drawable.ic_arrow_back), contentDescription = back) },
+            colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         )
         SpeedItems(current = speed, first = 1, count = count, onPick = onPick)
     }
@@ -282,9 +284,9 @@ private fun MenuItem(
         enabled = enabled,
         colors =
             if (destructive) {
-                MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
+                MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
             } else {
-                MenuDefaults.itemColors()
+                MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
             },
     )
 }

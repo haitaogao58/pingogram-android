@@ -305,7 +305,7 @@ private fun AccountMenuItems(
 ) {
     val groups = (if (switcher.accounts.isEmpty()) 0 else 1) + (if (switcher.canAdd) 1 else 0)
     if (switcher.accounts.isNotEmpty()) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             switcher.accounts.forEachIndexed { index, account ->
                 DropdownMenuItem(
                     onClick = {
@@ -352,7 +352,7 @@ private fun AccountMenuItems(
         }
     }
     if (switcher.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groups - 1, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = groups - 1, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 onClick = {
                     onDone()

@@ -251,7 +251,7 @@ private fun ProxyMenu(
             )
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     onClick = {
                         open = false
@@ -259,9 +259,10 @@ private fun ProxyMenu(
                     },
                     text = { Text(stringResource(R.string.settings_proxy_edit)) },
                     shape = MenuDefaults.itemShape(0, 1).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     onClick = {
                         open = false
@@ -269,7 +270,7 @@ private fun ProxyMenu(
                     },
                     text = { Text(stringResource(R.string.settings_proxy_delete)) },
                     shape = MenuDefaults.itemShape(0, 1).shape,
-                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chats.ui.downloads
 
+import androidx.compose.material3.MenuDefaults
+
 import android.text.format.Formatter
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -143,13 +145,14 @@ internal fun MoreMenu(onEvent: (DownloadsEvent) -> Unit) {
                 contentDescription = stringResource(R.string.downloads_more),
             )
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(16.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(16.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.downloads_clear_downloaded)) },
                 onClick = {
                     expanded = false
                     onEvent(DownloadsEvent.ClearDownloaded)
                 },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

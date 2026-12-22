@@ -1,5 +1,11 @@
 package dev.kyralabs.pingogram.feature.chat.ui.scheduled
 
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
@@ -8,7 +14,6 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -64,7 +69,7 @@ internal fun ScheduledMessagesBar(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(colors.surfaceContainerHigh)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
                 .clickable(onClickLabel = openLabel, role = Role.Button, onClick = onOpen)
                 .padding(horizontal = spacing.medium),
         verticalAlignment = Alignment.CenterVertically,

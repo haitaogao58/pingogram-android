@@ -187,22 +187,23 @@ private fun ContactMenu(
     onDelete: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 onClick = onEdit,
                 text = { Text(stringResource(R.string.contacts_edit)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_edit), contentDescription = null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             val error = MaterialTheme.colorScheme.error
             DropdownMenuItem(
                 onClick = onDelete,
                 text = { Text(stringResource(R.string.contacts_delete)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_delete), contentDescription = null) },
-                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
+                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

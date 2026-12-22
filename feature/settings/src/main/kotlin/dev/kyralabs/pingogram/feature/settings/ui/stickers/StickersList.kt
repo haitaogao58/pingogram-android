@@ -312,7 +312,7 @@ private fun SetMenu(
                 R.string.settings_stickers_share to actions.onShare,
                 R.string.settings_stickers_archive to actions.onArchive,
             )
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             everyday.forEachIndexed { index, (label, action) ->
                 DropdownMenuItem(
                     onClick = {
@@ -321,10 +321,11 @@ private fun SetMenu(
                     },
                     text = { Text(stringResource(label)) },
                     shape = MenuDefaults.itemShape(index, everyday.size).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 onClick = {
                     onDismiss()
@@ -332,7 +333,7 @@ private fun SetMenu(
                 },
                 text = { Text(stringResource(R.string.settings_stickers_remove)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
-                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

@@ -216,7 +216,7 @@ private fun AppRow(
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
     // Icons are decoded once per package and cached for the picker's lifetime;
-    // rows are repeated small surfaces, so Fallback sampling (glass tier rule).
+    // rows refract at Half like chat rows (stage 5.8); only visible rows sample.
     val icon = remember(app.packageName) {
         if (iconCache.containsKey(app.packageName)) {
             iconCache[app.packageName]
@@ -230,7 +230,7 @@ private fun AppRow(
             .canonicalGlassInteractive(
                 shape = RoundedCornerShape(28.dp),
                 tint = if (checked) GlassTint.Selected else GlassTint.Surface,
-                sampling = GlassSampling.Fallback,
+                sampling = GlassSampling.Half,
             )
             .clickable(onClick = onClick)
             .padding(horizontal = spacing.large, vertical = spacing.medium),

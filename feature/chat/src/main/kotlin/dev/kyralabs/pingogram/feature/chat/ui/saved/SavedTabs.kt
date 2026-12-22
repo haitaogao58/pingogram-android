@@ -1,5 +1,9 @@
 package dev.kyralabs.pingogram.feature.chat.ui.saved
 
+import androidx.compose.ui.graphics.Color
+
+import androidx.compose.material3.MenuDefaults
+
 
 import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.core.Transition
@@ -148,6 +152,7 @@ internal fun SavedTabs(
                             onSelect(tab.topicId)
                             menu.dismiss()
                         },
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 },
             )

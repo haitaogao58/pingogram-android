@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.interactions
 
+import androidx.compose.material3.MenuDefaults
+
 import android.content.res.Resources
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -103,6 +105,7 @@ internal fun InteractionsTabRow(
                             onSelect(item.tab)
                             menu.dismiss()
                         },
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 },
             )

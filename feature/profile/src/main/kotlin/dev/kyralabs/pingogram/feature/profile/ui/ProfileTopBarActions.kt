@@ -83,7 +83,7 @@ private fun MoreOptions(
             )
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     onClick = {
                         open = false
@@ -93,6 +93,7 @@ private fun MoreOptions(
                     leadingIcon = { Icon(painterResource(UiR.drawable.ic_lock), contentDescription = null) },
                     enabled = !actions.isStartingSecretChat,
                     shape = MenuDefaults.itemShape(0, 1).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

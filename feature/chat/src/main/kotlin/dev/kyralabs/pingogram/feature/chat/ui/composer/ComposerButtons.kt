@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.composer
 
+import androidx.compose.material3.MenuDefaults
+
 
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -10,7 +12,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.MaterialTheme
@@ -35,7 +36,7 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.R as UiR
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.feature.chat.R
@@ -43,7 +44,6 @@ import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
 
 // The buttons of the composer: sending, with its menu of other ways to send, saving an edit, and those in the pill.
 
-/**
  * The send button, the composer's 56 dp round button (`IconButtonDefaults.mediumContainerSize`, `primary`,
  * `docs/DESIGN_SYSTEM.md` §6 Composer): a tap sends, a long press (with its haptic) opens the menu of other
  * ways to send below it (without sound, or with sound while messages go silently by default, [onSendSound]; at a
@@ -72,22 +72,23 @@ internal fun SendButton(
             }
         }
     Box {
-        FilledIconButton(
+        // Stage 5.9 (owner: 方框包圆很恶心): ONE circular glass layer. The old stack drew an
+        // 18dp rounded-square glass on the modifier around the wrapper's own 42dp circular
+        // glass — a square wrapping a circle. GlassIconButton itself is the button: same
+        // CircleShape for container and glass, no second outline, matching the round
+        // microphone it morphs with in SendOrRecord.
+        GlassIconButton(
             onClick = onSend,
             modifier =
                 Modifier
-                    .size(IconButtonDefaults.mediumContainerSize())
-                    // Liquid glass (stage 2): a primaryContainer glass rounded square; Material's
-                    // container is transparent (composerActionColors) so nothing covers it.
-                    .chatGlass(
-                        shape = RoundedCornerShape(18.dp),
-                        tint = GlassTint.PrimaryContainer,
-                    ).testTag(SEND_BUTTON_TEST_TAG)
+                    .testTag(SEND_BUTTON_TEST_TAG)
                     .longPress(enabled, openMenu)
                     .semantics { customActions = actions },
             enabled = enabled,
-            shapes = sendShapes(),
-            colors = composerActionColors(),
+            size = IconButtonDefaults.mediumContainerSize().width,
+            tint = GlassTint.PrimaryContainer,
+            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            shape = CircleShape,
         ) {
             Icon(
                 painter = painterResource(UiR.drawable.ic_send_filled),
@@ -130,23 +131,13 @@ private fun sendActions(
     )
 }
 
-/** The shapes of the composer's round button: a circle at rest, morphing to the medium pressed shape. */
+/** The shapes of the composer's round button: a circle at rest and pressed (stage 5.9: the
+ * voice/send morph stays circular the whole way, no square pressed shape). */
 @Composable
 internal fun composerActionShapes(): IconButtonShapes =
     IconButtonDefaults.shapes(
         shape = IconButtonDefaults.mediumRoundShape,
-        pressedShape = IconButtonDefaults.mediumPressedShape,
-    )
-
-/**
- * The send button's shapes: a rounded square (`IconButtonDefaults.mediumSquareShape`) beside the round microphone
- * (`docs/DESIGN_SYSTEM.md` §13.5).
- */
-@Composable
-private fun sendShapes(): IconButtonShapes =
-    IconButtonDefaults.shapes(
-        shape = IconButtonDefaults.mediumSquareShape,
-        pressedShape = IconButtonDefaults.mediumPressedShape,
+        pressedShape = IconButtonDefaults.mediumRoundShape,
     )
 
 /**
@@ -184,17 +175,14 @@ private fun Modifier.longPress(
  */
 @Composable
 internal fun SaveEditButton(onSave: () -> Unit) {
-    FilledIconButton(
+    // Stage 5.9: single circular glass layer, same as SendButton (was circle glass on the
+    // modifier around the wrapper's own circular glass — a double outline).
+    GlassIconButton(
         onClick = onSave,
-        modifier =
-            Modifier
-                .size(IconButtonDefaults.mediumContainerSize())
-                .chatGlass(
-                    shape = CircleShape,
-                    tint = GlassTint.PrimaryContainer,
-                ),
-        shapes = composerActionShapes(),
-        colors = composerActionColors(),
+        size = IconButtonDefaults.mediumContainerSize().width,
+        tint = GlassTint.PrimaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        shape = CircleShape,
     ) {
         Icon(
             painter = painterResource(UiR.drawable.ic_check),
@@ -230,6 +218,7 @@ internal fun SendOptionsMenu(
                 sampling = GlassSampling.Fallback,
             ),
         containerColor = Color.Transparent,
+        shadowElevation = 0.dp,
     ) {
         DropdownMenuItem(
             text = { Text(stringResource(sound.label)) },
@@ -238,6 +227,7 @@ internal fun SendOptionsMenu(
                 onSendSound(sound.silent)
             },
             leadingIcon = { Icon(painterResource(sound.icon), null) },
+            colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         )
         if (canSchedule) {
             DropdownMenuItem(
@@ -247,6 +237,7 @@ internal fun SendOptionsMenu(
                     onSchedule()
                 },
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_schedule), null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
         if (onSuggestPost != null) {
@@ -257,6 +248,7 @@ internal fun SendOptionsMenu(
                     onSuggestPost()
                 },
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_campaign), null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }
@@ -264,16 +256,3 @@ internal fun SendOptionsMenu(
 
 /** The send button, for `benchmark/`'s journeys. */
 internal const val SEND_BUTTON_TEST_TAG = "composer_send"
-
-/**
- * The composer's round button (send, save an edit, and the microphone or camera at rest): `primaryContainer` with
- * `onPrimaryContainer`, a deep container with a light icon in dark theme (owner decision 2026-11-22).
- */
-@Composable
-internal fun composerActionColors(): IconButtonColors =
-    IconButtonDefaults.filledIconButtonColors(
-        // Transparent: the glass surface behind the button is its container (stage 2).
-        containerColor = Color.Transparent,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        disabledContainerColor = Color.Transparent,
-    )

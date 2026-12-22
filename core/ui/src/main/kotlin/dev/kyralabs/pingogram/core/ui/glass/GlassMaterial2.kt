@@ -153,7 +153,7 @@ fun GlassMaterialSnackbarHost(
                         .canonicalGlass(
                             shape = shape,
                             tint = GlassTint.Surface,
-                            sampling = GlassSampling.Fallback,
+                            sampling = GlassSampling.Half,
                         ),
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -179,7 +179,7 @@ fun GlassMaterialSnackbar(
 ) {
     val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
     MaterialSnackbar(
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Fallback),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Half),
         action = action,
         dismissAction = dismissAction,
         actionOnNewLine = actionOnNewLine,
@@ -302,7 +302,7 @@ fun GlassMaterialToggleButton(
     Box(
         modifier
             .clip(RoundedCornerShape(50))
-            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampling = GlassSampling.Fallback),
+            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampling = GlassSampling.Half),
     ) {
         MaterialToggleButton(
             checked = checked,
@@ -488,7 +488,7 @@ fun GlassMaterialSnackbar(
     val tint = glassTintRole(containerColor, MaterialTheme.colorScheme, GlassTint.Inverse)
     MaterialSnackbar(
         snackbarData = snackbarData,
-        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Fallback),
+        modifier = modifier.clip(shape).canonicalGlass(shape = shape, tint = tint, sampling = GlassSampling.Half),
         actionOnNewLine = actionOnNewLine,
         shape = shape,
         containerColor = Color.Transparent,

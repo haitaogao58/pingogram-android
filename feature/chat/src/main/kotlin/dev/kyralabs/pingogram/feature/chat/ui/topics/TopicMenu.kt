@@ -120,7 +120,7 @@ internal fun TopicActionsMenu(
     val groups = listOf(everyday, destructive).filter { it.isNotEmpty() }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
         groups.forEachIndexed { groupIndex, items ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = groupIndex, count = groups.size).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 items.forEachIndexed { index, item ->
                     val error = MaterialTheme.colorScheme.error
                     DropdownMenuItem(
@@ -133,9 +133,9 @@ internal fun TopicActionsMenu(
                         leadingIcon = { Icon(painter = painterResource(item.icon), contentDescription = null) },
                         colors =
                             if (item.isDestructive) {
-                                MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
+                                MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             } else {
-                                MenuDefaults.itemColors()
+                                MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             },
                     )
                 }

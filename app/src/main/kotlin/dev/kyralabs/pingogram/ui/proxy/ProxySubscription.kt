@@ -84,42 +84,187 @@ internal object SubscriptionParser {
         return nodes
     }
 
+    /**
+     * Clash `proxies:` reader with full outbound conversion (stage 5.9,
+     * external review #5: previously only name/type/server/port were read
+     * and every non-SOCKS5 Clash node imported but could never connect).
+     * Supports block entries with nested maps (ws-opts / grpc-opts /
+     * reality-opts flattened as `parent.key`) and one-line flow entries
+     * (`- {name: …, type: vless, …}`).
+     */
     private fun parseClashYaml(text: String): List<ProxyNode> {
-        // Minimal Clash `proxies:` reader: name/type/server/port per entry.
-        // Full outbound conversion for Clash-only panels is a later stage;
-        // panels that answer the sing-box UA never reach this path.
         val nodes = mutableListOf<ProxyNode>()
         var current = mutableMapOf<String, String>()
+        var parentKey = ""
         fun flush() {
-            val type = current["type"] ?: return
-            val server = current["server"] ?: return
-            val port = current["port"]?.toIntOrNull() ?: return
-            nodes += ProxyNode(
-                name = current["name"]?.trim('"', '\'') ?: type,
-                protocol = type,
-                server = server.trim('"', '\''),
-                port = port,
-                outboundJson = "",
-            )
+            clashNodeOf(current)?.let { nodes += it }
             current = mutableMapOf()
+            parentKey = ""
         }
         var inProxies = false
         for (raw in text.lines()) {
             val line = raw.trim()
             if (line.startsWith("proxies:")) { inProxies = true; continue }
             if (inProxies && line.isNotEmpty() && !raw.startsWith(" ") && !line.startsWith("-")) break
-            if (!inProxies) continue
-            if (line.startsWith("- ")) { flush(); parseYamlPair(line.removePrefix("- "), current) }
-            else parseYamlPair(line, current)
+            if (!inProxies || line.isEmpty()) continue
+            val indent = raw.length - raw.trimStart().length
+            when {
+                line.startsWith("- {") -> {
+                    flush()
+                    parseYamlFlow(line.removePrefix("- ").trim(), current)
+                    flush()
+                }
+                line.startsWith("- ") -> {
+                    flush()
+                    parseYamlPair(line.removePrefix("- "), current, "")
+                }
+                // Nested map under e.g. ws-opts: (deeper indent than entry keys)
+                indent >= 6 && parentKey.isNotEmpty() ->
+                    parseYamlPair(line, current, parentKey)
+                else -> {
+                    val key = line.substringBefore(':').trim()
+                    if (line.substringAfter(':', "").trim().isEmpty()) {
+                        parentKey = key
+                    } else {
+                        parentKey = ""
+                        parseYamlPair(line, current, "")
+                    }
+                }
+            }
         }
         flush()
         return nodes
     }
 
-    private fun parseYamlPair(line: String, into: MutableMap<String, String>) {
+    private fun parseYamlPair(line: String, into: MutableMap<String, String>, parent: String) {
         val idx = line.indexOf(':')
         if (idx <= 0) return
-        into[line.substring(0, idx).trim()] = line.substring(idx + 1).trim()
+        val key = line.substring(0, idx).trim()
+        val value = line.substring(idx + 1).trim().trim('"', '\'')
+        into[if (parent.isEmpty()) key else "$parent.$key"] = value
+    }
+
+    /** One-line flow entry: {name: x, type: vless, ws-opts: {path: /a}, …} (one nesting level). */
+    private fun parseYamlFlow(flow: String, into: MutableMap<String, String>) {
+        val body = flow.trim().removePrefix("{").removeSuffix("}")
+        var depth = 0
+        var start = 0
+        val parts = mutableListOf<String>()
+        for (i in body.indices) {
+            when (body[i]) {
+                '{' -> depth++
+                '}' -> depth--
+                ',' -> if (depth == 0) { parts += body.substring(start, i); start = i + 1 }
+            }
+        }
+        parts += body.substring(start)
+        for (part in parts) {
+            val idx = part.indexOf(':')
+            if (idx <= 0) continue
+            val key = part.substring(0, idx).trim()
+            val value = part.substring(idx + 1).trim()
+            if (value.startsWith("{")) {
+                value.removePrefix("{").removeSuffix("}").split(',')
+                    .forEach { parseYamlPair(it.trim(), into, key) }
+            } else {
+                into[key] = value.trim('"', '\'')
+            }
+        }
+    }
+
+    /** A Clash entry as a sing-box outbound; null for unsupported types. */
+    private fun clashNodeOf(m: Map<String, String>): ProxyNode? {
+        val rawType = m["type"]?.lowercase() ?: return null
+        val server = m["server"] ?: return null
+        val port = m["port"]?.toIntOrNull() ?: return null
+        val name = m["name"] ?: rawType
+        fun bool(key: String) = m[key]?.lowercase() in setOf("true", "1")
+        val type = when (rawType) {
+            "ss" -> "shadowsocks"
+            "hy2" -> "hysteria2"
+            "socks5", "socks" -> return ProxyNode(
+                name, "socks5", server, port, "",
+                tdlibKind = "socks5",
+                username = m["username"] ?: "", password = m["password"] ?: "",
+            )
+            "vless", "vmess", "trojan", "hysteria2", "shadowsocks" -> rawType
+            else -> return null
+        }
+        val ob = JSONObject().put("type", type).put("tag", name)
+            .put("server", server).put("server_port", port)
+        when (type) {
+            "vless" -> {
+                ob.put("uuid", m["uuid"] ?: "")
+                m["flow"]?.takeIf { it.isNotBlank() }?.let { ob.put("flow", it) }
+            }
+            "vmess" -> {
+                ob.put("uuid", m["uuid"] ?: "")
+                ob.put("security", m["cipher"] ?: "auto")
+                ob.put("alter_id", m["alterId"]?.toIntOrNull() ?: 0)
+            }
+            "trojan", "hysteria2" -> ob.put("password", m["password"] ?: "")
+            "shadowsocks" -> {
+                ob.put("method", m["cipher"] ?: "")
+                ob.put("password", m["password"] ?: "")
+            }
+        }
+        if (type == "hysteria2") {
+            m["up"]?.toIntOrNull()?.let { ob.put("up_mbps", it) }
+            m["down"]?.toIntOrNull()?.let { ob.put("down_mbps", it) }
+            m["obfs"]?.takeIf { it.isNotBlank() }?.let {
+                ob.put(
+                    "obfs",
+                    JSONObject().put("type", it).put("password", m["obfs-password"] ?: ""),
+                )
+            }
+        }
+        val tlsWanted = type == "hysteria2" || bool("tls") || m.containsKey("reality-opts.public-key")
+        if (tlsWanted) {
+            val tls = JSONObject().put("enabled", true)
+            val sni = m["servername"] ?: m["sni"]
+            if (!sni.isNullOrBlank()) tls.put("server_name", sni)
+            if (bool("skip-cert-verify")) tls.put("insecure", true)
+            val alpn = m["alpn"]?.trim('[', ']')?.split(',')
+                ?.map { it.trim().trim('"', '\'') }?.filter { it.isNotEmpty() }
+            if (!alpn.isNullOrEmpty()) tls.put("alpn", JSONArray(alpn))
+            m["client-fingerprint"]?.takeIf { it.isNotBlank() }?.let {
+                tls.put("utls", JSONObject().put("enabled", true).put("fingerprint", it))
+            }
+            m["reality-opts.public-key"]?.takeIf { it.isNotBlank() }?.let { key ->
+                tls.put(
+                    "reality",
+                    JSONObject().put("enabled", true).put("public_key", key)
+                        .put("short_id", m["reality-opts.short-id"] ?: ""),
+                )
+            }
+            ob.put("tls", tls)
+        }
+        when (m["network"]?.lowercase()) {
+            "ws" -> ob.put(
+                "transport",
+                JSONObject().put("type", "ws")
+                    .put("path", m["ws-opts.path"] ?: "/")
+                    .put(
+                        "headers",
+                        JSONObject().put(
+                            "Host",
+                            m["ws-opts.headers.Host"] ?: m["ws-opts.headers.host"] ?: server,
+                        ),
+                    ),
+            )
+            "grpc" -> ob.put(
+                "transport",
+                JSONObject().put("type", "grpc")
+                    .put("service_name", m["grpc-opts.grpc-service-name"] ?: ""),
+            )
+            "h2" -> ob.put(
+                "transport",
+                JSONObject().put("type", "http")
+                    .put("path", m["h2-opts.path"] ?: "/")
+                    .put("host", JSONArray().put(m["h2-opts.host"] ?: server)),
+            )
+        }
+        return ProxyNode(name, type, server, port, ob.toString())
     }
 
     private fun parseUri(line: String): ProxyNode? {
@@ -273,6 +418,8 @@ internal object SubscriptionParser {
         mode: ProxyMode = ProxyMode.APP_ONLY,
         customApps: Set<String> = emptySet(),
         ownPackage: String = "",
+        socksUser: String = "",
+        socksPassword: String = "",
     ): String {
         val outbound = JSONObject(node.outboundJson).put("tag", "proxy")
         val tunMode = mode != ProxyMode.APP_ONLY
@@ -284,10 +431,19 @@ internal object SubscriptionParser {
                     .put("server", "1.1.1.1").put("detour", "proxy"),
             )
         }
-        val inbounds = JSONArray().put(
-            JSONObject().put("type", "socks").put("tag", "socks-in")
-                .put("listen", "127.0.0.1").put("listen_port", socksPort),
-        )
+        val socksInbound = JSONObject().put("type", "socks").put("tag", "socks-in")
+            .put("listen", "127.0.0.1").put("listen_port", socksPort)
+        // Stage 5.9 (review #6): random per-connect credential (see
+        // ProxyEngine) so other apps cannot borrow the local inbound.
+        if (socksUser.isNotBlank()) {
+            socksInbound.put(
+                "users",
+                JSONArray().put(
+                    JSONObject().put("username", socksUser).put("password", socksPassword),
+                ),
+            )
+        }
+        val inbounds = JSONArray().put(socksInbound)
         if (tunMode) {
             val tun = JSONObject()
                 .put("type", "tun").put("tag", "tun-in")

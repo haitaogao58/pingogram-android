@@ -45,7 +45,7 @@ internal fun AlbumMenuButton(onAction: (AlbumAction) -> Unit) {
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
             val actions = AlbumAction.entries
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 actions.forEachIndexed { index, action ->
                     DropdownMenuItem(
                         onClick = {
@@ -64,6 +64,7 @@ internal fun AlbumMenuButton(onAction: (AlbumAction) -> Unit) {
                             )
                         },
                         shape = MenuDefaults.itemShape(index, actions.size).shape,
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 }
             }

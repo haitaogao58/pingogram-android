@@ -65,7 +65,7 @@ internal fun SearchTabRow(
                                 .chatsGlass(
                                     shape = RoundedCornerShape(50),
                                     tint = GlassTint.Selected,
-                                    sampling = GlassSampling.Fallback,
+                                    sampling = GlassSampling.Half,
                                 )
                         } else {
                             Modifier.padding(horizontal = 6.dp, vertical = 6.dp)

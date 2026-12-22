@@ -1,6 +1,13 @@
 package dev.kyralabs.pingogram.feature.chat.ui.secret
 
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +54,7 @@ internal fun SecretChatIntro(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    .background(scheme.surfaceContainerHighest, MaterialTheme.shapes.extraLarge)
+                    .clip(MaterialTheme.shapes.extraLarge).canonicalGlass(shape = MaterialTheme.shapes.extraLarge, tint = GlassTint.Card, sampling = GlassSampling.Half)
                     .padding(horizontal = spacing.large, vertical = spacing.medium)
                     .semantics(mergeDescendants = true) {},
             verticalArrangement = Arrangement.spacedBy(spacing.small),

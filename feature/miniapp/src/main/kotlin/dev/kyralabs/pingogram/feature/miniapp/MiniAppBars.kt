@@ -76,7 +76,7 @@ internal fun MiniAppMenu(
             Icon(painterResource(UiR.drawable.ic_more_vert), stringResource(R.string.miniapp_more_options))
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 items.forEachIndexed { index, (label, icon, action) ->
                     DropdownMenuItem(
                         onClick = {
@@ -86,6 +86,7 @@ internal fun MiniAppMenu(
                         text = { Text(stringResource(label)) },
                         leadingIcon = { Icon(painterResource(icon), contentDescription = null) },
                         shape = MenuDefaults.itemShape(index, items.size).shape,
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 }
             }

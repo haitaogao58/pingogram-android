@@ -347,7 +347,7 @@ private fun RemoveMenu(
     onRemove: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = open, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 onClick = {
                     onDismiss()
@@ -355,7 +355,7 @@ private fun RemoveMenu(
                 },
                 text = { Text(stringResource(R.string.panel_gifs_remove)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
-                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+                colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

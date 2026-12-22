@@ -296,7 +296,7 @@ private fun CommunityOptions(
             )
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
             groups.forEachIndexed { groupIndex, group ->
-                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+                DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = groupIndex, count = groups.size).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                     group.forEachIndexed { index, event ->
                         val isDelete = event == CommunityEvent.Delete
                         DropdownMenuItem(
@@ -308,9 +308,9 @@ private fun CommunityOptions(
                             shape = MenuDefaults.itemShape(index, group.size).shape,
                             colors =
                                 if (isDelete) {
-                                    MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error)
+                                    MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                                 } else {
-                                    MenuDefaults.itemColors()
+                                    MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                                 },
                         )
                     }

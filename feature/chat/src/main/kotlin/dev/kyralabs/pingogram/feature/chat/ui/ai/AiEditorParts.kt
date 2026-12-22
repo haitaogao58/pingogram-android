@@ -2,6 +2,8 @@
 
 package dev.kyralabs.pingogram.feature.chat.ui.ai
 
+import androidx.compose.material3.MenuDefaults
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -151,7 +153,7 @@ internal fun LanguageField(
                     .fillMaxWidth()
                     .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
         )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(16.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }, modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(16.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, shadowElevation = 0.dp) {
             for ((code, name) in named) {
                 DropdownMenuItem(
                     text = { Text(name) },
@@ -159,6 +161,7 @@ internal fun LanguageField(
                         expanded = false
                         onSelect(code)
                     },
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

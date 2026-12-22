@@ -139,9 +139,13 @@ private fun ConversationBarBackdrop(innerPadding: PaddingValues) {
             }
         },
         backdrop.frame,
-        blurred = true,
+        // Stage 5.8 (owner: 顶栏胶囊与圆钮扁平无折射): sharp, unwashed
+        // wallpaper behind the bar. The old blurred+washed copy was what
+        // the capsule/buttons sampled, and refracting a pre-blurred wash
+        // is invisible — flat tint. Sharp pattern bends at their rims.
+        blurred = false,
         placeholder = placeholder,
-        wash = backdrop.bar.wash(),
+        wash = Color.Unspecified,
     )
 }
 

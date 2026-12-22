@@ -204,7 +204,7 @@ private fun ModerationMenu(
             )
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     text = { Text(stringResource(label)) },
                     onClick = {
@@ -212,6 +212,7 @@ private fun ModerationMenu(
                         onEvent(CommentEvent.SetAllowed(!areAllowed))
                     },
                     shape = MenuDefaults.itemShape(0, 1).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }
@@ -435,7 +436,7 @@ private fun CommentMenu(
     onDismiss: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded && actions.isNotEmpty(), onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             actions.forEachIndexed { index, action ->
                 DropdownMenuItem(
                     text = { Text(action.label, color = MaterialTheme.colorScheme.error) },
@@ -444,6 +445,7 @@ private fun CommentMenu(
                         action.run()
                     },
                     shape = MenuDefaults.itemShape(index, actions.size).shape,
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }
@@ -623,7 +625,7 @@ private fun ReactionButton(onEvent: (CommentEvent) -> Unit) {
             )
         }
         DropdownMenuPopup(expanded = open, onDismissRequest = { open = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 Row {
                     GroupCallCommentsViewModel.QUICK_REACTIONS.forEach { emoji ->
                         val label = stringResource(R.string.group_call_comment_send_reaction, emoji)

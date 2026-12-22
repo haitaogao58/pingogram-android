@@ -159,6 +159,12 @@ internal class ProxyEngine
             )
             var stage = "清理旧连接"
             try {
+                // Stage 5.9 (review #2): CUSTOM with no app ticked would put
+                // an empty include_package in the TUN, which Android reads
+                // as "capture everything" — the exact opposite of custom.
+                check(mode != ProxyMode.CUSTOM || customApps.isNotEmpty()) {
+                    "自定义模式还没有勾选任何应用，请先在应用列表里勾选要代理的应用"
+                }
                 SingBoxCore.stop()
                 ProxyVpnService.stop(context)
 
@@ -170,8 +176,14 @@ internal class ProxyEngine
                 } else {
                     val effectiveNode = coreNodeOf(node, mode)
                     check(SingBoxCore.isAvailable) { "sing-box 核心未包含在此构建中，无法使用该节点" }
+                    // Stage 5.9 (review #6): the local SOCKS inbound gets a
+                    // fresh random credential per connect, so other apps
+                    // cannot borrow 127.0.0.1:20808 as a free proxy.
+                    val socksUser = "bglass-" + java.util.UUID.randomUUID().toString().take(8)
+                    val socksPassword = java.util.UUID.randomUUID().toString()
                     val config = SubscriptionParser.buildConfig(
                         effectiveNode, SingBoxCore.SOCKS_PORT, mode, customApps, context.packageName,
+                        socksUser = socksUser, socksPassword = socksPassword,
                     )
                     if (mode == ProxyMode.APP_ONLY) {
                         stage = "启动核心"
@@ -191,7 +203,10 @@ internal class ProxyEngine
                         disableTdlib()
                     } else {
                         pointTdlibAt(
-                            Proxy("127.0.0.1", SingBoxCore.SOCKS_PORT, ProxyType.Socks5()),
+                            Proxy(
+                                "127.0.0.1", SingBoxCore.SOCKS_PORT,
+                                ProxyType.Socks5(socksUser, socksPassword),
+                            ),
                             "sing-box · ${node.name}",
                         )
                     }
@@ -248,26 +263,36 @@ internal class ProxyEngine
                     ) {
                         return@withContext
                     }
-                    ProxyLog.log("engine", "VPN 被收回，停止核心并关闭 TDLib 代理")
+                    // Stage 5.9 (review #3): do NOT disable the TDLib proxy
+                    // here — that silently drops Telegram to a direct
+                    // connection and exposes the real IP. TDLib stays
+                    // pointed at the now-dead local SOCKS inbound, so
+                    // Telegram is blocked (not leaked) until the user
+                    // reconnects or disconnects explicitly. The saved
+                    // connected=true is kept for the same reason.
+                    ProxyLog.log("engine", "VPN 被收回，停止核心；TDLib 代理保持指向本地入站（阻断防直连泄漏）")
                     SingBoxCore.stop()
                     ProxyVpnService.stop(context)
-                    runCatching { disableTdlib() }
-                    val saved = store.load()
-                    if (saved != null && saved.connected) {
-                        store.save(saved.url, saved.nodes, saved.selectedName, connected = false)
-                    }
                     _state.value = EngineState(
                         phase = Phase.FAILED, mode = _state.value.mode,
                         nodeName = _state.value.nodeName,
-                        error = "VPN 权限被收回或被其他 VPN 占用，代理已断开",
+                        error = "VPN 权限被收回或被其他 VPN 占用，Telegram 已阻断防直连，请到代理页重新连接",
                     )
                 }
             }
         }
 
-        private fun cleanupAfterFailure() {
+        /**
+         * Stage 5.9 (review #4): a failed user-initiated connect also
+         * clears the TDLib proxy entry — leaving it pointed at a stopped
+         * core (or a half-set entry) wedges Telegram in "connecting".
+         * This differs from [handleRevoked], where blocking is intended.
+         */
+        private suspend fun cleanupAfterFailure() {
             runCatching { SingBoxCore.stop() }
             runCatching { ProxyVpnService.stop(context) }
+            runCatching { disableTdlib() }
+                .onFailure { ProxyLog.log("engine", "失败清理时关闭 TDLib 代理失败：${it.message}") }
         }
 
         /** Starts the VPN service and waits until it is foreground-ready. */

@@ -1,11 +1,16 @@
 package dev.kyralabs.pingogram.core.ui.component
 
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -170,7 +175,7 @@ fun VoiceChatBar(
             modifier
                 .fillMaxWidth()
                 .clip(MaterialTheme.shapes.large)
-                .background(colors.surfaceContainerHigh)
+                .canonicalGlass(shape = MaterialTheme.shapes.large, tint = GlassTint.Panel, sampling = GlassSampling.Half)
                 .clickable(onClick = onJoin)
                 .clearAndSetSemantics {
                     contentDescription = description

@@ -1,7 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -36,18 +35,20 @@ internal fun MoreMenuGroups(
         shapes = MenuDefaults.groupShape(0, 1),
         modifier =
             Modifier.chatGlass(
-                shape = RoundedCornerShape(24.dp),
+                shape = MenuDefaults.groupShape(0, 1).shape,
                 tint = GlassTint.Menu,
                 sampling = GlassSampling.Fallback,
             ),
         containerColor = Color.Transparent,
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
     ) {
         items.forEach { item ->
             DropdownMenuItem(
                 text = { Text(stringResource(item.label)) },
                 onClick = { onPick(item) },
                 leadingIcon = { Icon(painterResource(item.icon), contentDescription = null) },
-                colors = MenuDefaults.itemColors(),
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }
@@ -59,7 +60,7 @@ internal fun MoreMenuGroups(
                 text = { Text(stringResource(item.label)) },
                 onClick = { onPick(item) },
                 leadingIcon = { Icon(painterResource(item.icon), contentDescription = null) },
-                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
+                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
         }

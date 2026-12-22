@@ -1,5 +1,15 @@
 package dev.kyralabs.pingogram.feature.media.storypost
 
+import androidx.compose.ui.unit.dp
+
+import androidx.compose.foundation.shape.RoundedCornerShape
+
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -260,7 +270,7 @@ private fun NewStoryActions(
 ) {
     val spacing = MaterialTheme.spacing
     Box(
-        Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).navigationBarsPadding(),
+        Modifier.fillMaxWidth().canonicalGlass(shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp), tint = GlassTint.Panel, sampling = GlassSampling.Half).navigationBarsPadding(),
         contentAlignment = Alignment.Center,
     ) {
         Row(

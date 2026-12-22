@@ -16,7 +16,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonColors
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.IconButtonShapes
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -69,7 +68,7 @@ import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.R as UiR
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLinearWavyProgressIndicator as LinearWavyProgressIndicator
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
@@ -78,8 +77,6 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.VideoNoteEvent
 import dev.kyralabs.pingogram.feature.chat.ui.VoiceEvent
-import dev.kyralabs.pingogram.feature.chat.ui.chatGlass
-import dev.kyralabs.pingogram.feature.chat.ui.composer.composerActionShapes
 import kotlinx.coroutines.launch
 
 /**
@@ -128,7 +125,6 @@ internal fun RecordButton(
             animationSpec = MaterialTheme.motionScheme.fastSpatialSpec(),
             label = "recordButtonWidth",
         )
-    val shapes = composerActionShapes()
     val video = recording?.let { it.video != null } ?: mode.video
     val input = recordInputOf(video, canSwitch = mode.canSwitch && recording == null)
     val idle = if (video) ButtonFace.Camera else ButtonFace.Mic
@@ -142,23 +138,21 @@ internal fun RecordButton(
         modifier = modifier,
         enableUserInput = false,
     ) {
-        FilledIconButton(
+        // Stage 5.9: ONE glass layer (was pill glass on the modifier around the wrapper's own
+        // 42dp circular glass — the same square-wrapping-circle stack as the send button).
+        // RoundedCornerShape(50) is a circle at rest width and a pill while recording wide.
+        GlassIconButton(
             onClick = actions::sendLocked,
             modifier =
                 Modifier
                     .minimumInteractiveComponentSize()
                     .animatedWidth(width, uniform.height)
-                    .recordInput(input, drag, actions, isLocked = face == ButtonFace.Send)
-                    // Liquid glass (stage 2): primaryContainer glass at rest, primary glass while
-                    // recording; Material's container is transparent (RecordButtonColors.button).
-                    .chatGlass(
-                        shape = RoundedCornerShape(50),
-                        tint =
-                            if (face == ButtonFace.Mic || face == ButtonFace.Camera) GlassTint.PrimaryContainerStrong else GlassTint.Primary,
-                    ),
-            // A pill while it records, the press morph only while it is the microphone or camera, or sends.
-            shapes = if (face == ButtonFace.Level) IconButtonShapes(shapes.shape, shapes.shape) else shapes,
-            colors = colors.button(),
+                    .recordInput(input, drag, actions, isLocked = face == ButtonFace.Send),
+            size = uniform.width,
+            tint =
+                if (face == ButtonFace.Mic || face == ButtonFace.Camera) GlassTint.PrimaryContainerStrong else GlassTint.Primary,
+            contentColor = colors.contentOf(face),
+            shape = RoundedCornerShape(50),
         ) {
             Crossfade(
                 targetState = face,

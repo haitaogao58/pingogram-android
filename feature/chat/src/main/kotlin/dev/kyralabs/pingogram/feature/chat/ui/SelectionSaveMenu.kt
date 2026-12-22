@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import androidx.compose.material3.MenuDefaults
+
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
@@ -53,6 +55,7 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
                     sampling = GlassSampling.Fallback,
                 ),
             containerColor = Color.Transparent,
+            shadowElevation = 0.dp,
         ) {
             listOf(MessageAction.SaveToDownloads, MessageAction.SaveToGallery).forEach { action ->
                 DropdownMenuItem(
@@ -62,6 +65,7 @@ internal fun SaveMenuButton(onAction: (MessageAction) -> Unit) {
                         onAction(action)
                     },
                     leadingIcon = { Icon(painterResource(action.icon), contentDescription = null) },
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

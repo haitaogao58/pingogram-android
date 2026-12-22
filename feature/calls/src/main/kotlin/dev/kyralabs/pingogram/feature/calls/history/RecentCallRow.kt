@@ -219,14 +219,14 @@ private fun DeleteMenu(
     onDelete: () -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             val error = MaterialTheme.colorScheme.error
             DropdownMenuItem(
                 onClick = onDelete,
                 text = { Text(stringResource(R.string.recent_calls_delete)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_delete), contentDescription = null) },
-                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error),
+                colors = MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

@@ -112,7 +112,7 @@ class ProxyVpnService : VpnService() {
 
         val builder = Builder().setSession("BGlass 代理").setBlocking(false)
 
-        val mtu = options.optInt("mtu", 0)
+        val mtu = options.optAnyInt("mtu", "MTU")
         if (mtu > 0) builder.setMtu(mtu)
 
         var hasV4 = false
@@ -126,17 +126,17 @@ class ProxyVpnService : VpnService() {
                     .onFailure { ProxyLog.log("vpn", "addAddress 失败（$address/$prefix）：${it.message}") }
             }
         }
-        addAddresses(options.optJSONArray("inet4_address"))
-        addAddresses(options.optJSONArray("inet6_address"))
-        if (!hasV4 && !hasV6) addAddresses(options.optJSONArray("address"))
+        addAddresses(options.optAnyArray("inet4_address", "Inet4Address"))
+        addAddresses(options.optAnyArray("inet6_address", "Inet6Address"))
+        if (!hasV4 && !hasV6) addAddresses(options.optAnyArray("address", "Address"))
         if (!hasV4 && !hasV6) {
             ProxyLog.log("vpn", "tun 选项无接口地址，使用默认 172.19.0.1/30")
             runCatching { builder.addAddress("172.19.0.1", 30) }
             hasV4 = true
         }
 
-        val autoRoute = options.optBoolean("auto_route", false)
-        val routeAddress = options.optJSONArray("route_address")
+        val autoRoute = options.optAnyBoolean("auto_route", "AutoRoute")
+        val routeAddress = options.optAnyArray("route_address", "RouteAddress")
         var routesAdded = 0
         if (routeAddress != null) {
             for (i in 0 until routeAddress.length()) {
@@ -151,7 +151,7 @@ class ProxyVpnService : VpnService() {
             if (hasV6) runCatching { builder.addRoute("::", 0) }
         }
 
-        val routeExclude = options.optJSONArray("route_exclude_address")
+        val routeExclude = options.optAnyArray("route_exclude_address", "RouteExcludeAddress")
         if (routeExclude != null && routeExclude.length() > 0) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 for (i in 0 until routeExclude.length()) {
@@ -172,8 +172,8 @@ class ProxyVpnService : VpnService() {
         // their queries to, so it must exist inside the TUN routing.
         builder.addDnsServer("1.1.1.1")
 
-        val include = stringList(options.optJSONArray("include_package"))
-        val exclude = stringList(options.optJSONArray("exclude_package"))
+        val include = stringList(options.optAnyArray("include_package", "IncludePackage"))
+        val exclude = stringList(options.optAnyArray("exclude_package", "ExcludePackage"))
         if (include.isNotEmpty()) {
             var added = 0
             include.forEach { packageName ->
@@ -214,6 +214,21 @@ class ProxyVpnService : VpnService() {
         )
         return established.fd
     }
+
+    // Stage 5.9 (external review #1): the core marshals sing-tun's
+    // tun.Options with Go's json.Marshal; depending on the sing-tun
+    // version the keys are snake_case tags or bare PascalCase field
+    // names (AutoRoute/IncludePackage/...). Reading only snake_case
+    // silently dropped auto_route and the per-app filter, so every
+    // field is read under both spellings.
+    private fun JSONObject.optAnyArray(snake: String, pascal: String): JSONArray? =
+        optJSONArray(snake) ?: optJSONArray(pascal)
+
+    private fun JSONObject.optAnyBoolean(snake: String, pascal: String): Boolean =
+        if (has(snake)) optBoolean(snake) else optBoolean(pascal)
+
+    private fun JSONObject.optAnyInt(snake: String, pascal: String): Int =
+        if (has(snake)) optInt(snake) else optInt(pascal)
 
     /** "172.19.0.1/30", "::1/126", or {"address": …, "prefix": …} shapes. */
     private fun parsePrefix(value: Any?): Pair<String, Int>? = when (value) {

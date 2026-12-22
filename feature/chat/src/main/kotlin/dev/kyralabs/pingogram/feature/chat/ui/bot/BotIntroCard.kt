@@ -1,6 +1,11 @@
 package dev.kyralabs.pingogram.feature.chat.ui.bot
 
-import androidx.compose.foundation.background
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -55,7 +60,7 @@ internal fun BotIntroCard(
             modifier =
                 Modifier
                     .widthIn(max = MaterialTheme.sizes.bubbleMaxWidth)
-                    .background(scheme.surfaceContainerHighest, shape)
+                    .clip(shape).canonicalGlass(shape = shape, tint = GlassTint.Card, sampling = GlassSampling.Half)
                     .semantics(mergeDescendants = true) {},
         ) {
             IntroMedia(intro)

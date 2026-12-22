@@ -253,7 +253,7 @@ private fun AudienceMenu(
     onChoose: (StoryAudience) -> Unit,
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             StoryAudience.entries.forEachIndexed { index, audience ->
                 DropdownMenuItem(
                     onClick = { onChoose(audience) },
@@ -264,6 +264,7 @@ private fun AudienceMenu(
                         if (audience == chosen) Icon(painterResource(UiR.drawable.ic_check), contentDescription = null)
                     },
                     modifier = Modifier.semantics { selected = audience == chosen },
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

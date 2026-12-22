@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.ui
 
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.fadeOut
@@ -221,7 +223,7 @@ internal fun ChatsListDetail(
                 savedMessages = chatId == savedMessagesChat,
             )
         },
-        modifier = if (twoPanes) modifier.background(MaterialTheme.colorScheme.surfaceContainer) else modifier,
+        modifier = if (twoPanes) modifier.glassAuroraBackground() else modifier,
     ) {
         NavigableListDetailPaneScaffold(
             navigator = navigator,

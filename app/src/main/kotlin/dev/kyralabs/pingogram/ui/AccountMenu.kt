@@ -205,7 +205,7 @@ private fun AccountMenuGroups(
     onDismiss: () -> Unit,
 ) {
     val groups = if (menu.canAdd) 2 else 1
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
         menu.accounts.forEachIndexed { index, account ->
             AccountMenuEntry(
                 account = account,
@@ -215,12 +215,13 @@ private fun AccountMenuGroups(
         }
     }
     if (menu.canAdd) {
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             DropdownMenuItem(
                 onClick = onAdd,
                 text = { Text(stringResource(R.string.account_menu_add)) },
                 shape = MenuDefaults.itemShape(0, 1).shape,
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_person_add), contentDescription = null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }
@@ -271,6 +272,7 @@ private fun AccountMenuEntry(
                     null
                 }
             },
+        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
     )
 }
 

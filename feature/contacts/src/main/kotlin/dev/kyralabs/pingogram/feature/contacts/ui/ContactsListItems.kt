@@ -167,7 +167,6 @@ internal fun SectionHeader(
         text = letter,
         modifier =
             modifier
-                .background(MaterialTheme.colorScheme.surface)
                 .padding(horizontal = MaterialTheme.spacing.large, vertical = MaterialTheme.spacing.small)
                 .semantics { heading() },
         color = MaterialTheme.colorScheme.primary,

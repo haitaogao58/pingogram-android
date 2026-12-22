@@ -311,7 +311,7 @@ private fun SortMenu(
             Icon(painterResource(R.drawable.ic_sort), contentDescription = stringResource(R.string.reminders_sort))
         }
         DropdownMenuPopup(expanded = expanded, onDismissRequest = { expanded = false }) {
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(0, 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(0, 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 ReminderSort.entries.forEachIndexed { index, option ->
                     DropdownMenuItem(
                         onClick = {
@@ -330,6 +330,7 @@ private fun SortMenu(
                                 )
                             }
                         },
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 }
             }

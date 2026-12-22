@@ -155,7 +155,7 @@ private fun Modifier.glassSurface(shape: Shape, color: Color, tonalElevation: Dp
         clip(shape).canonicalGlass(
             shape = shape,
             tint = surfaceTint(color, tonalElevation),
-            sampling = GlassSampling.Fallback,
+            sampling = GlassSampling.Half,
         )
     }
 

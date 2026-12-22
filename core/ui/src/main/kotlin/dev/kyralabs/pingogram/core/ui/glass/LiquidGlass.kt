@@ -699,8 +699,9 @@ private fun DrawScope.drawCustomBackground(bitmap: ImageBitmap, blurDp: Float) {
         val smallW = (size.width / factor).toInt().coerceAtLeast(8)
         val smallH = (size.height / factor).toInt().coerceAtLeast(8)
         val key = "${System.identityHashCode(bitmap)}:$srcX,$srcY,$srcW,$srcH:$smallW,$smallH"
-        val small = if (WallpaperBlurCache.key == key) {
-            WallpaperBlurCache.bitmap
+        val cachedSmall = WallpaperBlurCache.bitmap
+        val small: android.graphics.Bitmap = if (WallpaperBlurCache.key == key && cachedSmall != null) {
+            cachedSmall
         } else {
             android.graphics.Bitmap.createBitmap(smallW, smallH, android.graphics.Bitmap.Config.ARGB_8888).also { bmp ->
                 val c = android.graphics.Canvas(bmp)

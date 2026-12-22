@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import androidx.compose.ui.unit.dp
+
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.Animatable
@@ -380,6 +382,8 @@ private fun MenuGroups(
                         tint = GlassTint.Selected,
                     ),
                 containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
             ) {
                 group.forEachIndexed { index, action ->
                     MenuAction(
@@ -411,9 +415,9 @@ private fun MenuAction(
         leadingIcon = { Icon(painterResource(action.icon), contentDescription = null) },
         colors =
             if (action.isDestructive) {
-                MenuDefaults.itemColors(textColor = error, leadingIconColor = error)
+                MenuDefaults.itemColors(textColor = error, leadingIconColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
             } else {
-                MenuDefaults.itemColors()
+                MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
             },
     )
 }

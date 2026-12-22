@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.feature.profile.ui
 
+import androidx.compose.material3.MenuDefaults
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -150,6 +152,7 @@ internal fun SharedMediaTabRow(
                             select(kind, stories, onSelect)
                             menu.dismiss()
                         },
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 },
             )

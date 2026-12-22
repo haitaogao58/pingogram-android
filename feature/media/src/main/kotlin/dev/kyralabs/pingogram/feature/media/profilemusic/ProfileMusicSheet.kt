@@ -309,7 +309,7 @@ private fun OptionGroup(
     onPick: (ProfileMusicEvent) -> Unit,
 ) {
     if (options.isEmpty()) return
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groupCount), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(groupIndex, groupCount), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(groupIndex, groupCount).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
         options.forEachIndexed { i, option ->
             val color = if (option.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             DropdownMenuItem(
@@ -317,6 +317,7 @@ private fun OptionGroup(
                 text = { Text(stringResource(option.label), color = color) },
                 shape = MenuDefaults.itemShape(i, options.size).shape,
                 leadingIcon = { Icon(painterResource(option.icon), contentDescription = null, tint = color) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

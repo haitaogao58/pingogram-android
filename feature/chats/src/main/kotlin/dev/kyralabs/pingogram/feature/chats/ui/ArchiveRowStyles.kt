@@ -70,13 +70,14 @@ internal fun ArchiveRowMenu(
 ) {
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
         val items = ArchiveMenuItems
-        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+        DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
             items.forEachIndexed { index, item ->
                 DropdownMenuItem(
                     onClick = { onStyle(item.style) },
                     text = { Text(stringResource(item.label)) },
                     shape = MenuDefaults.itemShape(index, items.size).shape,
                     leadingIcon = { Icon(painter = painterResource(item.icon), contentDescription = null) },
+                    colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

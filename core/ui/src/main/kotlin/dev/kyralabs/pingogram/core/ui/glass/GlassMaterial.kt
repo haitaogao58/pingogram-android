@@ -348,9 +348,9 @@ private fun chipImpl(
         shape = RoundedCornerShape(50),
         tint = if (selected) { GlassTint.Selected } else { GlassTint.Surface },
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-        // Chips are small and numerous; fallback glass keeps their edges
-        // clean where a 28 dp lens on a 32 dp chip fringed (stage 4.1).
-        sampling = GlassSampling.Fallback,
+        // Stage 5.8 (owner: 全仓遍历假玻璃): chips refract for real at
+        // Half; in a modal window glassBody forces the fallback tier.
+        sampling = GlassSampling.Half,
     ) {
         leadingIcon?.invoke()
         label()
@@ -586,9 +586,9 @@ fun GlassMaterialCard(
             .canonicalGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, GlassTint.Row),
-                // Cards are large text surfaces: fallback glass keeps the
-                // text crisp and the edge clean (stage 4.1).
-                sampling = GlassSampling.Fallback,
+                // Stage 5.8: cards refract the wallpaper at Half like
+                // rows; modal windows force fallback in glassBody.
+                sampling = GlassSampling.Half,
             ),
         content = content,
     )
@@ -613,7 +613,7 @@ fun GlassMaterialCard(
             .canonicalGlass(
                 shape = shape,
                 tint = glassTint(colors?.containerColor, GlassTint.Row),
-                sampling = GlassSampling.Fallback,
+                sampling = GlassSampling.Half,
             )
             .then(
                 Modifier.toggleable(value = false, enabled = enabled, role = Role.Button, onValueChange = { onClick() }),
@@ -660,7 +660,7 @@ fun GlassMaterialListItem(
     colors: ListItemColors = ListItemDefaults.colors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     glassTint: GlassTint = GlassTint.Row,
-    glassSampling: GlassSampling = GlassSampling.Fallback,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
@@ -695,7 +695,7 @@ fun GlassMaterialListItem(
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     glassTint: GlassTint = GlassTint.Row,
-    glassSampling: GlassSampling = GlassSampling.Fallback,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
@@ -734,7 +734,7 @@ fun GlassMaterialListItem(
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
     glassTint: GlassTint = GlassTint.Row,
-    glassSampling: GlassSampling = GlassSampling.Fallback,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
@@ -772,7 +772,7 @@ fun GlassMaterialListItem(
     shadowElevation: Dp = 0.dp,
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     glassTint: GlassTint = GlassTint.Row,
-    glassSampling: GlassSampling = GlassSampling.Fallback,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) = GlassMaterialListItem(
     modifier = modifier,
     leadingContent = leadingContent,
@@ -929,6 +929,8 @@ fun GlassMaterialTextField(
     shape: Shape = GlassRowShape,
     colors: TextFieldColors? = null,
     contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) {
     MaterialTextField(
         value = value,
@@ -982,6 +984,8 @@ fun GlassMaterialTextField(
     shape: Shape = GlassRowShape,
     colors: TextFieldColors? = null,
     contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) {
     MaterialTextField(
         value = value,
@@ -1035,6 +1039,8 @@ fun GlassMaterialOutlinedTextField(
     shape: Shape = GlassRowShape,
     colors: TextFieldColors? = null,
     contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) {
     MaterialOutlinedTextField(
         value = value,
@@ -1077,6 +1083,8 @@ fun GlassMaterialListItem(
     colors: ListItemColors = ListItemDefaults.colors(),
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     interactionSource: MutableInteractionSource? = null,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
@@ -1126,6 +1134,8 @@ fun GlassMaterialTextField(
     colors: TextFieldColors? = null,
     contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
     interactionSource: MutableInteractionSource? = null,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) {
     MaterialTextField(
         state = state,
@@ -1182,6 +1192,8 @@ fun GlassMaterialOutlinedTextField(
     colors: TextFieldColors? = null,
     contentPadding: PaddingValues = TextFieldDefaults.contentPaddingWithLabel(),
     interactionSource: MutableInteractionSource? = null,
+    glassTint: GlassTint = GlassTint.Row,
+    glassSampling: GlassSampling = GlassSampling.Half,
 ) {
     MaterialOutlinedTextField(
         state = state,

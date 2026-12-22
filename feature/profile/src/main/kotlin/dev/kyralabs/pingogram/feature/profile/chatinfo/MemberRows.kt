@@ -218,7 +218,7 @@ private fun MemberMenu(
     val groups = actions.partition { it != MemberAction.Remove }.toList().filter { it.isNotEmpty() }
     DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
         groups.forEachIndexed { groupIndex, group ->
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = groupIndex, count = groups.size), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = groupIndex, count = groups.size).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 group.forEachIndexed { index, action ->
                     val error = MaterialTheme.colorScheme.error
                     DropdownMenuItem(
@@ -227,9 +227,9 @@ private fun MemberMenu(
                         shape = MenuDefaults.itemShape(index, group.size).shape,
                         colors =
                             if (action == MemberAction.Remove) {
-                                MenuDefaults.itemColors(textColor = error)
+                                MenuDefaults.itemColors(textColor = error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             } else {
-                                MenuDefaults.itemColors()
+                                MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent)
                             },
                     )
                 }

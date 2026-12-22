@@ -86,7 +86,7 @@ private fun MoreItems(
     choose: (CallEvent) -> Unit,
 ) {
     val count = if (canAddPeople) 2 else 1
-    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+    DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 1), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 1).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
         DropdownMenuItem(
             onClick = { choose(CallEvent.ToggleHold) },
             text = { Text(stringResource(if (isOnHold) R.string.call_resume else R.string.call_hold)) },
@@ -98,6 +98,7 @@ private fun MoreItems(
                 )
             },
             enabled = canHold,
+            colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         )
         if (canAddPeople) {
             DropdownMenuItem(
@@ -105,6 +106,7 @@ private fun MoreItems(
                 text = { Text(stringResource(R.string.group_call_add_people)) },
                 shape = MenuDefaults.itemShape(1, count).shape,
                 leadingIcon = { Icon(painterResource(UiR.drawable.ic_person_add), contentDescription = null) },
+                colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
             )
         }
     }

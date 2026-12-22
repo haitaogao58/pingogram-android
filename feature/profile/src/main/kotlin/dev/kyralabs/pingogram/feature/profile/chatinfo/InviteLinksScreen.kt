@@ -300,7 +300,7 @@ private fun LinkRow(
                     (R.string.chat_info_qr_code to InviteLinksEvent.ShowQrCode(link.link)).takeIf { link.isActive },
                     (R.string.chat_info_link_edit to InviteLinksEvent.Edit(link.link)).takeIf { link.canEdit },
                 )
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 everyday.forEachIndexed { index, (label, event) ->
                     DropdownMenuItem(
                         onClick = {
@@ -309,10 +309,11 @@ private fun LinkRow(
                         },
                         text = { Text(stringResource(label)) },
                         shape = MenuDefaults.itemShape(index, everyday.size).shape,
+                        colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                     )
                 }
             }
-            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = RoundedCornerShape(24.dp), tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent) {
+            DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = 2), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = 2).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 DropdownMenuItem(
                     onClick = {
                         menuOpen = false
@@ -320,7 +321,7 @@ private fun LinkRow(
                     },
                     text = { Text(stringResource(R.string.chat_info_link_revoke)) },
                     shape = MenuDefaults.itemShape(0, 1).shape,
-                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error),
+                    colors = MenuDefaults.itemColors(textColor = MaterialTheme.colorScheme.error).copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
                 )
             }
         }

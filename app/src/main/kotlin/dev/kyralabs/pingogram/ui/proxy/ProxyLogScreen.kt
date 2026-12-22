@@ -183,7 +183,7 @@ internal fun ProxyLogOverlay(
                     .canonicalGlass(
                         shape = RoundedCornerShape(28.dp),
                         tint = GlassTint.Surface,
-                        sampling = GlassSampling.Fallback,
+                        sampling = GlassSampling.Half,
                     )
                     .padding(horizontal = spacing.medium, vertical = spacing.small),
             ) {

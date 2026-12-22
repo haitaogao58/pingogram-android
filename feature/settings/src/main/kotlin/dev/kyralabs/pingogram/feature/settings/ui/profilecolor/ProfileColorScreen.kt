@@ -1,5 +1,11 @@
 package dev.kyralabs.pingogram.feature.settings.ui.profilecolor
 
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -141,7 +147,7 @@ private fun ColorPreview(state: ProfileColorUiState.Content) {
             modifier =
                 Modifier
                     .clip(MaterialTheme.shapes.extraLarge)
-                    .background(MaterialTheme.colorScheme.surface)
+                    .canonicalGlass(shape = MaterialTheme.shapes.extraLarge, tint = GlassTint.Card, sampling = GlassSampling.Half)
                     .padding(horizontal = spacing.medium, vertical = spacing.small),
         ) {
             Text(
