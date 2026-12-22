@@ -365,23 +365,35 @@ private fun NavigationTab(
             horizontalArrangement = Arrangement.Center,
         ) {
             TabIcon(destination, selected, showLabel, label, contentColor)
-            if (showLabel) {
-                val typography = MaterialTheme.typography
-                Text(
-                    text = label,
-                    color = contentColor,
-                    style = typography.labelLargeEmphasized,
-                    maxLines = 1,
-                    softWrap = false,
-                    // Fixed slot: the label shrinks to fit large font scales
-                    // instead of widening the tab. Stage 2: capped at 13 sp so
-                    // icon+label centre in the slot instead of hugging its edge.
-                    autoSize = TextAutoSize.StepBased(
-                        minFontSize = 9.sp,
-                        maxFontSize = 13.sp,
-                    ),
-                )
-            }
+            // Stage 4.7: the label reveals on the same springs as the
+            // icon's width and the indicator, instead of popping in and
+            // out in one frame while they animate — the instant swap
+            // over the still-sliding glass indicator read as overlapping
+            // smeared labels in the owner's tab-switch recording. Always
+            // composed (measured once), clipped by the reveal; out of
+            // the semantics tree while unselected, where the icon names
+            // the tab.
+            val labelWidth = animateFloatAsState(if (showLabel) 1f else 0f, motionScheme.fastSpatialSpec())
+            val labelAlpha = animateFloatAsState(if (showLabel) 1f else 0f, motionScheme.fastEffectsSpec())
+            val typography = MaterialTheme.typography
+            Text(
+                text = label,
+                color = contentColor,
+                style = typography.labelLargeEmphasized,
+                maxLines = 1,
+                softWrap = false,
+                // Fixed slot: the label shrinks to fit large font scales
+                // instead of widening the tab. Stage 2: capped at 13 sp so
+                // icon+label centre in the slot instead of hugging its edge.
+                autoSize = TextAutoSize.StepBased(
+                    minFontSize = 9.sp,
+                    maxFontSize = 13.sp,
+                ),
+                modifier = Modifier
+                    .revealHorizontally { labelWidth.value.coerceIn(0f, 1f) }
+                    .graphicsLayer { alpha = labelAlpha.value }
+                    .then(if (showLabel) Modifier else Modifier.clearAndSetSemantics {}),
+            )
         }
     }
 }

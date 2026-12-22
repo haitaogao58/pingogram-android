@@ -32,7 +32,9 @@ import java.util.Locale
 /**
  * The liquid-glass parameters on the Appearance page (stage 1 on Settings home, moved
  * stage 2): the same 8 sliders as AiYuPlayer — refraction height/amount, chromatic
- * aberration, highlight, tint, sheen, blur, saturation — plus "Q弹强度" (bounce,
+ * aberration, highlight, tint, sheen, blur, message blur (stage 4.6:
+ * 消息模糊, the wallpaper blur behind message bubbles), saturation —
+ * plus "Q弹强度" (bounce,
  * stage 2), writing [GlassSettings.params] live (every glass surface and spring in
  * the app follows at once) and persisting through [GlassSettings.save] when a drag
  * ends. Defaults are the player's tuned thin-surface values and the natural bounce;
@@ -136,6 +138,14 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
+                label = "消息模糊",
+                value = params.messageBlur,
+                range = 0f..40f,
+                format = { "%.0f".format(Locale.US, it) },
+                onChange = { update(params.copy(messageBlur = it)) },
+                onFinished = ::save,
+            )
+            GlassParamSlider(
                 label = "饱和度",
                 value = params.saturation,
                 range = 0.5f..2.5f,
@@ -144,7 +154,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                 onFinished = ::save,
             )
             GlassParamSlider(
-                label = "背景强度",
+                label = "极光强度",
                 value = params.backgroundStrength,
                 range = 0f..1.5f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
@@ -153,7 +163,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "自定义背景",
+                    text = "全场景壁纸（对话内部除外）",
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -168,11 +178,11 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                         onClick = { GlassSettings.setBackground(context, null) },
                         modifier = Modifier.padding(start = spacing.small),
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                    ) { Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
+                    ) { Text("清除壁纸", maxLines = 1, style = MaterialTheme.typography.labelLarge) }
                 }
             }
             GlassParamSlider(
-                label = "背景图模糊",
+                label = "壁纸模糊",
                 value = params.backgroundBlur,
                 range = 0f..30f,
                 format = { "%.0f".format(Locale.US, it) },

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -70,6 +71,7 @@ import dev.kyralabs.pingogram.core.ui.component.withTop
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
@@ -176,11 +178,15 @@ internal fun ChatListScreen(
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
-    // Stage 4.3: no second aurora — the app shell paints it behind
-    // every destination, and the rows now refract that same single
-    // aurora from the background backdrop; a second copy here made
-    // the visible scene stronger than the sampled one.
-    Box(modifier) {
+    // Stage 4.7 (owner recording, tab switches): the page root paints
+    // its own opaque aurora. Relying on the shell's aurora behind the
+    // NavHost left this destination transparent, so while NavHost
+    // composed the incoming and outgoing tabs together the old tab
+    // showed through the gaps and thin sheet veil as a ghost. The
+    // aurora bitmap is the process-wide shared one (stage 4.3), same
+    // pixels as the shell's, so the visible scene does not strengthen;
+    // rows still refract the background backdrop recording.
+    Box(modifier.glassAuroraBackground()) {
         Scaffold(
             modifier = Modifier.nestedScroll(pullReveal.connection),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the

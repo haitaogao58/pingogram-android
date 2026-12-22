@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -43,11 +44,13 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 internal fun ProxyScreen(modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
-    // Stage 4.3: no second aurora here — the app shell already paints
-    // it behind every destination; painting it again stacked the glows
-    // into the big blurred blob at the page's foot (owner recording),
-    // the more so at high background-strength settings.
-    Box(modifier.fillMaxSize()) {
+    // Stage 4.7: opaque page root, same shared aurora bitmap as the
+    // shell's (stage 4.3's blob was a second, stronger copy; this is
+    // the identical pixels, replacing the shell's behind this page).
+    // Without it the transparent page let the outgoing tab show
+    // through during a tab switch (owner recording: chat list ghost
+    // under the proxy panel).
+    Box(modifier.fillMaxSize().glassAuroraBackground()) {
         // Hard-edged color blobs so the glass panel's refraction is visible on an empty page.
         Box(
             Modifier

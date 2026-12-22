@@ -12,9 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextAlign
 import dev.kyralabs.pingogram.core.ui.component.DelayedLoadingIndicator
-import dev.kyralabs.pingogram.core.ui.glass.GlassButton
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.auth.R
 
@@ -49,20 +47,6 @@ fun AuthProgressScreen(
                 modifier = Modifier.padding(top = MaterialTheme.spacing.large),
             )
         }
-        if (!isLoggingOut && onOpenDemo != null) {
-            Text(
-                text = stringResource(R.string.auth_loading_taking_long),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.padding(top = MaterialTheme.spacing.large),
-            )
-            GlassButton(
-                onClick = onOpenDemo,
-                modifier = Modifier.padding(top = MaterialTheme.spacing.medium),
-            ) {
-                Text(text = stringResource(R.string.auth_loading_open_demo))
-            }
-        }
+        // Stage 4.8: demo/debug entry removed at owner request.
     }
 }

@@ -202,6 +202,14 @@ data class GlassParams(
     val backgroundStrength: Float = 0.30f,
     // Custom-background blur (AiYuPlayer bg_blur), default 0 = original image.
     val backgroundBlur: Float = 0f,
+    // "消息模糊" 0..40dp (stage 4.6, owner: 消息上的模糊要可以调节):
+    // blur radius applied to the wallpaper sampled behind message
+    // bubbles only, so a patterned wallpaper (the owner's maths-formula
+    // one) softens behind the bubble instead of cutting through the
+    // text. Default 14dp visibly softens the pattern while the bubble
+    // stays liquid glass (refraction, dispersion, rim); 0 = sharp
+    // wallpaper through the same glass.
+    val messageBlur: Float = 14f,
 )
 
 object GlassSettings {
@@ -257,6 +265,7 @@ object GlassSettings {
             bounce = prefs.getFloat("gp_bounce", d.bounce),
             backgroundStrength = prefs.getFloat("gp_background_strength", d.backgroundStrength),
             backgroundBlur = prefs.getFloat("bg_blur", d.backgroundBlur),
+            messageBlur = prefs.getFloat("gp_message_blur", d.messageBlur),
         )
         backgroundUri = prefs.getString("background_uri", null)?.let { Uri.parse(it) }
     }
@@ -276,6 +285,7 @@ object GlassSettings {
             .putFloat("gp_bounce", gp.bounce)
             .putFloat("gp_background_strength", gp.backgroundStrength)
             .putFloat("bg_blur", gp.backgroundBlur)
+            .putFloat("gp_message_blur", gp.messageBlur)
             .apply()
     }
 
@@ -446,7 +456,7 @@ enum class GlassTint {
 
     companion object {
         /** How opaque a bubble's container stays: translucent glass, still readable over a wallpaper. */
-        internal const val BUBBLE_TINT_ALPHA = 0.86f
+        internal const val BUBBLE_TINT_ALPHA = 0.66f // stage 4.6: thinner so the blurred, refracted wallpaper is the bubble body
 
         /** The sender-hue bubble role for [index] (0..7), vivid or tinted. */
         fun bubbleHue(index: Int, vivid: Boolean): GlassTint =
@@ -529,6 +539,14 @@ fun GlassShaderWarmup(modifier: Modifier = Modifier) {
                     .size(40.dp)
                     .alpha(0.02f)
                     .canonicalGlass(sampling = GlassSampling.Half),
+            )
+            // Stage 4.6: bubbles sample at Half with the message-blur
+            // radius; warm that blur variant too.
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .alpha(0.02f)
+                    .canonicalGlass(tint = GlassTint.BubbleOther, sampling = GlassSampling.Half),
             )
         }
     }
@@ -666,8 +684,11 @@ fun GlassBackdropBackground(backdrop: GlassBackdrop, modifier: Modifier = Modifi
 
 /** Paints the same aurora visibly (stage 2.4: inside the content recording, so the bar refracts it too). */
 @Composable
-fun Modifier.glassAuroraBackground(): Modifier {
-    val custom = rememberCustomBackground()
+fun Modifier.glassAuroraBackground(useGlobalWallpaper: Boolean = true): Modifier {
+    // Stage 4.8: the custom background is the global wallpaper — every
+    // scene except the inside of a conversation, which keeps its own
+    // chat wallpaper (ChatScreen passes false and gets plain aurora).
+    val custom = if (useGlobalWallpaper) rememberCustomBackground() else null
     return cachedAuroraBackground(custom)
 }
 
@@ -1072,8 +1093,14 @@ private fun Modifier.glassBody(
                 val press = pressProgress().coerceIn(0f, 1f)
                 padding = maxOf(padding, 40.dp.toPx())
                 vibrancy(gp.saturation)
-                if (gp.blur > 0.05f) {
-                    blur(gp.blur.dp.toPx(), gp.blur.dp.toPx())
+                // Stage 4.6: message bubbles add the owner's 消息模糊
+                // radius on top of the global glass blur, applied to the
+                // sampled wallpaper layer only — bubble text/media are
+                // drawn after, sharp. Read here in the draw phase, so
+                // the slider applies live without recomposing the list.
+                val blurRadius = gp.blur + if (tint.isBubble) gp.messageBlur.coerceIn(0f, 40f) else 0f
+                if (blurRadius > 0.05f) {
+                    blur(blurRadius.dp.toPx(), blurRadius.dp.toPx())
                 } else {
                     downscaleFactor = 1f
                 }

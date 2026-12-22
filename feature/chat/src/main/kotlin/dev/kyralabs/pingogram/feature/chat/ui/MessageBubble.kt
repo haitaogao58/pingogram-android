@@ -498,7 +498,7 @@ private fun PaddedBubble(
                 },
                 { if (bubble.showsTime) BubbleMeta(bubble, style.colors) },
             ),
-        // Liquid glass feel (stage 2): translucent container + sheen + rim, no per-bubble refraction.
+        // Liquid glass (stage 4.6): Half-tier refraction of the wallpaper behind, blurred by 消息模糊.
         modifier = modifier.chatGlassBubble(style.tint, shape),
         measurePolicy = rememberTextBubbleMeasurePolicy(textLayout),
     )

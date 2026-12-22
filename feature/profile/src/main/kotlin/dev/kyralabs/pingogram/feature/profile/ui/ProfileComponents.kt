@@ -31,7 +31,14 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 @Composable
 @ReadOnlyComposable
 internal fun profilePageColor(): Color =
-    if (isAmoledBlack()) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.surfaceContainerHigh
+    if (isAmoledBlack()) {
+        MaterialTheme.colorScheme.surface
+    } else if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri != null) {
+        // Stage 4.8: global wallpaper shows through the profile too.
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.18f)
+    } else {
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.52f)
+    }
 
 /**
  * The colors of a profile row: the segmented list item's, on `surface`, or `surfaceContainer` with AMOLED black;

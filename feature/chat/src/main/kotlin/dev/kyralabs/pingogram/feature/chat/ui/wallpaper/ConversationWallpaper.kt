@@ -17,6 +17,9 @@ import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.theme.WallpaperBarColors
 import dev.kyralabs.pingogram.core.ui.theme.isDarkTheme
 import dev.kyralabs.pingogram.core.ui.theme.wallpaperBarColors
@@ -153,6 +156,13 @@ internal fun ConversationSheet(
 ) {
     val backdrop = LocalConversationBackdrop.current
     val colors = MaterialTheme.colorScheme
+    // Stage 4.6: a wallpaper-only glass backdrop. Message bubbles sample
+    // this recording (Half tier, blurred by the 消息模糊 slider) for real
+    // liquid-glass refraction of the wallpaper behind them; it must not
+    // be the screen recording the bubbles themselves sit in, or they
+    // would sample themselves. The top bar / composer keep sampling the
+    // screen backdrop from their Scaffold slots, outside this provider.
+    val wallpaperBackdrop = rememberGlassBackdrop()
     ConversationBarBackdrop(innerPadding)
     ContentSheet(
         innerPadding,
@@ -160,7 +170,13 @@ internal fun ConversationSheet(
         color = if (backdrop != null) Color.Transparent else colors.surface,
         surround = if (backdrop != null) Color.Transparent else colors.surfaceContainer,
     ) { contentPadding ->
-        ConversationWallpaperLayer(Modifier.matchParentSize(), backdrop?.frame, placeholder = colors.surface)
-        content(contentPadding)
+        // The recording wraps the wallpaper layer (the GlassBackdropBackground
+        // shape): the layer's own draw is what bubbles sample.
+        Box(Modifier.matchParentSize().glassBackdropSource(wallpaperBackdrop)) {
+            ConversationWallpaperLayer(Modifier.fillMaxSize(), backdrop?.frame, placeholder = colors.surface)
+        }
+        CompositionLocalProvider(LocalGlassBackdrop provides wallpaperBackdrop) {
+            content(contentPadding)
+        }
     }
 }

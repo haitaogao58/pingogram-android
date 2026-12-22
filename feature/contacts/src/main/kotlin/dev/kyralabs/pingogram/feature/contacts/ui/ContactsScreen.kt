@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyItemScope
@@ -65,6 +66,7 @@ import dev.kyralabs.pingogram.core.navigation.ContactsRoute
 import dev.kyralabs.pingogram.core.ui.component.ContentSheet
 import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.component.plusTop
@@ -159,7 +161,7 @@ internal fun ContactsScreen(
     // body's translation can include the part beyond the title morph.
     val actionGroupHeightPx = remember { floatArrayOf(0f) }
     Scaffold(
-        modifier = modifier.nestedScroll(pullReveal.connection), // stage 4.4: no second aurora, app shell's is the sampled one
+        modifier = modifier.glassAuroraBackground().nestedScroll(pullReveal.connection), // stage 4.7: opaque page root (see ChatListScreen)
         // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the content
         // keeps the color it had on that container.
         containerColor = Color.Transparent,

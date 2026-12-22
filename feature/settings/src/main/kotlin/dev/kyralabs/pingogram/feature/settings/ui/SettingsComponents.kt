@@ -80,7 +80,11 @@ internal fun settingsPageColor(): Color =
     if (isAmoledBlack()) {
         MaterialTheme.colorScheme.surface
     } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.52f)
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(
+            // Stage 4.8: with a global wallpaper set, thin the veil so
+            // the wallpaper (and the glass refracting it) actually shows.
+            alpha = if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri != null) 0.18f else 0.52f,
+        )
     }
 
 /**

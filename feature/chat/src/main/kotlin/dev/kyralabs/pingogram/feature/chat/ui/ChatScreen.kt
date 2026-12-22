@@ -236,7 +236,7 @@ internal fun ChatScreen(
     val bubbleResources = rememberChatBubbleResources(state, jumpState, lift, onEvent)
     val lifted = liftedBubble(state.messageActions, (state.content as? ChatContent.Content)?.items, lift)
     // Stage 4.0: opaque page root (own aurora) so the cover slides as one layer.
-    Box(modifier.glassAuroraBackground().conversationKeys(state, searching = search != null, onEvent)) {
+    Box(modifier.glassAuroraBackground(useGlobalWallpaper = false).conversationKeys(state, searching = search != null, onEvent)) {
         PausedUnderMenu(lift) {
             ChatScaffold(
                 state = state,

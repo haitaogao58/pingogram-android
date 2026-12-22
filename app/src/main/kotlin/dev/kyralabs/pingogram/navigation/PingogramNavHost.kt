@@ -109,8 +109,12 @@ internal fun PingogramNavHost(
         popExitTransition = { popExit() },
         // The predictive gesture seeks the same slide-out as the button
         // (原路返回, 跟手), full-screen pages included.
-        predictivePopEnterTransition = { pagePopEnter() },
-        predictivePopExitTransition = { if (isPop() || initialState.destination.isFullScreen()) pagePopExit() else ExitTransition.None },
+        predictivePopEnterTransition = { if (isTabSwitch()) EnterTransition.None else pagePopEnter() },
+        predictivePopExitTransition = {
+            if (isTabSwitch()) ExitTransition.None
+            else if (isPop() || initialState.destination.isFullScreen()) pagePopExit()
+            else ExitTransition.None
+        },
     ) {
         // MainActivityUiState turns SignedIn on the same step, and the effect below leaves the flow then.
         // Navigating here as well could act on a login that a logout has already replaced.
@@ -143,16 +147,29 @@ private fun AnimatedContentTransitionScope<NavBackStackEntry>.exit(): ExitTransi
         else -> ExitTransition.None
     }
 
-/** Back to a destination: it returns from its parallax offset under the page sliding out (stage 4.1b). */
-private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition = pagePopEnter()
+/**
+ * Back to a destination: it returns from its parallax offset under the page sliding out (stage 4.1b).
+ * Stage 4.7: except a tab switch — returning to the Chats tab is a back-stack pop (popUpTo the start
+ * tab), so it took this slide while the outgoing tab's exit was None: the chats page slid in from its
+ * parallax offset over the still-composed outgoing tab for the whole pop clock, and with transparent
+ * page roots the old tab ghosted through (owner recording). Tabs switch in one opaque frame, both ways.
+ */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.popEnter(): EnterTransition =
+    if (isTabSwitch()) EnterTransition.None else pagePopEnter()
 
 /** A destination is popped: it slides back out the way it came in, on the pop clock, no fade. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.popExit(): ExitTransition =
     when {
+        isTabSwitch() -> ExitTransition.None
         initialState.destination.isFullScreen() -> pagePopExit()
         isPop() -> pagePopExit()
         else -> ExitTransition.None
     }
+
+/** Both sides are top-level tabs: an instant opaque switch, never a slide (stage 4.0, fixed stage 4.7). */
+private fun AnimatedContentTransitionScope<NavBackStackEntry>.isTabSwitch(): Boolean =
+    initialState.destination.topLevelDestination() != null &&
+        targetState.destination.topLevelDestination() != null
 
 /** A screen is pushed above another of the signed-in app. */
 private fun AnimatedContentTransitionScope<NavBackStackEntry>.isPush(): Boolean =

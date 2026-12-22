@@ -71,11 +71,20 @@ internal fun ChatGlassIconButton(
  * A message bubble on the canonical glass entry (stage 4.2): the bar's
  * own material, only the shape and the bubble's semantic tint role
  * ([GlassTint.BubbleOwn] / [GlassTint.BubbleOther] / selected / channel
- * / a sender hue, stage 4.2b) differ. Sampling stays Fallback — a
- * scrolling list of per-bubble lenses would drop frames — so the
- * bubble is the bar's surface recipe (thin tint, sheen, highlight rim
- * on the exact outline) with no grey outline stroke and no hand-drawn
- * fake highlight.
+ * / a sender hue, stage 4.2b) differ.
+ *
+ * Stage 4.6 (owner: 聊天消息没有液态玻璃元素 / 消息上的模糊要可以调节):
+ * bubbles are real liquid glass now, not the fallback recipe — Half-tier
+ * true refraction of the wallpaper behind them (the wallpaper-only
+ * backdrop [dev.kyralabs.pingogram.feature.chat.ui.wallpaper.ConversationSheet]
+ * provides via LocalGlassBackdrop, never the message recording the
+ * bubbles sit in, so no self-sampling), the bar's highlight rim and
+ * dispersion from the glass parameters, and the sampled wallpaper
+ * blurred by the owner's 消息模糊 slider (GlassParams.messageBlur,
+ * applied inside canonicalGlass for bubble tints). Only the visible
+ * bubbles sample, at half resolution per axis. Where no wallpaper
+ * backdrop is provided (separate-window previews) canonicalGlass
+ * falls back to the surface recipe by itself.
  */
 @Composable
 internal fun Modifier.chatGlassBubble(
@@ -85,5 +94,5 @@ internal fun Modifier.chatGlassBubble(
     canonicalGlass(
         shape = shape,
         tint = tint,
-        sampling = GlassSampling.Fallback,
+        sampling = GlassSampling.Half,
     )
