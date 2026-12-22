@@ -120,6 +120,10 @@ baselineProfile {
 }
 
 dependencies {
+    // Stage 5.0: sing-box core AAR ported from NekoBoxForAndroid (libcore/,
+    // built by tools/build-libcore.sh in CI; absent in plain local builds,
+    // where SingBoxCore reports the core as missing via reflection).
+    implementation(fileTree("libs") { include("*.aar") })
     baselineProfile(projects.benchmark)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.compose.material3.adaptive)

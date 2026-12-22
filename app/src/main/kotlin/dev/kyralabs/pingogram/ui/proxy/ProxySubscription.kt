@@ -1,0 +1,385 @@
+package dev.kyralabs.pingogram.ui.proxy
+
+import android.content.Context
+import android.net.Uri
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
+import android.util.Base64
+import org.json.JSONArray
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
+import javax.crypto.spec.GCMParameterSpec
+
+/**
+ * Stage 5.0: airport subscription parsing for the Proxy tab, modelled on
+ * NekoBoxForAndroid's subscription flow (fetch -> node list -> sing-box
+ * outbound config). The subscription URL and node credentials are only
+ * ever kept in [ProxySubscriptionStore] (AndroidKeyStore AES-GCM) and are
+ * never logged: [ProxyNode.toString] redacts them.
+ */
+internal data class ProxyNode(
+    val name: String,
+    val protocol: String,
+    val server: String,
+    val port: Int,
+    /** sing-box outbound JSON for this node (tag rewritten at start). */
+    val outboundJson: String,
+    /** SOCKS5/MTProto nodes can go straight through TDLib without the core. */
+    val tdlibKind: String? = null,
+    val username: String = "",
+    val password: String = "",
+    val secret: String = "",
+) {
+    override fun toString() = "ProxyNode(protocol=$protocol, …)"
+}
+
+internal object SubscriptionParser {
+    /** Parses sing-box JSON, Clash YAML, base64 URI list or a plain URI list. */
+    fun parse(body: String): List<ProxyNode> {
+        val text = body.trim()
+        parseSingBoxJson(text)?.let { if (it.isNotEmpty()) return it }
+        if (text.contains("proxies:")) parseClashYaml(text).let { if (it.isNotEmpty()) return it }
+        val decoded = runCatching {
+            String(Base64.decode(text, Base64.DEFAULT), Charsets.UTF_8)
+        }.getOrNull()
+        val lines = (decoded?.takeIf { it.contains("://") } ?: text).lines()
+        return lines.mapNotNull { parseUri(it.trim()) }
+    }
+
+    private fun parseSingBoxJson(text: String): List<ProxyNode>? {
+        if (!text.startsWith("{")) return null
+        val root = runCatching { JSONObject(text) }.getOrNull() ?: return null
+        val outbounds = root.optJSONArray("outbounds") ?: return null
+        val skip = setOf("direct", "block", "dns", "selector", "urltest", "fallback")
+        val nodes = mutableListOf<ProxyNode>()
+        for (i in 0 until outbounds.length()) {
+            val ob = outbounds.optJSONObject(i) ?: continue
+            val type = ob.optString("type")
+            if (type in skip || type.isEmpty()) continue
+            nodes += ProxyNode(
+                name = ob.optString("tag").ifBlank { type },
+                protocol = type,
+                server = ob.optString("server"),
+                port = ob.optInt("server_port"),
+                outboundJson = ob.toString(),
+            )
+        }
+        return nodes
+    }
+
+    private fun parseClashYaml(text: String): List<ProxyNode> {
+        // Minimal Clash `proxies:` reader: name/type/server/port per entry.
+        // Full outbound conversion for Clash-only panels is a later stage;
+        // panels that answer the sing-box UA never reach this path.
+        val nodes = mutableListOf<ProxyNode>()
+        var current = mutableMapOf<String, String>()
+        fun flush() {
+            val type = current["type"] ?: return
+            val server = current["server"] ?: return
+            val port = current["port"]?.toIntOrNull() ?: return
+            nodes += ProxyNode(
+                name = current["name"]?.trim('"', '\'') ?: type,
+                protocol = type,
+                server = server.trim('"', '\''),
+                port = port,
+                outboundJson = "",
+            )
+            current = mutableMapOf()
+        }
+        var inProxies = false
+        for (raw in text.lines()) {
+            val line = raw.trim()
+            if (line.startsWith("proxies:")) { inProxies = true; continue }
+            if (inProxies && line.isNotEmpty() && !raw.startsWith(" ") && !line.startsWith("-")) break
+            if (!inProxies) continue
+            if (line.startsWith("- ")) { flush(); parseYamlPair(line.removePrefix("- "), current) }
+            else parseYamlPair(line, current)
+        }
+        flush()
+        return nodes
+    }
+
+    private fun parseYamlPair(line: String, into: MutableMap<String, String>) {
+        val idx = line.indexOf(':')
+        if (idx <= 0) return
+        into[line.substring(0, idx).trim()] = line.substring(idx + 1).trim()
+    }
+
+    private fun parseUri(line: String): ProxyNode? {
+        if (!line.contains("://")) return null
+        val uri = runCatching { Uri.parse(line) }.getOrNull() ?: return null
+        val scheme = uri.scheme?.lowercase() ?: return null
+        val name = uri.fragment?.let { Uri.decode(it) } ?: scheme
+        return when (scheme) {
+            "vless", "trojan", "hysteria2", "hy2" -> {
+                val server = uri.host ?: return null
+                val port = if (uri.port > 0) uri.port else 443
+                val type = if (scheme == "hy2") "hysteria2" else scheme
+                val ob = JSONObject()
+                    .put("type", type).put("tag", name)
+                    .put("server", server).put("server_port", port)
+                when (type) {
+                    "vless" -> {
+                        ob.put("uuid", Uri.decode(uri.userInfo ?: ""))
+                        uri.getQueryParameter("flow")?.let { ob.put("flow", it) }
+                    }
+                    "trojan" -> ob.put("password", Uri.decode(uri.userInfo ?: ""))
+                    "hysteria2" -> ob.put("password", Uri.decode(uri.userInfo ?: ""))
+                }
+                val security = uri.getQueryParameter("security")
+                val sni = uri.getQueryParameter("sni") ?: uri.getQueryParameter("peer")
+                if (type != "hysteria2" && security != "none" || type == "hysteria2") {
+                    val tls = JSONObject().put("enabled", true)
+                    if (!sni.isNullOrBlank()) tls.put("server_name", sni)
+                    if (uri.getQueryParameter("allowInsecure") == "1" ||
+                        uri.getQueryParameter("insecure") == "1"
+                    ) tls.put("insecure", true)
+                    uri.getQueryParameter("fp")?.let {
+                        tls.put("utls", JSONObject().put("enabled", true).put("fingerprint", it))
+                    }
+                    if (security == "reality") {
+                        tls.put(
+                            "reality",
+                            JSONObject().put("enabled", true)
+                                .put("public_key", uri.getQueryParameter("pbk") ?: "")
+                                .put("short_id", uri.getQueryParameter("sid") ?: ""),
+                        )
+                    }
+                    ob.put("tls", tls)
+                }
+                when (uri.getQueryParameter("type")) {
+                    "ws" -> ob.put(
+                        "transport",
+                        JSONObject().put("type", "ws")
+                            .put("path", uri.getQueryParameter("path") ?: "/")
+                            .put(
+                                "headers",
+                                JSONObject().put("Host", uri.getQueryParameter("host") ?: server),
+                            ),
+                    )
+                    "grpc" -> ob.put(
+                        "transport",
+                        JSONObject().put("type", "grpc")
+                            .put("service_name", uri.getQueryParameter("serviceName") ?: ""),
+                    )
+                }
+                ProxyNode(name, type, server, port, ob.toString())
+            }
+            "vmess" -> {
+                val json = runCatching {
+                    JSONObject(
+                        String(
+                            Base64.decode(line.removePrefix("vmess://"), Base64.DEFAULT),
+                            Charsets.UTF_8,
+                        ),
+                    )
+                }.getOrNull() ?: return null
+                val server = json.optString("add")
+                val port = json.optInt("port", 443)
+                val ob = JSONObject().put("type", "vmess").put("tag", json.optString("ps", name))
+                    .put("server", server).put("server_port", port)
+                    .put("uuid", json.optString("id"))
+                    .put("security", json.optString("scy", "auto"))
+                    .put("alter_id", json.optInt("aid", 0))
+                if (json.optString("tls") == "tls") {
+                    ob.put(
+                        "tls",
+                        JSONObject().put("enabled", true)
+                            .put("server_name", json.optString("sni", json.optString("host"))),
+                    )
+                }
+                if (json.optString("net") == "ws") {
+                    ob.put(
+                        "transport",
+                        JSONObject().put("type", "ws").put("path", json.optString("path", "/"))
+                            .put("headers", JSONObject().put("Host", json.optString("host", server))),
+                    )
+                }
+                ProxyNode(json.optString("ps", name), "vmess", server, port, ob.toString())
+            }
+            "ss" -> {
+                // ss://base64(method:password)@host:port#name (SIP002) or legacy whole-base64.
+                val rest = line.removePrefix("ss://").substringBefore('#')
+                val decoded = if (rest.contains('@')) {
+                    val user = runCatching {
+                        String(Base64.decode(rest.substringBefore('@'), Base64.DEFAULT), Charsets.UTF_8)
+                    }.getOrNull() ?: return null
+                    user + "@" + rest.substringAfter('@')
+                } else {
+                    runCatching {
+                        String(Base64.decode(rest, Base64.DEFAULT), Charsets.UTF_8)
+                    }.getOrNull() ?: return null
+                }
+                val creds = decoded.substringBefore('@')
+                val hostPort = decoded.substringAfter('@').substringBefore('?')
+                val server = hostPort.substringBeforeLast(':')
+                val port = hostPort.substringAfterLast(':').toIntOrNull() ?: return null
+                val ob = JSONObject().put("type", "shadowsocks").put("tag", name)
+                    .put("server", server).put("server_port", port)
+                    .put("method", creds.substringBefore(':'))
+                    .put("password", creds.substringAfter(':', ""))
+                ProxyNode(name, "shadowsocks", server, port, ob.toString())
+            }
+            "socks", "socks5" -> {
+                val server = uri.host ?: return null
+                val port = if (uri.port > 0) uri.port else 1080
+                val userInfo = uri.userInfo?.let { Uri.decode(it) } ?: ""
+                ProxyNode(
+                    name, "socks5", server, port, "",
+                    tdlibKind = "socks5",
+                    username = userInfo.substringBefore(':'),
+                    password = userInfo.substringAfter(':', ""),
+                )
+            }
+            else -> null
+        }
+    }
+
+    /** sing-box config: local SOCKS inbound -> selected node outbound. */
+    fun buildConfig(node: ProxyNode, socksPort: Int): String {
+        val outbound = JSONObject(node.outboundJson).put("tag", "proxy")
+        val root = JSONObject()
+            .put("log", JSONObject().put("level", "warn"))
+            .put(
+                "dns",
+                JSONObject()
+                    .put(
+                        "servers",
+                        JSONArray().put(JSONObject().put("tag", "dns-local").put("type", "local")),
+                    )
+                    .put("final", "dns-local"),
+            )
+            .put(
+                "inbounds",
+                JSONArray().put(
+                    JSONObject().put("type", "socks").put("tag", "socks-in")
+                        .put("listen", "127.0.0.1").put("listen_port", socksPort),
+                ),
+            )
+            .put(
+                "outbounds",
+                JSONArray().put(outbound)
+                    .put(JSONObject().put("type", "direct").put("tag", "direct")),
+            )
+            .put("route", JSONObject().put("final", "proxy"))
+        return root.toString()
+    }
+}
+
+internal object SubscriptionFetcher {
+    /**
+     * Fetches a subscription. Asks as sing-box first: many panels then
+     * return a ready sing-box JSON config whose outbounds parse directly
+     * (NekoBox relies on the same UA negotiation); falls back to the
+     * default base64 URI list. The URL is never logged.
+     */
+    fun fetch(url: String): List<ProxyNode> {
+        for (ua in listOf("sing-box", "clash.meta", "v2rayNG/1.8.0")) {
+            val body = runCatching { get(url, ua) }.getOrNull() ?: continue
+            val nodes = SubscriptionParser.parse(body)
+            if (nodes.isNotEmpty()) return nodes
+        }
+        return emptyList()
+    }
+
+    private fun get(url: String, userAgent: String): String {
+        val conn = URL(url).openConnection() as HttpURLConnection
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 20_000
+        conn.setRequestProperty("User-Agent", userAgent)
+        try {
+            if (conn.responseCode !in 200..299) error("HTTP ${conn.responseCode}")
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+}
+
+/** Encrypted private storage for the subscription URL + nodes + selection. */
+internal class ProxySubscriptionStore(context: Context) {
+    private val prefs = context.getSharedPreferences("proxy_subscription", Context.MODE_PRIVATE)
+
+    data class Saved(val url: String, val nodes: List<ProxyNode>, val selectedName: String?)
+
+    fun save(url: String, nodes: List<ProxyNode>, selectedName: String?) {
+        val arr = JSONArray()
+        nodes.forEach { n ->
+            arr.put(
+                JSONObject().put("name", n.name).put("protocol", n.protocol)
+                    .put("server", n.server).put("port", n.port)
+                    .put("outbound", n.outboundJson).put("tdlibKind", n.tdlibKind ?: "")
+                    .put("username", n.username).put("password", n.password)
+                    .put("secret", n.secret),
+            )
+        }
+        val plain = JSONObject().put("url", url).put("nodes", arr)
+            .put("selected", selectedName ?: "").toString()
+        prefs.edit().putString(KEY, encrypt(plain)).apply()
+    }
+
+    fun load(): Saved? {
+        val cipherText = prefs.getString(KEY, null) ?: return null
+        val plain = runCatching { decrypt(cipherText) }.getOrNull() ?: return null
+        val root = runCatching { JSONObject(plain) }.getOrNull() ?: return null
+        val arr = root.optJSONArray("nodes") ?: JSONArray()
+        val nodes = (0 until arr.length()).mapNotNull { i ->
+            val o = arr.optJSONObject(i) ?: return@mapNotNull null
+            ProxyNode(
+                name = o.optString("name"), protocol = o.optString("protocol"),
+                server = o.optString("server"), port = o.optInt("port"),
+                outboundJson = o.optString("outbound"),
+                tdlibKind = o.optString("tdlibKind").ifBlank { null },
+                username = o.optString("username"), password = o.optString("password"),
+                secret = o.optString("secret"),
+            )
+        }
+        return Saved(root.optString("url"), nodes, root.optString("selected").ifBlank { null })
+    }
+
+    fun clear() = prefs.edit().remove(KEY).apply()
+
+    private fun secretKey(): SecretKey {
+        val keyStore = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        (keyStore.getEntry(ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+        generator.init(
+            KeyGenParameterSpec.Builder(
+                ALIAS,
+                KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
+            )
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
+                .build(),
+        )
+        return generator.generateKey()
+    }
+
+    private fun encrypt(plain: String): String {
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, secretKey())
+        val body = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(cipher.iv, Base64.NO_WRAP) + ":" +
+            Base64.encodeToString(body, Base64.NO_WRAP)
+    }
+
+    private fun decrypt(stored: String): String {
+        val (iv64, body64) = stored.split(":", limit = 2)
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(
+            Cipher.DECRYPT_MODE, secretKey(),
+            GCMParameterSpec(128, Base64.decode(iv64, Base64.NO_WRAP)),
+        )
+        return String(cipher.doFinal(Base64.decode(body64, Base64.NO_WRAP)), Charsets.UTF_8)
+    }
+
+    private companion object {
+        const val KEY = "subscription_v1"
+        const val ALIAS = "pingogram_proxy_subscription"
+    }
+}
