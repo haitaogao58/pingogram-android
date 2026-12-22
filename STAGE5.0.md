@@ -52,7 +52,11 @@ Clash YAML 目前只解析名称/类型/服务器/端口（转换待后续，sin
   四 ABI），预计 APK 增加约 10–15 MB；确切数字以 CI 产物为准，超预期
   再砍 tags（如 wireguard/clash_api 本场景用不上）。
 - CI（.github/workflows/ci.yml debug-apk job）：新增 libcore AAR 缓存
-  （key = libcore/** + tools/build-libcore.sh 的 hash）、setup-go 1.25、
+  （key = libcore/** + tools/build-libcore.sh 的 hash）、setup-go 1.24.x
+  （原 `^1.25` 解析到 go1.27.5，gomobile-matsuri go.mod 的
+  `godebug gotypesalias=0` 在 Go 1.27 被移除导致 bind 加载 go.mod 失败，
+  run 50976873805；gomobile 要求 go 1.24.0、libcore 为 go 1.23.1，
+  故钉 1.24.x，不动 vendored 代码）、
   `tools/build-libcore.sh`（clone 固定 commit 的 sing-box/libneko 兄弟仓
   → 装 gomobile-matsuri → bind arm64 → app/libs/libcore.aar）。缓存命中
   跳过 Go 构建。首跑需下载 Go 依赖与编译核心，预计多几分钟，45 分钟

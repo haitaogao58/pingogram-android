@@ -71,7 +71,13 @@ jobs:
         if: steps.libcore-cache.outputs.cache-hit != 'true'
         uses: actions/setup-go@v6
         with:
-          go-version: "^1.25"
+          # Pinned to the 1.24 line: gomobile-matsuri (master2) declares
+          # `go 1.24.0` plus `godebug gotypesalias=0`, and that godebug was
+          # removed in Go 1.27 ("^1.25" resolved to go1.27.5 and the bind
+          # died loading go.mod, CI run 50976873805). libcore/go.mod itself
+          # is go 1.23.1 / toolchain go1.23.6, so 1.24.x builds it as-is
+          # without touching vendored code.
+          go-version: "1.24.x"
           cache-dependency-path: libcore/go.mod
 
       - name: Build sing-box core (libcore AAR)
