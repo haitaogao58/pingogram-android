@@ -3,7 +3,9 @@
      (filesDir/tdlib/files; core:tdlib TdlibDirectories), shared from
      the media viewer and opened from the conversation, and the files the camera app writes photos into for the
      attach menu (cacheDir/camera; core:data UploadFiles). Never TDLib's database (filesDir/tdlib/db) or anything
-     else. Keep in sync with core:ui TdlibFiles.kt and CameraFiles.kt, which refuse other paths first. -->
+     else. Keep in sync with core:ui TdlibFiles.kt and CameraFiles.kt, which refuse other paths first.
+     Stage 5.2 adds cacheDir/proxy-logs: the redacted proxy log the user exports from the Proxy page to share
+     for debugging (ProxyLog.exportText masks credentials before the file is written). -->
 <paths>
     <files-path
         name="tdlib"
@@ -11,4 +13,7 @@
     <cache-path
         name="camera"
         path="camera/" />
+    <cache-path
+        name="proxy-logs"
+        path="proxy-logs/" />
 </paths>

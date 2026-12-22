@@ -141,6 +141,15 @@
          user to allow Pingogram to install apps the first time ("Install unknown apps"), then asks before each
          install. -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- The BGlass proxy (stage 5.2, Proxy page): QUERY_ALL_PACKAGES lets the proxy page list the installed apps
+         the user can pick for the custom-apps mode and resolve package names for the TUN include/exclude lists;
+         the list is shown only there and nothing leaves the device. A normal permission, granted at install. -->
+    <uses-permission
+        android:name="android.permission.QUERY_ALL_PACKAGES"
+        tools:ignore="QueryAllPackagesPermission" />
+    <!-- The proxy's VpnService (ProxyVpnService) runs in the foreground while a global/custom connection is up,
+         of type specialUse on Android 14+, explained by the service's subtype below. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <!-- Self-managed calls need the system's Telecom; devices without it still install Pingogram and call without it. -->
     <uses-feature
         android:name="android.software.telecom"
@@ -335,6 +344,25 @@
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
+        </service>
+
+        <!-- The BGlass proxy's VpnService (stage 5.2): global/custom modes forward the traffic of all apps, or of
+             the apps the user picked on the Proxy page, through their chosen node over a TUN interface.
+             BIND_VPN_SERVICE is what only the system holds, so only it may bind the service after the user grants
+             VPN consent; the service runs in the foreground (specialUse) with an ongoing notification while
+             connected, and is started only from the Proxy page or restored at process start when the user left
+             the proxy connected. -->
+        <service
+            android:name=".ui.proxy.ProxyVpnService"
+            android:exported="true"
+            android:foregroundServiceType="specialUse"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-started VPN proxy from the Proxy page: forwards the traffic of all apps or of user-selected apps through the user's chosen proxy node over a TUN interface while connected, with an ongoing notification; restored after process restart only when the user left it connected." />
         </service>
 
         <!-- WorkManager starts when first used (PingogramApplication's Configuration.Provider, with Hilt's worker

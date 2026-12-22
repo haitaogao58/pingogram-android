@@ -1,9 +1,14 @@
 package dev.kyralabs.pingogram.ui
 
+import android.app.Activity
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.SolidColor
@@ -31,6 +39,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -41,17 +50,29 @@ import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlassInteractive
 import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.theme.spacing
+import dev.kyralabs.pingogram.ui.proxy.AppPickerOverlay
+import dev.kyralabs.pingogram.ui.proxy.ProxyEngine
+import dev.kyralabs.pingogram.ui.proxy.ProxyLogOverlay
+import dev.kyralabs.pingogram.ui.proxy.ProxyMode
 import dev.kyralabs.pingogram.ui.proxy.ProxyNode
 import dev.kyralabs.pingogram.ui.proxy.ProxyViewModel
+import dev.kyralabs.pingogram.ui.proxy.label
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
- * The Proxy tab (stage 5.0): real subscription import and node picking on
- * the sing-box core ported from NekoBoxForAndroid. Every component here —
- * input, buttons, node rows, badges, the direct/running pill — is
- * canonicalGlass (the floating bar's material, owner iron rule): no
- * Material cards, no borders, no fake highlights.
+ * The Proxy tab (stage 5.2): subscription import, latency-sorted node list,
+ * an explicit connect/disconnect button, three modes （仅本应用 / 全局 /
+ * 自定义应用）, a custom-app picker and a log viewer with redacted export.
+ * Connection work lives in ProxyEngine; this screen only renders state and
+ * launches the system VPN consent dialog when the ViewModel hands back an
+ * intent.
+ *
+ * Every component here — connect capsule, mode segments, input, buttons,
+ * node rows, badges — is canonicalGlass (the floating bar's material, owner
+ * iron rule): no Material cards, switches, checkboxes, borders or fake
+ * highlights.
  */
+@Suppress("LongMethod", "CyclomaticComplexMethod") // One screen: connect, mode, subscription, nodes.
 @Composable
 internal fun ProxyScreen(
     modifier: Modifier = Modifier,
@@ -60,6 +81,26 @@ internal fun ProxyScreen(
     val state by viewModel.state.collectAsState()
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
+    var showApps by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
+
+    val vpnLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        viewModel.onVpnPermissionResult(result.resultCode == Activity.RESULT_OK)
+    }
+    // Connect / node tap / mode switch may all need VPN consent first; the
+    // ViewModel returns the intent to launch, or null when it connected (or
+    // refused) directly.
+    fun launchVpnConsent(intent: Intent?) {
+        intent?.let { vpnLauncher.launch(it) }
+    }
+
+    val phase = state.phase
+    val engineError = state.engineState?.error?.takeIf {
+        phase == ProxyEngine.Phase.FAILED && it.isNotBlank()
+    }
+
     Box(modifier.fillMaxSize().glassAuroraBackground()) {
         LazyColumn(
             Modifier.fillMaxSize().statusBarsPadding(),
@@ -82,21 +123,140 @@ internal fun ProxyScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    GlassBadge(
-                        text = when {
-                            state.running -> "代理运行中"
-                            state.coreAvailable -> "sing-box 核心就绪"
-                            else -> "核心未包含在此构建"
+                    ProxyGlassBadge(
+                        text = when (phase) {
+                            ProxyEngine.Phase.CONNECTED -> "代理运行中"
+                            ProxyEngine.Phase.CONNECTING -> "代理连接中"
+                            ProxyEngine.Phase.FAILED -> "代理连接失败"
+                            ProxyEngine.Phase.DISCONNECTED ->
+                                if (state.coreAvailable) {
+                                    "sing-box 核心就绪"
+                                } else {
+                                    "核心未包含在此构建"
+                                }
                         },
-                        selected = state.running,
+                        selected = phase == ProxyEngine.Phase.CONNECTED,
                     )
-                    GlassPillButton(text = "直连", selected = !state.running) {
-                        viewModel.goDirect()
+                    state.coreVersion?.let {
+                        Text(
+                            it,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
                     }
                 }
-                state.coreVersion?.let {
+                Spacer(Modifier.height(spacing.large))
+
+                // The one big explicit connect/disconnect capsule.
+                ConnectButton(
+                    phase = phase,
+                    connectedNodeName = state.engineState?.nodeName,
+                    selectedNodeName = state.selectedName,
+                    latencyMs = (state.engineState?.nodeName ?: state.selectedName)
+                        ?.let { state.latencies[it] },
+                    modeLabel = state.mode.label(),
+                    hasSelection = state.selectedNode != null,
+                ) {
+                    when (phase) {
+                        ProxyEngine.Phase.CONNECTED,
+                        ProxyEngine.Phase.CONNECTING,
+                        -> viewModel.disconnect()
+                        ProxyEngine.Phase.DISCONNECTED,
+                        ProxyEngine.Phase.FAILED,
+                        -> launchVpnConsent(viewModel.connect())
+                    }
+                }
+                (engineError ?: state.error)?.let { message ->
                     Spacer(Modifier.height(spacing.small))
-                    Text(it, style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = colors.error,
+                    )
+                }
+                Spacer(Modifier.height(spacing.large))
+
+                // Mode: three glass segments in one glass pill.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .canonicalGlass(
+                            shape = RoundedCornerShape(50),
+                            tint = GlassTint.Surface,
+                            sampling = GlassSampling.Half,
+                        )
+                        .padding(spacing.extraSmall),
+                    horizontalArrangement = Arrangement.spacedBy(spacing.extraSmall),
+                ) {
+                    ProxyMode.entries.forEach { mode ->
+                        val selected = mode == state.mode
+                        Box(
+                            Modifier.weight(1f)
+                                .canonicalGlassInteractive(
+                                    shape = RoundedCornerShape(50),
+                                    tint = if (selected) {
+                                        GlassTint.SelectedStrong
+                                    } else {
+                                        GlassTint.Transparent
+                                    },
+                                    sampling = GlassSampling.Half,
+                                )
+                                .clickable {
+                                    launchVpnConsent(viewModel.setMode(mode))
+                                }
+                                .padding(vertical = spacing.small),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                mode.label(),
+                                style = if (selected) {
+                                    MaterialTheme.typography.labelLargeEmphasized
+                                } else {
+                                    MaterialTheme.typography.labelLarge
+                                },
+                                color = colors.onSurface,
+                                maxLines = 1,
+                            )
+                        }
+                    }
+                }
+                Spacer(Modifier.height(spacing.small))
+                Text(
+                    when (state.mode) {
+                        ProxyMode.APP_ONLY -> "只代理本应用的 Telegram 流量，不开系统 VPN。"
+                        ProxyMode.GLOBAL -> "全部应用都走代理，Telegram 同样经所选节点。"
+                        ProxyMode.CUSTOM ->
+                            "只有勾选的应用走代理；勾选「本应用」时 Telegram 也走节点。"
+                    },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onSurfaceVariant,
+                )
+                if (state.mode == ProxyMode.CUSTOM) {
+                    Spacer(Modifier.height(spacing.small))
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .canonicalGlassInteractive(
+                                shape = RoundedCornerShape(28.dp),
+                                tint = GlassTint.Surface,
+                                sampling = GlassSampling.Half,
+                            )
+                            .clickable { showApps = true }
+                            .padding(horizontal = spacing.large, vertical = spacing.medium),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            "已选 ${state.customApps.size} 个应用",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            "选择应用 ›",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.primary,
+                        )
+                    }
                 }
                 Spacer(Modifier.height(spacing.large))
             }
@@ -128,28 +288,69 @@ internal fun ProxyScreen(
                     )
                 }
                 Spacer(Modifier.height(spacing.small))
-                Row(horizontalArrangement = Arrangement.spacedBy(spacing.small)) {
-                    GlassPillButton(text = if (state.busy) "处理中…" else "导入订阅", selected = true) {
-                        viewModel.importSubscription()
-                    }
-                    GlassPillButton(text = "测速", selected = false) { viewModel.testLatencies() }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(spacing.small),
+                    verticalArrangement = Arrangement.spacedBy(spacing.small),
+                ) {
+                    ProxyGlassPillButton(
+                        text = if (state.importing) "导入中…" else "导入订阅",
+                        selected = true,
+                    ) { viewModel.importSubscription() }
+                    ProxyGlassPillButton(
+                        text = if (state.testing) {
+                            "测速中 ${state.testedCount}/${state.testTotal}"
+                        } else {
+                            "一键测速"
+                        },
+                        selected = false,
+                    ) { viewModel.testLatencies() }
                     if (state.nodes.isNotEmpty()) {
-                        GlassPillButton(text = "清除", selected = false) { viewModel.clearSubscription() }
+                        ProxyGlassPillButton(text = "清除", selected = false) {
+                            viewModel.clearSubscription()
+                        }
                     }
                 }
                 state.status?.let {
                     Spacer(Modifier.height(spacing.small))
                     Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.primary)
                 }
+                Spacer(Modifier.height(spacing.small))
+                // Log entry sits above the node list so it stays reachable
+                // however many nodes the subscription has.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .canonicalGlassInteractive(
+                            shape = RoundedCornerShape(28.dp),
+                            tint = GlassTint.Surface,
+                            sampling = GlassSampling.Half,
+                        )
+                        .clickable { showLog = true }
+                        .padding(horizontal = spacing.large, vertical = spacing.medium),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        "代理日志",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = colors.onSurface,
+                    )
+                    Text(
+                        "查看 / 导出 ›",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = colors.primary,
+                    )
+                }
                 Spacer(Modifier.height(spacing.medium))
             }
-            items(state.nodes, key = { it.name + it.protocol + it.port }) { node ->
+            items(state.nodes, key = { it.name + it.protocol + it.server + it.port }) { node ->
                 NodeRow(
                     node = node,
-                    selected = node.name == state.selectedName && state.running,
+                    selected = node.name == state.selectedName,
+                    connected = phase == ProxyEngine.Phase.CONNECTED &&
+                        node.name == state.engineState?.nodeName,
                     latency = state.latencies[node.name],
                     latencyTested = state.latencies.containsKey(node.name),
-                ) { viewModel.select(node) }
+                ) { launchVpnConsent(viewModel.selectNode(node)) }
             }
             if (state.nodes.isEmpty()) {
                 item {
@@ -177,14 +378,120 @@ internal fun ProxyScreen(
                             )
                             Spacer(Modifier.height(spacing.small))
                             Text(
-                                "内置 sing-box（源自 NekoBox）只代理本应用的 Telegram 流量，" +
-                                    "不抢系统 VPN。订阅链接加密保存在本机。",
+                                "内置 sing-box（源自 NekoBox）。导入后会自动测速并按延迟排序，" +
+                                    "点节点只是选中，点上方「连接」才真正连接。订阅链接加密保存在本机。",
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = colors.onSurfaceVariant,
                             )
                         }
                     }
                 }
+            }
+        }
+
+        if (showApps) {
+            AppPickerOverlay(
+                selected = state.customApps,
+                onToggle = viewModel::toggleApp,
+                onClose = { showApps = false },
+            )
+        }
+        if (showLog) {
+            ProxyLogOverlay(
+                viewModel = viewModel,
+                onClose = { showLog = false },
+            )
+        }
+    }
+}
+
+/**
+ * The full-width glass connect capsule. Its label is the connection state:
+ * 连接 / 连接中… / 已连接 · 节点 · 延迟（点击断开）/ 连接失败，点击重试.
+ */
+@Composable
+private fun ConnectButton(
+    phase: ProxyEngine.Phase,
+    connectedNodeName: String?,
+    selectedNodeName: String?,
+    latencyMs: Int?,
+    modeLabel: String,
+    hasSelection: Boolean,
+    onClick: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val spacing = MaterialTheme.spacing
+    val tint = when (phase) {
+        ProxyEngine.Phase.CONNECTED -> GlassTint.Primary
+        ProxyEngine.Phase.CONNECTING -> GlassTint.Selected
+        ProxyEngine.Phase.FAILED -> GlassTint.Error
+        ProxyEngine.Phase.DISCONNECTED ->
+            if (hasSelection) GlassTint.SelectedStrong else GlassTint.Surface
+    }
+    val mainColor = when (phase) {
+        ProxyEngine.Phase.CONNECTED -> colors.onPrimary
+        ProxyEngine.Phase.FAILED -> colors.onErrorContainer
+        else -> colors.onSurface
+    }
+    val subColor = when (phase) {
+        ProxyEngine.Phase.CONNECTED -> colors.onPrimary.copy(alpha = 0.85f)
+        ProxyEngine.Phase.FAILED -> colors.onErrorContainer.copy(alpha = 0.85f)
+        else -> colors.onSurfaceVariant
+    }
+    val nodeName = connectedNodeName ?: selectedNodeName
+    val mainText = when (phase) {
+        ProxyEngine.Phase.CONNECTED -> buildString {
+            append("已连接")
+            nodeName?.let { append(" · $it") }
+            latencyMs?.let { append(" · ${it}ms") }
+        }
+        ProxyEngine.Phase.CONNECTING -> "连接中…"
+        ProxyEngine.Phase.FAILED -> "连接失败，点击重试"
+        ProxyEngine.Phase.DISCONNECTED -> "连接"
+    }
+    val subText = when (phase) {
+        ProxyEngine.Phase.CONNECTED -> "$modeLabel模式 · 点击断开"
+        ProxyEngine.Phase.CONNECTING ->
+            listOfNotNull(nodeName, "$modeLabel模式", "点击取消").joinToString(" · ")
+        ProxyEngine.Phase.FAILED ->
+            listOfNotNull(nodeName, "$modeLabel模式").joinToString(" · ")
+        ProxyEngine.Phase.DISCONNECTED ->
+            if (hasSelection) {
+                listOfNotNull(nodeName, "$modeLabel模式").joinToString(" · ")
+            } else {
+                "请先导入订阅并选择节点"
+            }
+    }
+    Box(
+        Modifier.fillMaxWidth()
+            .canonicalGlassInteractive(
+                shape = RoundedCornerShape(50),
+                tint = tint,
+                sampling = GlassSampling.Half,
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = spacing.large, vertical = spacing.large),
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                mainText,
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                color = mainColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
+            if (subText.isNotBlank()) {
+                Spacer(Modifier.height(spacing.extraSmall))
+                Text(
+                    subText,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = subColor,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    textAlign = TextAlign.Center,
+                )
             }
         }
     }
@@ -194,6 +501,7 @@ internal fun ProxyScreen(
 private fun NodeRow(
     node: ProxyNode,
     selected: Boolean,
+    connected: Boolean,
     latency: Int?,
     latencyTested: Boolean,
     onClick: () -> Unit,
@@ -215,24 +523,40 @@ private fun NodeRow(
         Column(Modifier.weight(1f)) {
             Text(
                 node.name,
-                style = MaterialTheme.typography.titleMedium,
+                style = if (selected) {
+                    MaterialTheme.typography.titleMediumEmphasized
+                } else {
+                    MaterialTheme.typography.titleMedium
+                },
                 color = colors.onSurface,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                node.protocol.uppercase(),
+                "${node.server}:${node.port}",
                 style = MaterialTheme.typography.labelMedium,
                 color = colors.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
-        if (latencyTested) {
-            GlassBadge(text = latency?.let { "${it}ms" } ?: "超时", selected = latency != null)
-        }
-        if (selected) {
+        ProxyGlassBadge(text = protocolBadge(node.protocol), selected = selected)
+        ProxyGlassBadge(
+            text = when {
+                !latencyTested -> "未测"
+                latency != null -> "${latency}ms"
+                else -> "超时"
+            },
+            selected = latency != null,
+        )
+        if (connected) {
             Box(
                 Modifier.size(28.dp)
-                    .canonicalGlass(shape = CircleShape, tint = GlassTint.Primary, sampling = GlassSampling.Half),
+                    .canonicalGlass(
+                        shape = CircleShape,
+                        tint = GlassTint.Primary,
+                        sampling = GlassSampling.Half,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("✓", style = MaterialTheme.typography.labelLarge, color = colors.onPrimary)
@@ -241,8 +565,15 @@ private fun NodeRow(
     }
 }
 
+private fun protocolBadge(protocol: String): String = when (protocol.lowercase()) {
+    "hysteria2", "hy2" -> "HY2"
+    "shadowsocks" -> "SS"
+    else -> protocol.uppercase()
+}
+
+/** Shared glass pill button for the proxy screens (picker/log overlays too). */
 @Composable
-private fun GlassPillButton(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun ProxyGlassPillButton(text: String, selected: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
     Box(
@@ -261,7 +592,7 @@ private fun GlassPillButton(text: String, selected: Boolean, onClick: () -> Unit
 }
 
 @Composable
-private fun GlassBadge(text: String, selected: Boolean) {
+internal fun ProxyGlassBadge(text: String, selected: Boolean) {
     val colors = MaterialTheme.colorScheme
     val spacing = MaterialTheme.spacing
     Box(

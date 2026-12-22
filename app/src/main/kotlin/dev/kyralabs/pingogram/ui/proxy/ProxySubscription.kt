@@ -22,6 +22,18 @@ import javax.crypto.spec.GCMParameterSpec
  * ever kept in [ProxySubscriptionStore] (AndroidKeyStore AES-GCM) and are
  * never logged: [ProxyNode.toString] redacts them.
  */
+/** Stage 5.2: which traffic the proxy carries. */
+internal enum class ProxyMode {
+    /** Only this app: local SOCKS inbound + TDLib proxy (stage 5.0 path). */
+    APP_ONLY,
+
+    /** Everything: VpnService TUN, all apps (this app still via SOCKS, excluded from TUN). */
+    GLOBAL,
+
+    /** Chosen apps via TUN include list; this app only if the user ticked it. */
+    CUSTOM,
+}
+
 internal data class ProxyNode(
     val name: String,
     val protocol: String,
@@ -240,33 +252,91 @@ internal object SubscriptionParser {
         }
     }
 
-    /** sing-box config: local SOCKS inbound -> selected node outbound. */
-    fun buildConfig(node: ProxyNode, socksPort: Int): String {
+    /**
+     * sing-box config for [node] in [mode] (stage 5.2).
+     *
+     * APP_ONLY: local SOCKS inbound only, TDLib points at it.
+     * GLOBAL/CUSTOM: TUN inbound (auto_route) plus the same SOCKS inbound so
+     * this app can stay out of the TUN (no routing loop for the core's own
+     * sockets) while Telegram still goes through the node via TDLib.
+     * CUSTOM puts [customApps] (minus this app) in the TUN include list;
+     * GLOBAL excludes only this app.
+     *
+     * DNS: node-server domains resolve through the platform local resolver
+     * (route.default_domain_resolver); in TUN modes app DNS is hijacked and
+     * answered remotely through the node so it cannot leak or stall on the
+     * local resolver.
+     */
+    fun buildConfig(
+        node: ProxyNode,
+        socksPort: Int,
+        mode: ProxyMode = ProxyMode.APP_ONLY,
+        customApps: Set<String> = emptySet(),
+        ownPackage: String = "",
+    ): String {
         val outbound = JSONObject(node.outboundJson).put("tag", "proxy")
+        val tunMode = mode != ProxyMode.APP_ONLY
+        val dnsServers = JSONArray()
+            .put(JSONObject().put("tag", "dns-local").put("type", "local"))
+        if (tunMode) {
+            dnsServers.put(
+                JSONObject().put("tag", "dns-remote").put("type", "https")
+                    .put("server", "1.1.1.1").put("detour", "proxy"),
+            )
+        }
+        val inbounds = JSONArray().put(
+            JSONObject().put("type", "socks").put("tag", "socks-in")
+                .put("listen", "127.0.0.1").put("listen_port", socksPort),
+        )
+        if (tunMode) {
+            val tun = JSONObject()
+                .put("type", "tun").put("tag", "tun-in")
+                .put("address", JSONArray().put("172.19.0.1/30").put("fdfe:dcba:9876::1/126"))
+                .put("mtu", 9000)
+                .put("auto_route", true)
+                .put("strict_route", true)
+                .put("stack", "gvisor")
+            when (mode) {
+                ProxyMode.GLOBAL ->
+                    if (ownPackage.isNotBlank()) {
+                        tun.put("exclude_package", JSONArray().put(ownPackage))
+                    }
+                ProxyMode.CUSTOM -> {
+                    val include = JSONArray()
+                    customApps.filter { it != ownPackage }.sorted().forEach { include.put(it) }
+                    tun.put("include_package", include)
+                }
+                ProxyMode.APP_ONLY -> Unit
+            }
+            inbounds.put(tun)
+        }
+        val rules = JSONArray()
+            .put(JSONObject().put("action", "sniff"))
+        if (tunMode) {
+            rules.put(JSONObject().put("protocol", "dns").put("action", "hijack-dns"))
+            rules.put(JSONObject().put("ip_is_private", true).put("outbound", "direct"))
+        }
         val root = JSONObject()
-            .put("log", JSONObject().put("level", "warn"))
+            .put("log", JSONObject().put("level", "info").put("timestamp", true))
             .put(
                 "dns",
                 JSONObject()
-                    .put(
-                        "servers",
-                        JSONArray().put(JSONObject().put("tag", "dns-local").put("type", "local")),
-                    )
-                    .put("final", "dns-local"),
+                    .put("servers", dnsServers)
+                    .put("final", if (tunMode) "dns-remote" else "dns-local"),
             )
-            .put(
-                "inbounds",
-                JSONArray().put(
-                    JSONObject().put("type", "socks").put("tag", "socks-in")
-                        .put("listen", "127.0.0.1").put("listen_port", socksPort),
-                ),
-            )
+            .put("inbounds", inbounds)
             .put(
                 "outbounds",
                 JSONArray().put(outbound)
                     .put(JSONObject().put("type", "direct").put("tag", "direct")),
             )
-            .put("route", JSONObject().put("final", "proxy"))
+            .put(
+                "route",
+                JSONObject()
+                    .put("rules", rules)
+                    .put("final", "proxy")
+                    .put("default_domain_resolver", JSONObject().put("server", "dns-local")),
+            )
         return root.toString()
     }
 }
@@ -305,9 +375,33 @@ internal object SubscriptionFetcher {
 internal class ProxySubscriptionStore(context: Context) {
     private val prefs = context.getSharedPreferences("proxy_subscription", Context.MODE_PRIVATE)
 
-    data class Saved(val url: String, val nodes: List<ProxyNode>, val selectedName: String?)
+    data class Saved(
+        val url: String,
+        val nodes: List<ProxyNode>,
+        val selectedName: String?,
+        val mode: ProxyMode = ProxyMode.APP_ONLY,
+        val customApps: Set<String> = emptySet(),
+        /** True when the user left the proxy connected: restore on process start (stage 5.2). */
+        val connected: Boolean = false,
+        /** Last measured latency per node name; null value = timed out. Drives auto-sort. */
+        val latencies: Map<String, Int?> = emptyMap(),
+    )
 
-    fun save(url: String, nodes: List<ProxyNode>, selectedName: String?) {
+    /**
+     * Saves the whole proxy state. Null [mode]/[customApps]/[connected]/
+     * [latencies] keep the previously saved values, so callers that only
+     * touch the subscription cannot wipe the connection state.
+     */
+    fun save(
+        url: String,
+        nodes: List<ProxyNode>,
+        selectedName: String?,
+        mode: ProxyMode? = null,
+        customApps: Set<String>? = null,
+        connected: Boolean? = null,
+        latencies: Map<String, Int?>? = null,
+    ) {
+        val previous = load()
         val arr = JSONArray()
         nodes.forEach { n ->
             arr.put(
@@ -318,8 +412,20 @@ internal class ProxySubscriptionStore(context: Context) {
                     .put("secret", n.secret),
             )
         }
+        val latencyJson = JSONObject()
+        (latencies ?: previous?.latencies ?: emptyMap()).forEach { (name, ms) ->
+            latencyJson.put(name, ms ?: JSONObject.NULL)
+        }
         val plain = JSONObject().put("url", url).put("nodes", arr)
-            .put("selected", selectedName ?: "").toString()
+            .put("selected", selectedName ?: "")
+            .put("mode", (mode ?: previous?.mode ?: ProxyMode.APP_ONLY).name)
+            .put(
+                "customApps",
+                JSONArray((customApps ?: previous?.customApps ?: emptySet()).toList()),
+            )
+            .put("connected", connected ?: previous?.connected ?: false)
+            .put("latencies", latencyJson)
+            .toString()
         prefs.edit().putString(KEY, encrypt(plain)).apply()
     }
 
@@ -339,7 +445,22 @@ internal class ProxySubscriptionStore(context: Context) {
                 secret = o.optString("secret"),
             )
         }
-        return Saved(root.optString("url"), nodes, root.optString("selected").ifBlank { null })
+        val apps = root.optJSONArray("customApps") ?: JSONArray()
+        val latencyJson = root.optJSONObject("latencies") ?: JSONObject()
+        val latencies = latencyJson.keys().asSequence().associateWith { name ->
+            if (latencyJson.isNull(name)) null else latencyJson.optInt(name)
+        }
+        return Saved(
+            url = root.optString("url"),
+            nodes = nodes,
+            selectedName = root.optString("selected").ifBlank { null },
+            mode = runCatching { ProxyMode.valueOf(root.optString("mode")) }
+                .getOrDefault(ProxyMode.APP_ONLY),
+            customApps = (0 until apps.length()).mapNotNull { apps.optString(it).ifBlank { null } }
+                .toSet(),
+            connected = root.optBoolean("connected"),
+            latencies = latencies,
+        )
     }
 
     fun clear() = prefs.edit().remove(KEY).apply()

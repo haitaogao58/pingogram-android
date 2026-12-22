@@ -145,6 +145,13 @@ func (c *ExchangeContext) Success(result string) {
 	}), func(it string) netip.Addr {
 		return M.ParseSocksaddrHostPort(it, 0).Unwrap().Addr
 	})
+	// Deviation from upstream NekoBox (stage 5.2 fix): Success must signal
+	// done like RawSuccess/ErrorCode/ErrnoCode do. Upstream omits it, so
+	// Exchange() above blocks on <-done until the context times out: the
+	// platform lookup callback has already succeeded, yet node-server domain
+	// resolution hangs and every proxied connection fails (while plain TCP
+	// latency tests, which never touch this path, still pass).
+	c.done()
 }
 
 func (c *ExchangeContext) RawSuccess(result []byte) {

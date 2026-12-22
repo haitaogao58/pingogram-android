@@ -37,6 +37,7 @@ import dev.kyralabs.pingogram.startup.StartupTrace
 import dev.kyralabs.pingogram.startup.TdjniPreload
 import dev.kyralabs.pingogram.startup.asyncTraceSection
 import dev.kyralabs.pingogram.ui.NavigationLabelWidths
+import dev.kyralabs.pingogram.ui.proxy.ProxyEngine
 import dev.kyralabs.pingogram.widget.ConversationWidgetUpdater
 import dev.kyralabs.pingogram.widget.RecentChatsWidgetUpdater
 import kotlinx.coroutines.CoroutineScope
@@ -108,6 +109,10 @@ class PingogramApplication :
     /** Switches to a working proxy when the one in use fails, while the user asks it to (REQUIREMENTS.md FR-X27). */
     @Inject
     lateinit var proxyAutoSwitch: dagger.Lazy<ProxyAutoSwitch>
+
+    /** The BGlass proxy engine (stage 5.2): restores a proxy connection left on, in [startInBackground]. */
+    @Inject
+    internal lateinit var proxyEngine: dagger.Lazy<ProxyEngine>
 
     /** Keeps the active account's chat wallpaper seeds for the app's colors (docs/adr/0045). */
     @Inject
@@ -260,6 +265,8 @@ class PingogramApplication :
                 proxyMirror.get().start()
                 // Tries the user's other proxies once the one in use has been connecting for a while, if asked to.
                 proxyAutoSwitch.get().start()
+                // Stage 5.2: 恢复上次未断开的 BGlass 代理连接（核心/VPN/TDLib 代理），无待恢复时直接返回。
+                proxyEngine.get().restoreIfNeeded()
                 // Keeps the active account's chat wallpaper seeds, for the app's colors when they come from it.
                 chatWallpaperThemeSeeds.get().start()
                 // Deletes the Mini Apps' WebView profile of each account that leaves; nothing of WebView at start.
