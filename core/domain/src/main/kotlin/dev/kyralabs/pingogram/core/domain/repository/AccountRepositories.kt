@@ -234,6 +234,8 @@ interface AccountRepositories {
 
     fun bookmarkRepository(): BookmarkRepository
 
+    fun mediaFavoriteRepository(): MediaFavoriteRepository
+
     fun snippetRepository(): SnippetRepository
 
     fun keywordHitRepository(): KeywordHitRepository

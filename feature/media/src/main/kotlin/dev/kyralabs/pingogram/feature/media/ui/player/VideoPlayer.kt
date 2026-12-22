@@ -55,6 +55,12 @@ interface VideoPlayer {
      */
     fun setSpeed(speed: Float) {}
 
+    /**
+     * Stage 7.0 抖音版：视频循环播放（[loop]），原版播一次。GIF 本就循环、不受影响。
+     * 由 ViewModel 按样式接线（MediaPlayback.setLoopVideos）；未接线时 UI 层有播完重播兜底。
+     */
+    fun setLoopVideos(loop: Boolean) {}
+
     /** Stops and empties the player; it can [play] again. */
     fun stop()
 

@@ -130,6 +130,15 @@ internal fun AppearanceContent(
         item { shapes ->
             ChatWallpaperItem(settings.chat.wallpaper, state.wallpapers, shapes, pages.onOpenWallpaper)
         }
+        item { shapes ->
+            SwitchItem(
+                title = stringResource(R.string.settings_media_douyin_style),
+                summary = stringResource(R.string.settings_media_douyin_style_summary),
+                checked = state.douyinStyle,
+                shapes = shapes,
+                onCheckedChange = { onEvent(AppearanceEvent.SetDouyinStyle(it)) },
+            )
+        }
     }
 }
 

@@ -113,6 +113,9 @@ internal fun MediaPage(
     onHold: ((held: Boolean) -> Unit)? = null,
     onCancelStream: (() -> Unit)? = null,
     onDragOut: (() -> Boolean)? = null,
+    // Stage 7.0 抖音版：双击爱心（图片缩放双击优先，见 pageGestures）与长按菜单；原版传 null。
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val media = item.media
     val zoomState = zoom?.takeIf { media is ViewerMedia.Image && !item.isHidden }
@@ -121,7 +124,7 @@ internal fun MediaPage(
         modifier
             .fillMaxSize()
             .then(if (playing) Modifier.keepScreenOn() else Modifier)
-            .pageGestures(zoomState, onTap, onSideTap, onHold, onDragOut),
+            .pageGestures(zoomState, onTap, onSideTap, onHold, onDragOut, onDoubleTap, onLongPress),
     ) {
         val container = Size(constraints.maxWidth.toFloat(), constraints.maxHeight.toFloat())
         val fitted = fittedSize(media.width, media.height, container)
@@ -171,6 +174,8 @@ private fun Modifier.pageGestures(
     onSideTap: ((end: Boolean) -> Unit)?,
     onHold: ((held: Boolean) -> Unit)?,
     onDragOut: (() -> Boolean)?,
+    onDoubleTap: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
 ): Modifier {
     val scope = rememberCoroutineScope()
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
@@ -178,6 +183,10 @@ private fun Modifier.pageGestures(
     val currentOnSideTap by rememberUpdatedState(onSideTap)
     val currentOnHold by rememberUpdatedState(onHold)
     val currentOnDragOut by rememberUpdatedState(onDragOut)
+    val currentOnDoubleTap by rememberUpdatedState(onDoubleTap)
+    val currentOnLongPress by rememberUpdatedState(onLongPress)
+    val doubleTaps = onDoubleTap != null
+    val longPresses = onLongPress != null
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val sideZone = MaterialTheme.sizes.sideTapZone
     val holds = onHold != null
@@ -194,7 +203,7 @@ private fun Modifier.pageGestures(
                 )
             }
         }
-    return pointerInput(zoom, rtl, holds, sideZone) {
+    return pointerInput(zoom, rtl, holds, sideZone, doubleTaps, longPresses) {
         val holdAfter = viewConfiguration.longPressTimeoutMillis
         detectTapGestures(
             // A live photo plays while held: once held for a long press, until let go.
@@ -209,8 +218,12 @@ private fun Modifier.pageGestures(
                     if (hold.isCompleted) currentOnHold?.invoke(false) else hold.cancel()
                 }
             },
-            // A hold never toggles the chrome.
-            onLongPress = if (holds) ({}) else null,
+            // A hold never toggles the chrome. 抖音版长按开菜单（live photo 的 hold 优先）。
+            onLongPress = when {
+                holds -> ({})
+                longPresses -> ({ currentOnLongPress?.invoke() })
+                else -> null
+            },
             onTap = { tap ->
                 val side =
                     currentOnSideTap?.takeIf { zoom?.isZoomed != true }?.let {
@@ -223,7 +236,12 @@ private fun Modifier.pageGestures(
                     }
                 if (side == null) currentOnTap() else currentOnSideTap?.invoke(side)
             },
-            onDoubleTap = zoom?.let { state -> { tap -> state.toggle(tap - size.toSize().center, spec, scope) } },
+            // 图片双击缩放优先；无缩放（视频/GIF）时抖音版双击爱心。
+            onDoubleTap = when {
+                zoom != null -> ({ tap -> zoom.toggle(tap - size.toSize().center, spec, scope) })
+                doubleTaps -> ({ currentOnDoubleTap?.invoke() })
+                else -> null
+            },
         )
     }.then(pinches.then(drags))
 }

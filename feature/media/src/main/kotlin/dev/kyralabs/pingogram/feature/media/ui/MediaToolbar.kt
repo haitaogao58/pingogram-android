@@ -167,7 +167,7 @@ private fun MoreMenu(
             val groups = if (canDelete) 2 else 1
             DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 0, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 0, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
                 EverydayItems(photoFileId, copyEnabled, hasSpeed = speed != null, choose)
-                if (speed != null) SpeedItem(speed) { showsSpeeds = true }
+                if (speed != null) SpeedItem(speed, index = everydayCount(photoFileId, hasSpeed = true) - 1, count = everydayCount(photoFileId, hasSpeed = true)) { showsSpeeds = true }
             }
             if (canDelete) {
                 DropdownMenuGroup(shapes = MenuDefaults.groupShape(index = 1, count = groups), modifier = Modifier.canonicalGlass(shape = MenuDefaults.groupShape(index = 1, count = groups).shape, tint = GlassTint.Menu, sampling = GlassSampling.Fallback), containerColor = Color.Transparent, tonalElevation = 0.dp, shadowElevation = 0.dp) {
@@ -192,15 +192,15 @@ private fun EverydayItems(
     hasSpeed: Boolean,
     choose: (MediaViewerEvent) -> Unit,
 ) {
-    // A video's "Speed" follows "Show in chat" in the same group; a photo has no speed.
-    val count =
+    // A video's "Speed" follows in the same group; a photo has no speed. Stage 7.0:
+    // "切换到抖音版" is always last in this group (the douyin chrome's menu switches back).
+    val base =
         if (photoFileId != null) {
             PHOTO_MENU_SIZE
-        } else if (hasSpeed) {
-            2
         } else {
             1
         }
+    val count = base + 1 + if (hasSpeed) 1 else 0
     MenuItem(
         icon = UiR.drawable.ic_chat,
         label = stringResource(R.string.media_show_in_chat),
@@ -222,18 +222,26 @@ private fun EverydayItems(
             count = count,
         ) { choose(MediaViewerEvent.MakeSticker(photoFileId)) }
     }
+    MenuItem(
+        icon = UiR.drawable.ic_favorite_filled,
+        label = "切换到抖音版",
+        index = base,
+        count = count,
+    ) { choose(MediaViewerEvent.ToggleMediaStyle) }
 }
 
 /** "Speed", with the current [speed] at its end, after "Show in chat": it shows the speeds instead. */
 @Composable
 private fun SpeedItem(
     speed: Float,
+    index: Int,
+    count: Int,
     onClick: () -> Unit,
 ) {
     DropdownMenuItem(
         onClick = onClick,
         text = { Text(stringResource(R.string.media_speed)) },
-        shape = MenuDefaults.itemShape(1, 2).shape,
+        shape = MenuDefaults.itemShape(index, count).shape,
         leadingIcon = { Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null) },
         trailingContent = { Text(speedText(speed)) },
         colors = MenuDefaults.itemColors().copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
@@ -376,3 +384,9 @@ private fun ViewerToolbarPreview() {
 
 /** "Show in chat", "Copy" and "Make a sticker". */
 private const val PHOTO_MENU_SIZE = 3
+
+/** Items in the More menu's first group: everyday items + "切换到抖音版" + Speed where [hasSpeed]. */
+private fun everydayCount(
+    photoFileId: Int?,
+    hasSpeed: Boolean,
+): Int = (if (photoFileId != null) PHOTO_MENU_SIZE else 1) + 1 + if (hasSpeed) 1 else 0

@@ -56,5 +56,8 @@ internal val DownloadPriority.tdlibPriority: Int
         }
 
 private const val VISIBLE_PRIORITY = 32
-private const val PREFETCH_PRIORITY = 16
+
+// Stage 7.0 (download plan D2): prefetch runs closer behind the visible file, still below it so the shown media
+// keeps the bandwidth first. Shared with the conversation's automatic downloads, which prefetch the same way.
+private const val PREFETCH_PRIORITY = 24
 private const val BACKGROUND_PRIORITY = 1

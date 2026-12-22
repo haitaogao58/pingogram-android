@@ -54,8 +54,13 @@ internal class MediaDownloads(
         val wanted =
             buildMap {
                 fileIds.getOrNull(currentIndex)?.let { put(it, DownloadPriority.Visible) }
-                fileIds.getOrNull(currentIndex - 1)?.let { putIfAbsent(it, DownloadPriority.Prefetch) }
-                fileIds.getOrNull(currentIndex + 1)?.let { putIfAbsent(it, DownloadPriority.Prefetch) }
+                // Two pages each way (Stage 7.0, download plan D1): swiping on quickly, in either direction of
+                // either pager, lands on media already on its way. The direction is the index's, whichever way
+                // the pager runs.
+                for (distance in 1..PREFETCH_DISTANCE) {
+                    fileIds.getOrNull(currentIndex - distance)?.let { putIfAbsent(it, DownloadPriority.Prefetch) }
+                    fileIds.getOrNull(currentIndex + distance)?.let { putIfAbsent(it, DownloadPriority.Prefetch) }
+                }
                 motion?.let { putIfAbsent(it, DownloadPriority.Prefetch) }
             }
         fileIds.getOrNull(currentIndex)?.let(shown::add)
@@ -124,8 +129,14 @@ internal class MediaDownloads(
     }
 
     private companion object {
-        /** How many pages away from the shown item downloads it asked for go on. */
-        const val KEEP_DISTANCE = 2
+        /** How many pages each way from the shown item prefetch at [DownloadPriority.Prefetch] (Stage 7.0, D1). */
+        const val PREFETCH_DISTANCE = 2
+
+        /**
+         * How many pages away from the shown item downloads it asked for go on: one past the prefetch, so turning
+         * back a page does not restart what the page before it had nearly finished.
+         */
+        const val KEEP_DISTANCE = 3
     }
 }
 

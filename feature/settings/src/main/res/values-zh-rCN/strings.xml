@@ -52,6 +52,8 @@
     <string name="settings_section_colors">颜色</string>
     <string name="settings_chat_appearance">对话外观</string>
     <string name="settings_section_chats">对话</string>
+    <string name="settings_media_douyin_style">抖音式媒体界面</string>
+    <string name="settings_media_douyin_style_summary">看图看视频时右侧竖排点赞、评论、收藏、转发；关掉则用原来的顶栏底栏</string>
     <string name="settings_chat_appearance_summary">%1$s 文字 · %2$s</string>
     <string name="settings_chat_wallpaper_row">对话壁纸</string>
     <string name="settings_chat_section_messages">消息</string>

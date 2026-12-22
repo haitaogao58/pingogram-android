@@ -10,7 +10,9 @@ import dev.kyralabs.pingogram.core.domain.model.MessageProperties
 import dev.kyralabs.pingogram.core.domain.model.ReactionType
 import dev.kyralabs.pingogram.core.domain.model.ReportOptionId
 import dev.kyralabs.pingogram.core.domain.model.Sticker
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.persistentListOf
 
 /**
  * What the user does to a message of the conversation (`REQUIREMENTS.md` FR-C6, FR-C7): what TDLib allows for it, its
@@ -134,6 +136,26 @@ interface MessageActionRepository {
         comment: FormattedText?,
         options: ForwardOptions,
     ): Outcome<Unit>
+
+    /**
+     * [forward] that also answers the ids of the copies it put into [toChatId], in the order of [messageIds] as
+     * forwarded, for a caller that must find them again (the media viewer's favorite star, Stage 7.0, which deletes
+     * exactly its copies when tapped again). The ids are the ones TDLib gives the copies as they are being sent; a
+     * copy's id can still change once Telegram accepts it, which the caller that keeps them follows. An
+     * implementation that cannot name the copies answers an empty list, which such a caller treats as a failure
+     * rather than keeping a favorite it cannot undo.
+     */
+    suspend fun forwardReturningIds(
+        fromChatId: Long,
+        messageIds: List<Long>,
+        toChatId: Long,
+        comment: FormattedText?,
+        options: ForwardOptions,
+    ): Outcome<ImmutableList<Long>> =
+        when (val result = forward(fromChatId, messageIds, toChatId, comment, options)) {
+            is Outcome.Success -> Outcome.Success(persistentListOf())
+            is Outcome.Failure -> result
+        }
 
     /**
      * Reports [messageIds] of chat [chatId] to Telegram's moderators: first with [ReportOptionId.Initial], then with

@@ -21,6 +21,7 @@ import dev.kyralabs.pingogram.core.domain.model.SendOptions
 import dev.kyralabs.pingogram.core.domain.model.Sticker
 import dev.kyralabs.pingogram.core.domain.repository.MessageActionRepository
 import dev.kyralabs.pingogram.core.tdlib.TdlibClient
+import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
@@ -221,7 +222,28 @@ class TdlibMessageActionRepository
             toChatId: Long,
             comment: FormattedText?,
             options: ForwardOptions,
-        ): Outcome<Unit> {
+        ): Outcome<Unit> = forwardCopies(fromChatId, messageIds, toChatId, comment, options).map {}
+
+        /**
+         * As [forward], answering the copies' ids as TDLib gives them in its answer: temporary ones while the copies
+         * are being sent, replaced by their final ids in `updateMessageSendSucceeded` (which
+         * `FileMediaFavoriteRepository` follows for the favorites it keeps).
+         */
+        override suspend fun forwardReturningIds(
+            fromChatId: Long,
+            messageIds: List<Long>,
+            toChatId: Long,
+            comment: FormattedText?,
+            options: ForwardOptions,
+        ): Outcome<ImmutableList<Long>> = forwardCopies(fromChatId, messageIds, toChatId, comment, options)
+
+        private suspend fun forwardCopies(
+            fromChatId: Long,
+            messageIds: List<Long>,
+            toChatId: Long,
+            comment: FormattedText?,
+            options: ForwardOptions,
+        ): Outcome<ImmutableList<Long>> {
             if (comment != null) {
                 val content = TdApi.InputMessageText(comment.toTdFormattedText(), null, false)
                 val sent = client.request(TdApi.SendMessage(toChatId, null, null, NOW, null, content))
@@ -244,12 +266,11 @@ class TdlibMessageActionRepository
                 }
 
                 is Outcome.Success -> {
-                    if (result.value.messages.any { it == null }) {
+                    val copies = result.value.messages
+                    if (copies.any { it == null }) {
                         NOT_FORWARDED
                     } else {
-                        Outcome.Success(
-                            Unit,
-                        )
+                        Outcome.Success(copies.map { checkNotNull(it).id }.toImmutableList())
                     }
                 }
             }

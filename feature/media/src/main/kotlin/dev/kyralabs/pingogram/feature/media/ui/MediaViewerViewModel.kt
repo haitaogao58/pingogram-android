@@ -11,24 +11,38 @@ import dev.kyralabs.pingogram.core.common.Dispatcher
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.Default
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
+import dev.kyralabs.pingogram.core.common.result.getOrNull
 import dev.kyralabs.pingogram.core.common.result.map
+import dev.kyralabs.pingogram.core.common.result.onFailure
 import dev.kyralabs.pingogram.core.common.result.onSuccess
 import dev.kyralabs.pingogram.core.common.time.WallClock
+import dev.kyralabs.pingogram.core.domain.model.Chat
 import dev.kyralabs.pingogram.core.domain.model.ChatMediaPage
 import dev.kyralabs.pingogram.core.domain.model.ChatType
 import dev.kyralabs.pingogram.core.domain.model.FileState
+import dev.kyralabs.pingogram.core.domain.model.FormattedText
+import dev.kyralabs.pingogram.core.domain.model.ForwardOptions
+import dev.kyralabs.pingogram.core.domain.model.MediaFavorite
 import dev.kyralabs.pingogram.core.domain.model.Message
 import dev.kyralabs.pingogram.core.domain.model.MessageContent
 import dev.kyralabs.pingogram.core.domain.model.MessageProperties
 import dev.kyralabs.pingogram.core.domain.model.MessageSender
+import dev.kyralabs.pingogram.core.domain.model.MessageThread
 import dev.kyralabs.pingogram.core.domain.model.PowerSaving
+import dev.kyralabs.pingogram.core.domain.model.ReactionType
+import dev.kyralabs.pingogram.core.domain.model.SendOptions
+import dev.kyralabs.pingogram.core.domain.model.User
 import dev.kyralabs.pingogram.core.domain.model.Video
 import dev.kyralabs.pingogram.core.domain.model.isRichMediaId
 import dev.kyralabs.pingogram.core.domain.model.richMediaMessageId
 import dev.kyralabs.pingogram.core.domain.repository.ChatMediaRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
+import dev.kyralabs.pingogram.core.domain.repository.MediaFavoriteRepository
+import dev.kyralabs.pingogram.core.domain.repository.MediaStyleRepository
 import dev.kyralabs.pingogram.core.domain.repository.MessageActionRepository
+import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
+import dev.kyralabs.pingogram.core.domain.repository.MessageThreadRepository
 import dev.kyralabs.pingogram.core.domain.repository.PowerSavingPolicy
 import dev.kyralabs.pingogram.core.domain.repository.SharedStorageRepository
 import dev.kyralabs.pingogram.core.domain.repository.UserRepository
@@ -41,10 +55,12 @@ import dev.kyralabs.pingogram.feature.media.ui.player.VideoKind
 import dev.kyralabs.pingogram.feature.media.ui.player.VideoPlayer
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
+import kotlinx.collections.immutable.PersistentMap
 import kotlinx.collections.immutable.PersistentSet
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.persistentSetOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +74,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -103,6 +120,13 @@ import javax.inject.Inject
  *   the viewer ([MediaViewerEffect.Close]).
  * - **Forward**: offered where TDLib allows it (never for protected content, `MediaDeletion` asks), it opens the
  *   forward sheet for the current item's message ([MediaViewerEffect.Forward]).
+ * - **The Douyin-style rail** (Stage 7.0, [MediaActions.douyinStyle], the saved [MediaStyleRepository] preference,
+ *   on by default): the heart toggles the user's ❤️ reaction where TDLib offers it (silently not where it does
+ *   not), the star favorites the current item — its whole album — into Saved Messages and unfavorites it by
+ *   deleting exactly those copies ([MediaFavoriteRepository] keeps the map), and the comment button opens the
+ *   item's thread in a drawer ([MediaCommentsState]) that sending a comment reloads. The loaded window's messages
+ *   are snapshots TDLib does not refresh here, so a heart or reply count changed from the rail is kept as a local
+ *   override over the snapshot. Turning the page closes the drawer.
  * - **Secret chats**: [isSecretChat], for which the screen keeps the window secure, as the conversation does.
  * - **Show in chat** opens the conversation at the current item's message ([MediaViewerEffect.ShowInChat]).
  * - **Items** are mapped on [dispatcher] by a [MediaItemMapper]: senders' names, and dates in the zone, the language
@@ -120,9 +144,13 @@ class MediaViewerViewModel internal constructor(
     private val savedStateHandle: SavedStateHandle,
     private val mediaRepository: ChatMediaRepository,
     fileRepository: FileRepository,
-    userRepository: UserRepository,
-    chatRepository: ChatRepository,
-    messageActions: MessageActionRepository,
+    private val userRepository: UserRepository,
+    private val chatRepository: ChatRepository,
+    private val messageActions: MessageActionRepository,
+    private val messageRepository: MessageRepository,
+    private val messageThreadRepository: MessageThreadRepository,
+    private val mediaStyleRepository: MediaStyleRepository,
+    private val mediaFavoriteRepository: MediaFavoriteRepository,
     clock: WallClock,
     timePatterns: TimePatterns,
     dispatcher: CoroutineDispatcher,
@@ -141,6 +169,10 @@ class MediaViewerViewModel internal constructor(
         userRepository: UserRepository,
         chatRepository: ChatRepository,
         messageActions: MessageActionRepository,
+        messageRepository: MessageRepository,
+        messageThreadRepository: MessageThreadRepository,
+        mediaStyleRepository: MediaStyleRepository,
+        mediaFavoriteRepository: MediaFavoriteRepository,
         clock: WallClock,
         timePatterns: TimePatterns,
         @Dispatcher(Default) dispatcher: CoroutineDispatcher,
@@ -157,6 +189,10 @@ class MediaViewerViewModel internal constructor(
         userRepository,
         chatRepository,
         messageActions,
+        messageRepository,
+        messageThreadRepository,
+        mediaStyleRepository,
+        mediaFavoriteRepository,
         clock,
         timePatterns,
         dispatcher,
@@ -181,6 +217,25 @@ class MediaViewerViewModel internal constructor(
         }
 
     private val revealedSpoilers = MutableStateFlow<PersistentSet<Long>>(persistentSetOf(route.messageId))
+
+    /**
+     * Hearts and reply counts changed from the rail (Stage 7.0), by item message id, over the loaded snapshots,
+     * which TDLib does not refresh in this viewer.
+     */
+    private val heartOverrides = MutableStateFlow<PersistentMap<Long, HeartState>>(persistentMapOf())
+    private val replyCountOverrides = MutableStateFlow<PersistentMap<Long, Int>>(persistentMapOf())
+
+    /** The items whose favorite or unfavorite is still running, by item message id. */
+    private val favoritePendingIds = MutableStateFlow<PersistentSet<Long>>(persistentSetOf())
+
+    /** The items whose heart toggle is still running; main thread only. */
+    private val heartPendingIds = mutableSetOf<Long>()
+
+    /** The comment drawer (Stage 7.0), of the item [commentsForId] names while it is open. */
+    private val commentsState = MutableStateFlow<MediaCommentsState>(MediaCommentsState.Closed)
+    private var commentsJob: Job? = null
+    private var commentsForId: Long? = null
+    private var commentsThread: MessageThread? = null
 
     /** The sides loading a page, and those whose last page failed; main thread only. */
     private val loadingEdges = mutableSetOf<Edge>()
@@ -261,8 +316,8 @@ class MediaViewerViewModel internal constructor(
             .onEach { knownFiles = it }
             .stateIn(viewModelScope, SharingStarted.Eagerly, persistentMapOf())
 
-    /** The titles of the chats that sent loaded media (channels, groups' anonymous admins), by id. */
-    private val senderChatTitles: Flow<ImmutableMap<Long, String>> =
+    /** The chats that sent loaded media (channels, groups' anonymous admins), by id: their titles and avatars. */
+    private val senderChats: Flow<ImmutableMap<Long, Chat>> =
         viewer
             .map { it.senderChatIds() }
             .distinctUntilChanged()
@@ -270,21 +325,42 @@ class MediaViewerViewModel internal constructor(
                 if (ids.isEmpty()) {
                     flowOf(persistentMapOf())
                 } else {
-                    combine(ids.map { id -> chatRepository.chat(id).map { chat -> id to chat?.title } }) { titles ->
-                        titles.mapNotNull { (id, title) -> title?.let { id to it } }.toMap().toImmutableMap()
+                    combine(ids.map { id -> chatRepository.chat(id).map { chat -> id to chat } }) { chats ->
+                        chats.mapNotNull { (id, chat) -> chat?.let { id to it } }.toMap().toImmutableMap()
                     }
                 }
             }.distinctUntilChanged()
 
-    /** The items, mapped on [dispatcher]. */
+    /** The items, mapped on [dispatcher], with the rail's heart and reply-count overrides over the snapshots. */
     private val listing: Flow<Listing> =
         combine(
             viewer,
             revealedSpoilers,
             userRepository.profiles,
-            senderChatTitles,
-        ) { viewer, revealed, users, titles ->
-            val items = viewer.window?.let { mapper.map(it, revealed, users, titles) } ?: persistentListOf()
+            senderChats,
+            combine(heartOverrides, replyCountOverrides) { hearts, replies -> hearts to replies },
+        ) { viewer, revealed, users, chats, overrides ->
+            val mapped = viewer.window?.let { mapper.map(it, revealed, users, chats) } ?: persistentListOf()
+            val (hearts, replies) = overrides
+            val items =
+                if (hearts.isEmpty() && replies.isEmpty()) {
+                    mapped
+                } else {
+                    mapped
+                        .map { item ->
+                            val heart = hearts[item.messageId]
+                            val replyCount = replies[item.messageId]
+                            if (heart == null && replyCount == null) {
+                                item
+                            } else {
+                                item.copy(
+                                    heartCount = heart?.count ?: item.heartCount,
+                                    heartChosen = heart?.chosen ?: item.heartChosen,
+                                    replyCount = replyCount ?: item.replyCount,
+                                )
+                            }
+                        }.toImmutableList()
+                }
             Listing(viewer.load, items, viewer.currentId)
         }.flowOn(dispatcher)
 
@@ -297,19 +373,54 @@ class MediaViewerViewModel internal constructor(
     /** The current item's message id while it is loaded. */
     private val currentId: Flow<Long?> = viewer.map { it.loadedCurrentId }.distinctUntilChanged()
 
-    /** What the toolbar offers for the current item. */
+    /** The current item's favorite entry, while it has one (Stage 7.0); eager, so the star is right at once. */
+    private val favoriteEntry: StateFlow<MediaFavorite?> =
+        currentId
+            .flatMapLatest { id ->
+                if (id == null) flowOf(null) else mediaFavoriteRepository.favorite(chatId, messageIdOf(id))
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Which chrome shows (Stage 7.0), the saved preference; Douyin-style until it is read, as it defaults. */
+    private val douyinStyle: StateFlow<Boolean> =
+        mediaStyleRepository.douyinStyle.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    /** What the rail shows beyond the toolbar's own offers: the chat's kind, the star, and the chrome. */
+    private val railActions: Flow<RailActions> =
+        combine(
+            chatRepository.chat(chatId),
+            favoriteEntry,
+            favoritePendingIds,
+            currentId,
+            douyinStyle,
+        ) { chat, favorite, pending, id, style ->
+            RailActions(
+                isChannel = (chat?.type as? ChatType.Supergroup)?.isChannel == true,
+                // The entry of the item before a page turn can still be here for a moment: only this item's counts.
+                isFavorite = favorite != null && id != null && favorite.messageId == messageIdOf(id),
+                favoritePending = id != null && id in pending,
+                douyinStyle = style,
+            )
+        }
+
+    /** What the toolbar and the rail offer for the current item. */
     private val actions: Flow<MediaActions> =
         combine(
             sharing.state(currentId),
             deletion.state(currentId),
-            deletion.canForward(currentId),
+            deletion.forwardAvailability(currentId),
             playback.speed,
-        ) { actions, deletion, canForward, speed ->
+            railActions,
+        ) { actions, deletion, availability, speed, rail ->
             actions.copy(
-                canForward = canForward,
+                canForward = availability == ForwardAvailability.Allowed,
                 canDelete = deletion.canDelete,
                 deleteConfirmation = deletion.confirmation,
                 speed = speed,
+                forwardAvailability = availability,
+                isChannel = rail.isChannel,
+                isFavorite = rail.isFavorite,
+                favoritePending = rail.favoritePending,
+                douyinStyle = rail.douyinStyle,
             )
         }
 
@@ -335,7 +446,14 @@ class MediaViewerViewModel internal constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), false)
 
     val uiState: StateFlow<MediaViewerUiState> =
-        combine(listing, files.map(::withoutProgress).distinctUntilChanged(), playback.state, actions, ::uiStateOf)
+        combine(
+            listing,
+            files.map(::withoutProgress).distinctUntilChanged(),
+            playback.state,
+            actions,
+            commentsState,
+            ::uiStateOf,
+        )
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS),
@@ -349,6 +467,8 @@ class MediaViewerViewModel internal constructor(
         }
         viewModelScope.launch { mediaRepository.deletedMessages(chatId).collect(::onDeleted) }
         viewModelScope.launch { powerSaving.collect { playback.setAutoplay(!it.noAutoplay) } }
+        // Stage 7.0: Douyin-style videos loop, the original chrome plays once.
+        viewModelScope.launch { douyinStyle.collect { playback.setLoopVideos(it) } }
         viewModelScope.launch {
             combine(viewer, files, heldLivePhoto, ::Triple).collect { (viewer, files, held) ->
                 focus(viewer, files, held)
@@ -428,6 +548,30 @@ class MediaViewerViewModel internal constructor(
             is MediaViewerEvent.StoragePermissionResult -> {
                 sharing.permission.onResult(event.granted)
             }
+
+            MediaViewerEvent.ToggleHeart -> {
+                toggleHeart()
+            }
+
+            MediaViewerEvent.ToggleFavorite -> {
+                toggleFavorite()
+            }
+
+            MediaViewerEvent.OpenComments -> {
+                openComments()
+            }
+
+            MediaViewerEvent.CloseComments -> {
+                closeComments()
+            }
+
+            is MediaViewerEvent.SendComment -> {
+                sendComment(event.text)
+            }
+
+            MediaViewerEvent.ToggleMediaStyle -> {
+                toggleMediaStyle()
+            }
         }
     }
 
@@ -452,6 +596,282 @@ class MediaViewerViewModel internal constructor(
     private fun makeSticker(fileId: Int) {
         val content = uiState.value as? MediaViewerUiState.Content
         if (content?.actions?.canSave == true) effectChannel.trySend(MediaViewerEffect.MakeSticker(fileId))
+    }
+
+    /** The loaded message of the current item; null while there is none. */
+    private fun currentMessage(): Message? {
+        val state = viewer.value
+        return state.window?.messages?.firstOrNull { it.id == state.currentId }
+    }
+
+    /**
+     * The rail's heart (Stage 7.0): the user's ❤️ reaction on the current item goes on or comes off. Adding first
+     * asks TDLib which reactions the message offers: where the heart is not among them (a channel or group that
+     * does not offer it), the tap does nothing at all rather than failing loudly. The count moves at once, as a
+     * local override over the snapshot, and moves back where TDLib refuses the change.
+     */
+    private fun toggleHeart() {
+        val message = currentMessage() ?: return
+        if (!heartPendingIds.add(message.id)) return
+        val previous = heartOverrides.value[message.id]
+        val snapshot = message.interactionInfo.heartReaction()
+        val chosen = previous?.chosen ?: snapshot?.isChosen ?: false
+        val count = previous?.count ?: snapshot?.totalCount ?: 0
+        viewModelScope.launch {
+            try {
+                val realId = messageIdOf(message.id)
+                val emoji = if (chosen) HEART_EMOJI else availableHeartEmoji(realId) ?: return@launch
+                heartOverrides.update {
+                    it.putting(message.id, HeartState((count + if (chosen) -1 else 1).coerceAtLeast(0), !chosen))
+                }
+                val result =
+                    if (chosen) {
+                        messageActions.removeReaction(chatId, realId, ReactionType.Emoji(emoji))
+                    } else {
+                        messageActions.addReaction(chatId, realId, ReactionType.Emoji(emoji))
+                    }
+                if (result is Outcome.Failure) {
+                    heartOverrides.update { overrides ->
+                        if (previous == null) {
+                            overrides.removing(message.id)
+                        } else {
+                            overrides.putting(message.id, previous)
+                        }
+                    }
+                }
+            } finally {
+                heartPendingIds.remove(message.id)
+            }
+        }
+    }
+
+    /** The heart emoji as TDLib offers it for message [messageId]; null where it does not offer it. */
+    private suspend fun availableHeartEmoji(messageId: Long): String? {
+        val available = messageActions.availableReactions(chatId, messageId).getOrNull() ?: return null
+        return (available.top + available.recent + available.popular)
+            .filterIsInstance<ReactionType.Emoji>()
+            .firstOrNull { it.emoji.isHeartEmoji() }
+            ?.emoji
+    }
+
+    /**
+     * The rail's star (Stage 7.0): favorites the current item into Saved Messages, or unfavorites it. An album
+     * favorites and unfavorites as a whole. Where TDLib says the message cannot be forwarded (protected content),
+     * nothing is attempted: the rail shows the star dimmed with its reason. A failure leaves the star as it was,
+     * with a snackbar saying why.
+     */
+    private fun toggleFavorite() {
+        val message = currentMessage() ?: return
+        if (message.id in favoritePendingIds.value) return
+        favoritePendingIds.update { it.adding(message.id) }
+        viewModelScope.launch {
+            try {
+                val entry = mediaFavoriteRepository.favorite(chatId, messageIdOf(message.id)).first()
+                when {
+                    entry != null -> unfavorite(entry)
+                    deletion.availability(message.id) == ForwardAvailability.Blocked -> Unit
+                    else -> favorite(message)
+                }
+            } finally {
+                favoritePendingIds.update { it.removing(message.id) }
+            }
+        }
+    }
+
+    /** Forwards [message] (its whole album) into Saved Messages and keeps the map to the copies. */
+    private suspend fun favorite(message: Message) {
+        val album = albumMessages(message)
+        val ids = album.map { messageIdOf(it.id) }.distinct()
+        val myId = userRepository.myUserId.value ?: return
+        val savedChat =
+            when (val result = chatRepository.privateChat(myId)) {
+                is Outcome.Success -> result.value
+                is Outcome.Failure -> return effectChannel.showError(result.error)
+            }
+        val copies =
+            when (
+                val result =
+                    messageActions.forwardReturningIds(chatId, ids, savedChat.id, null, ForwardOptions())
+            ) {
+                is Outcome.Success -> result.value
+                is Outcome.Failure -> return effectChannel.showError(result.error)
+            }
+        if (copies.isEmpty()) {
+            // Forwarded, but the copies cannot be named, so the favorite could never be undone: not kept.
+            effectChannel.showError(DomainError.SendingNotAllowed)
+            return
+        }
+        var kept = true
+        for (id in ids) {
+            val saved = mediaFavoriteRepository.save(MediaFavorite(chatId, id, savedChat.id, copies))
+            if (saved is Outcome.Failure) kept = false
+        }
+        if (!kept) {
+            // The map could not be written: take the copies back out rather than leave a favorite the star
+            // does not know.
+            messageActions.delete(savedChat.id, copies, forEveryone = false)
+            mediaFavoriteRepository.removeBySaved(savedChat.id, copies)
+            effectChannel.showError(DomainError.Unknown(code = 0, message = "Favorite not saved"))
+        }
+    }
+
+    /** Deletes the copies [entry] names from Saved Messages and drops the map to them, the album's entries too. */
+    private suspend fun unfavorite(entry: MediaFavorite) {
+        val deleted = messageActions.delete(entry.savedChatId, entry.savedMessageIds, forEveryone = false)
+        if (deleted is Outcome.Failure && deleted.error != DomainError.NotFound) {
+            // The copies are still there: the star stays lit.
+            effectChannel.showError(deleted.error)
+            return
+        }
+        mediaFavoriteRepository
+            .removeBySaved(entry.savedChatId, entry.savedMessageIds)
+            .onFailure(effectChannel::showError)
+    }
+
+    /** The loaded messages of [message]'s album, itself among them; just it where it stands alone. */
+    private fun albumMessages(message: Message): List<Message> {
+        if (message.mediaAlbumId == 0L) return listOf(message)
+        val album = viewer.value.window?.messages?.filter { it.mediaAlbumId == message.mediaAlbumId }.orEmpty()
+        return album.ifEmpty { listOf(message) }
+    }
+
+    /**
+     * The comment drawer opens for the current item (Stage 7.0): no thread (a null reply count) is
+     * [MediaCommentsState.Unavailable] at once; else the thread loads, and a thread TDLib does not know is
+     * unavailable too.
+     */
+    private fun openComments() {
+        val message = currentMessage() ?: return
+        if (commentsForId == message.id && commentsState.value != MediaCommentsState.Closed) return
+        commentsForId = message.id
+        commentsThread = null
+        if (message.interactionInfo?.replyCount == null) {
+            commentsState.value = MediaCommentsState.Unavailable
+            return
+        }
+        commentsState.value = MediaCommentsState.Loading
+        commentsJob?.cancel()
+        commentsJob =
+            viewModelScope.launch {
+                when (val result = messageThreadRepository.thread(chatId, messageIdOf(message.id))) {
+                    is Outcome.Success -> {
+                        commentsThread = result.value
+                        refreshComments(message.id, result.value)
+                    }
+
+                    is Outcome.Failure -> {
+                        if (result.error != DomainError.NotFound) effectChannel.showError(result.error)
+                        if (commentsForId == message.id) commentsState.value = MediaCommentsState.Unavailable
+                    }
+                }
+            }
+    }
+
+    /** The drawer closes, and its loading with it; turning the page closes it too. */
+    private fun closeComments() {
+        commentsJob?.cancel()
+        commentsJob = null
+        commentsForId = null
+        commentsThread = null
+        commentsState.value = MediaCommentsState.Closed
+    }
+
+    /**
+     * The newest page of [thread]'s comments into the drawer of item [itemId], oldest first: the history's newest
+     * page ([MessageRepository.loadNewest], a page of fifty), reversed from the history's newest-first order.
+     */
+    private suspend fun refreshComments(
+        itemId: Long,
+        thread: MessageThread,
+    ) {
+        val loaded = messageRepository.loadNewest(thread.chatId, thread.topic)
+        if (loaded is Outcome.Failure) {
+            effectChannel.showError(loaded.error)
+            if (commentsForId == itemId) commentsState.value = MediaCommentsState.Unavailable
+            return
+        }
+        val history = messageRepository.history(thread.chatId, thread.topic).first()
+        val comments = mapComments(history.messages.take(COMMENTS_PAGE).reversed())
+        if (commentsForId != itemId) return
+        commentsState.value =
+            if (comments.isEmpty()) MediaCommentsState.Empty else MediaCommentsState.Loaded(comments)
+    }
+
+    /** The drawer's items for [messages]: names and avatars looked up, text and picture from the content. */
+    private suspend fun mapComments(messages: List<Message>): ImmutableList<MediaCommentItem> {
+        val users = userRepository.profiles.first()
+        val chats =
+            messages
+                .mapNotNull { (it.sender as? MessageSender.Chat)?.chatId }
+                .distinct()
+                .mapNotNull { id -> chatRepository.knownChat(id)?.let { id to it } }
+                .toMap()
+        return messages
+            .map { message ->
+                MediaCommentItem(
+                    id = message.id,
+                    sender = commentSenderName(message.sender, users, chats),
+                    text = message.content.commentText,
+                    date = mapper.formatDate(message.date),
+                    avatarFileId = senderAvatarFileId(message.sender, users, chats),
+                    imageFileId = message.content.commentImageFileId,
+                )
+            }.toImmutableList()
+    }
+
+    /** A comment's sender in words: a user's full name, a chat's title, "Someone" while neither is known. */
+    private fun commentSenderName(
+        sender: MessageSender,
+        users: Map<Long, User>,
+        chats: Map<Long, Chat>,
+    ): String =
+        when (sender) {
+            is MessageSender.User -> {
+                users[sender.userId]
+                    ?.let { user -> listOf(user.firstName, user.lastName).filter(String::isNotBlank).joinToString(" ") }
+                    ?.takeIf(String::isNotBlank)
+            }
+
+            is MessageSender.Chat -> {
+                chats[sender.chatId]?.title?.takeIf(String::isNotBlank)
+            }
+        } ?: "Someone"
+
+    /** A comment sent from the drawer: into the open thread, whose list and the item's count then refresh. */
+    private fun sendComment(text: String) {
+        val itemId = commentsForId ?: return
+        val thread = commentsThread ?: return
+        val trimmed = text.trim()
+        if (trimmed.isEmpty()) return
+        viewModelScope.launch {
+            val sent =
+                messageRepository.sendText(
+                    thread.chatId,
+                    FormattedText(trimmed, persistentListOf()),
+                    SendOptions(topic = thread.topic),
+                )
+            when (sent) {
+                is Outcome.Failure -> {
+                    effectChannel.showError(sent.error)
+                }
+
+                is Outcome.Success -> {
+                    val base =
+                        replyCountOverrides.value[itemId]
+                            ?: currentMessage()?.takeIf { it.id == itemId }?.interactionInfo?.replyCount
+                            ?: 0
+                    replyCountOverrides.update { it.putting(itemId, base + 1) }
+                    if (commentsForId == itemId) refreshComments(itemId, thread)
+                }
+            }
+        }
+    }
+
+    /** The chrome switch (Stage 7.0): the other chrome, saved so Settings → Appearance and the next visit agree. */
+    private fun toggleMediaStyle() {
+        viewModelScope.launch {
+            mediaStyleRepository.setDouyinStyle(!douyinStyle.value).onFailure(effectChannel::showError)
+        }
     }
 
     /**
@@ -486,6 +906,7 @@ class MediaViewerViewModel internal constructor(
         val state = viewer.value
         val isLoaded = (state.window?.indexOf(messageId) ?: -1) >= 0
         if (messageId == state.currentId || !isLoaded) return
+        closeComments()
         viewer.value = state.copy(currentId = messageId)
         savedStateHandle[KEY_CURRENT] = messageId
         failedEdges.clear()
@@ -584,9 +1005,15 @@ class MediaViewerViewModel internal constructor(
             window.messages
                 .mapNotNull { (it.sender as? MessageSender.User)?.userId?.let(users::knownUser) }
                 .associateBy { it.id }
-        val titles = viewer.senderChatIds().mapNotNull { id -> chats.knownChat(id)?.let { id to it.title } }.toMap()
-        val items = mapper.map(window, revealedSpoilers.value, senders, titles)
-        return uiStateOf(Listing(viewer.load, items, viewer.currentId), persistentMapOf(), null, MediaActions())
+        val senderChats = viewer.senderChatIds().mapNotNull { id -> chats.knownChat(id)?.let { id to it } }.toMap()
+        val items = mapper.map(window, revealedSpoilers.value, senders, senderChats)
+        return uiStateOf(
+            Listing(viewer.load, items, viewer.currentId),
+            persistentMapOf(),
+            null,
+            MediaActions(),
+            MediaCommentsState.Closed,
+        )
     }
 
     /**
@@ -698,6 +1125,7 @@ class MediaViewerViewModel internal constructor(
         val ids = deleted + richMedia
         val next = state.without(ids)
         if (next != state) {
+            if (next.currentId != state.currentId) closeComments()
             viewer.value = next
             savedStateHandle[KEY_CURRENT] = next.currentId
         }
@@ -762,6 +1190,9 @@ class MediaViewerViewModel internal constructor(
         /** How close to either end of what is loaded the current item comes before the next page there loads. */
         const val PREFETCH_DISTANCE = 5
 
+        /** How many comments the drawer loads at once: the history's page, its newest fifty. */
+        const val COMMENTS_PAGE = 50
+
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
 }
@@ -772,6 +1203,20 @@ class MediaViewerViewModel internal constructor(
  */
 private fun MessageProperties.forItem(id: Long): MessageProperties =
     if (isRichMediaId(id)) copy(canBeDeletedOnlyForSelf = false, canBeDeletedForAllUsers = false) else this
+
+/** A heart changed from the rail (Stage 7.0): its count now, and whether the user is one of them. */
+private data class HeartState(
+    val count: Int,
+    val chosen: Boolean,
+)
+
+/** What the Douyin-style rail shows of the current item beyond the toolbar's offers (Stage 7.0). */
+private data class RailActions(
+    val isChannel: Boolean,
+    val isFavorite: Boolean,
+    val favoritePending: Boolean,
+    val douyinStyle: Boolean,
+)
 
 /** What is loaded: the first page, its failure, nothing to show, or the media loaded so far. */
 private sealed interface MediaLoad {
@@ -815,12 +1260,15 @@ private data class Viewer(
     /** Nothing but message [messageId] is loaded, or nothing at all. */
     fun showsNothingBut(messageId: Long): Boolean = window?.messages.orEmpty().all { it.id == messageId }
 
-    /** The files of the current item and its neighbours, which the viewer follows. */
+    /**
+     * The files of the current item and the two pages each way of it, which the viewer follows: the prefetched
+     * pages' files among them, or their states would stay unknown and the prefetch never be asked for (Stage 7.0).
+     */
     fun nearbyFileIds(): Set<Int> {
         val window = window
         val index = window?.indexOf(currentId) ?: -1
         if (window == null || index < 0) return emptySet()
-        return (index - 1..index + 1)
+        return (index - 2..index + 2)
             .mapNotNull {
                 window.messages
                     .getOrNull(it)
@@ -873,12 +1321,13 @@ private enum class Edge {
     Newer,
 }
 
-/** The state of [listing], with the [files], the [playback] and the [actions] of the moment. */
+/** The state of [listing], with the [files], the [playback], the [actions] and the [comments] of the moment. */
 private fun uiStateOf(
     listing: Listing,
     files: ImmutableMap<Int, FileState>,
     playback: VideoPlayback?,
     actions: MediaActions,
+    comments: MediaCommentsState,
 ): MediaViewerUiState =
     when (val load = listing.load) {
         MediaLoad.Loading -> {
@@ -905,6 +1354,7 @@ private fun uiStateOf(
                     files = files,
                     playback = playback,
                     actions = actions,
+                    comments = comments,
                 )
             }
         }

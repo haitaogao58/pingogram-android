@@ -69,6 +69,8 @@
          text size and the corners, e.g. "110% text · Very rounded" (the wallpaper has its own row) -->
     <string name="settings_chat_appearance">Chat appearance</string>
     <string name="settings_section_chats">Chats</string>
+    <string name="settings_media_douyin_style">Douyin-style media viewer</string>
+    <string name="settings_media_douyin_style_summary">Photos and videos with a side rail for likes, comments, favorites and forwarding; off for the original bars</string>
     <string name="settings_chat_appearance_summary">%1$s text · %2$s</string>
     <!-- Settings → Appearance → Chats: the row that opens the account's wallpaper page, its summary what conversations show. -->
     <string name="settings_chat_wallpaper_row">Chat wallpaper</string>

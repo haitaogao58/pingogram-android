@@ -161,6 +161,14 @@ internal class MediaPlayback(
         publish()
     }
 
+    /**
+     * Stage 7.0：抖音版视频循环、原版播一次。ViewModel 按 actions.douyinStyle 调用；
+     * 切换不重建播放器、不丢进度（只改 Exo repeatMode）。
+     */
+    fun setLoopVideos(loop: Boolean) {
+        player.setLoopVideos(loop)
+    }
+
     /** Plays videos without sound, or with it again; GIFs never have any. */
     fun setMuted(muted: Boolean) {
         if (muted == this.muted) return

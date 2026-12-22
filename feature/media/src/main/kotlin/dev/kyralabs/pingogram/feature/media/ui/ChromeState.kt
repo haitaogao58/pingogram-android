@@ -44,3 +44,17 @@ internal fun pageTap(
             if (!chrome.visible) onEvent(MediaViewerEvent.ControlsHidden)
         }
     }
+
+/**
+ * Stage 7.0 抖音版点按：剧透先揭示；视频点按暂停/继续（抖音同款，chrome 常驻不显隐）；
+ * 图片/GIF 点按无动作（缩放走捏合/双击，翻页走竖滑）。
+ */
+internal fun douyinPageTap(
+    item: MediaItem,
+    onEvent: (MediaViewerEvent) -> Unit,
+): () -> Unit =
+    when {
+        item.isHidden -> ({ onEvent(MediaViewerEvent.RevealSpoiler(item.messageId)) })
+        item.media is ViewerMedia.Clip -> ({ onEvent(MediaViewerEvent.PlayPause) })
+        else -> ({})
+    }

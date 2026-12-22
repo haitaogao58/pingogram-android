@@ -20,6 +20,7 @@ import dev.kyralabs.pingogram.core.data.repository.FileBirthdayReminderRepositor
 import dev.kyralabs.pingogram.core.data.repository.FileBookmarkRepository
 import dev.kyralabs.pingogram.core.data.repository.FileChatNoteRepository
 import dev.kyralabs.pingogram.core.data.repository.FileChatOpeningsRepository
+import dev.kyralabs.pingogram.core.data.repository.FileMediaFavoriteRepository
 import dev.kyralabs.pingogram.core.data.repository.FileMiniAppConsentRepository
 import dev.kyralabs.pingogram.core.data.repository.FileReminderRepository
 import dev.kyralabs.pingogram.core.data.repository.FileSnippetRepository
@@ -203,6 +204,7 @@ import dev.kyralabs.pingogram.core.domain.repository.KeywordHitRepository
 import dev.kyralabs.pingogram.core.domain.repository.LinkRepository
 import dev.kyralabs.pingogram.core.domain.repository.LoginEmailRepository
 import dev.kyralabs.pingogram.core.domain.repository.MentionRepository
+import dev.kyralabs.pingogram.core.domain.repository.MediaFavoriteRepository
 import dev.kyralabs.pingogram.core.domain.repository.MessageActionRepository
 import dev.kyralabs.pingogram.core.domain.repository.MessageInteractionRepository
 import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
@@ -612,6 +614,9 @@ interface RepositoryModule {
 
     @Binds
     fun bookmarkRepository(repository: FileBookmarkRepository): BookmarkRepository
+
+    @Binds
+    fun mediaFavoriteRepository(repository: FileMediaFavoriteRepository): MediaFavoriteRepository
 
     @Binds
     fun snippetRepository(repository: FileSnippetRepository): SnippetRepository

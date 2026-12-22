@@ -42,6 +42,8 @@ sealed interface MediaViewerUiState {
      *   ([ViewerMedia.fileId]) and a photo's other sizes; a file TDLib has not reported yet is missing.
      * @property playback the video or GIF in the player; null when none is.
      * @property actions what the toolbar offers for the current item: Share, Save, Delete, and in its menu Copy.
+     * @property comments the Douyin-style chrome's comment drawer for the current item (Stage 7.0); [Closed] while
+     *   it is not open, and again once the page turns.
      */
     data class Content(
         val items: ImmutableList<MediaItem>,
@@ -50,6 +52,7 @@ sealed interface MediaViewerUiState {
         val files: ImmutableMap<Int, FileState> = persistentMapOf(),
         val playback: VideoPlayback? = null,
         val actions: MediaActions = MediaActions(),
+        val comments: MediaCommentsState = MediaCommentsState.Closed,
     ) : MediaViewerUiState {
         val current: MediaItem get() = items[currentIndex]
     }
@@ -68,6 +71,15 @@ sealed interface MediaViewerUiState {
  * @property pending the action waiting for the item's file to download, or copying it into the gallery; null if none.
  * @property showsStorageRationale Android 8–9: why saving needs the storage permission shows, before asking for it.
  * @property deleteConfirmation the confirmation before the current item is deleted, while it shows; null otherwise.
+ * @property forwardAvailability whether the current item may be forwarded, in three states (Stage 7.0): the
+ *   Douyin-style rail always shows Forward, so not knowing yet ([ForwardAvailability.Unknown]) must not read as
+ *   forbidden. [canForward] keeps its old meaning for the original toolbar: true only where forwarding is allowed.
+ * @property isChannel the chat is a channel, for the rail's "the channel does not allow forwarding" wording where
+ *   [forwardAvailability] is [ForwardAvailability.Blocked]; false while the chat is not known.
+ * @property isFavorite the current item is favorited: its copies are in Saved Messages and the star is lit.
+ * @property favoritePending a favorite or unfavorite of the current item is still running: the star waits.
+ * @property douyinStyle which chrome shows (Stage 7.0): the Douyin-style rail, or the original bars and toolbar.
+ *   The saved preference, on by default; both chromes share this state and the one view model behind it.
  */
 @Immutable
 data class MediaActions(
@@ -79,7 +91,24 @@ data class MediaActions(
     val pending: MediaAction? = null,
     val showsStorageRationale: Boolean = false,
     val deleteConfirmation: DeleteConfirmation? = null,
+    val forwardAvailability: ForwardAvailability = ForwardAvailability.Unknown,
+    val isChannel: Boolean = false,
+    val isFavorite: Boolean = false,
+    val favoritePending: Boolean = false,
+    val douyinStyle: Boolean = true,
 )
+
+/** Whether the current item may be forwarded, as TDLib has answered so far (Stage 7.0). */
+enum class ForwardAvailability {
+    /** TDLib has not answered yet (or the answer failed): show Forward neither lit nor forbidden. */
+    Unknown,
+
+    /** TDLib says the message can be forwarded. */
+    Allowed,
+
+    /** TDLib says it cannot: protected content, a secret chat, a message still being sent, and the like. */
+    Blocked,
+}
 
 /** What the toolbar does with the current item's file. */
 enum class MediaAction {
@@ -120,6 +149,18 @@ enum class DeleteScope {
  * @property caption its caption; empty if none.
  * @property isHidden a spoiler not revealed yet: it shows blurred until tapped. The opened item is revealed: tapping it
  *   in the conversation was the choice to see it.
+ * @property senderAvatarFileId the sender's avatar file (Stage 7.0, the Douyin-style rail's top button); null where
+ *   the sender has no photo or is not known yet.
+ * @property senderChatId the chat tapping the avatar opens: the sending channel's or group's, or the sender's
+ *   private chat (whose id is the user's); null where the sender is not known.
+ * @property viewCount how often the message was viewed; null where Telegram does not count views for it.
+ * @property forwardCount how often it was forwarded; null on the same terms as [viewCount].
+ * @property replyCount its comments or replies; null where it has no thread (a channel without a discussion group,
+ *   most group and private messages): the rail then says comments are not open rather than showing a count.
+ * @property heartCount how many ❤️ reactions it has, the rail's heart count.
+ * @property heartChosen the user is one of them: the heart is lit.
+ * @property mediaAlbumId the album it belongs to, consecutive items sharing one; 0 where it stands alone. The
+ *   rail's segment bar counts an album's items, and favoriting takes the whole album.
  */
 @Immutable
 data class MediaItem(
@@ -129,8 +170,59 @@ data class MediaItem(
     val date: String,
     val caption: FormattedText,
     val isHidden: Boolean,
+    val senderAvatarFileId: Int? = null,
+    val senderChatId: Long? = null,
+    val viewCount: Int? = null,
+    val forwardCount: Int? = null,
+    val replyCount: Int? = null,
+    val heartCount: Int = 0,
+    val heartChosen: Boolean = false,
+    val mediaAlbumId: Long = 0,
 ) {
     override fun toString() = "MediaItem(messageId=$messageId, media=${media::class.simpleName}, …)"
+}
+
+/**
+ * One comment (or reply) in the Douyin-style chrome's drawer (Stage 7.0): who sent it, what it says, and when.
+ *
+ * @property sender the sender's name in words, a user's full name or a chat's title; "Someone" while unknown.
+ * @property text its text or caption; empty for media without one, which [imageFileId] then carries alone.
+ * @property date when it was sent, worded as [MediaItem.date] is.
+ * @property avatarFileId the sender's avatar file; null where they have no photo or are not known yet.
+ * @property imageFileId a picture of its media to show small (a photo's smallest size, a video's or sticker's
+ *   thumbnail); null for a text comment.
+ */
+@Immutable
+data class MediaCommentItem(
+    val id: Long,
+    val sender: String,
+    val text: String,
+    val date: String,
+    val avatarFileId: Int? = null,
+    val imageFileId: Int? = null,
+) {
+    override fun toString() = "MediaCommentItem(id=$id, …)"
+}
+
+/** The comment drawer of the current item (Stage 7.0), in [MediaViewerUiState.Content.comments]. */
+@Immutable
+sealed interface MediaCommentsState {
+    /** The drawer is not open. */
+    data object Closed : MediaCommentsState
+
+    /** It is open and its comments are loading. */
+    data object Loading : MediaCommentsState
+
+    /** The message has no comments to open: the author did not open them, or the thread is gone. */
+    data object Unavailable : MediaCommentsState
+
+    /** Comments are open and nobody has written one yet: the first is there for the taking. */
+    data object Empty : MediaCommentsState
+
+    /** The comments, oldest first; the newest page of them where there are more than a page. */
+    data class Loaded(
+        val comments: ImmutableList<MediaCommentItem>,
+    ) : MediaCommentsState
 }
 
 /** What an item shows: its size in pixels, the blurred [minithumbnail] until it loads, and the [fileId] it plays. */
@@ -313,6 +405,29 @@ sealed interface MediaViewerEvent {
 
     /** Forward was tapped: the forward sheet opens for the current item's message. */
     data object Forward : MediaViewerEvent
+
+    /** The rail's heart was tapped (Stage 7.0): the user's heart reaction on the current item goes on or off. */
+    data object ToggleHeart : MediaViewerEvent
+
+    /**
+     * The rail's star was tapped (Stage 7.0): the current item (its whole album, where it has one) is forwarded
+     * into Saved Messages, or the copies an earlier tap put there are deleted again.
+     */
+    data object ToggleFavorite : MediaViewerEvent
+
+    /** The rail's comment button was tapped: the drawer opens and the current item's comments load. */
+    data object OpenComments : MediaViewerEvent
+
+    /** The comment drawer was closed. */
+    data object CloseComments : MediaViewerEvent
+
+    /** A comment of [text] was sent from the drawer: it goes into the current item's thread, which then reloads. */
+    data class SendComment(
+        val text: String,
+    ) : MediaViewerEvent
+
+    /** The chrome switch was tapped: Douyin-style and the original bars trade places, and the choice is saved. */
+    data object ToggleMediaStyle : MediaViewerEvent
 
     /** "Make a sticker" was chosen for the current photo, of file [fileId] (boards 14a, 14b). */
     data class MakeSticker(

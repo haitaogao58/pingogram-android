@@ -75,6 +75,9 @@ internal class ExoVideoPlayer
         /** How fast a video plays ([setSpeed]); GIFs always play at their own pace. */
         private var speed = 1f
 
+        /** Stage 7.0 抖音版视频循环（[setLoopVideos]）；原版播一次。 */
+        private var loopVideos = false
+
         override var listener: VideoPlayer.Listener? = null
 
         private val playerListener =
@@ -152,6 +155,13 @@ internal class ExoVideoPlayer
             if (kind == VideoKind.Video) player?.setPlaybackSpeed(speed)
         }
 
+        override fun setLoopVideos(loop: Boolean) {
+            loopVideos = loop
+            if (kind == VideoKind.Video) {
+                player?.repeatMode = if (loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+            }
+        }
+
         override fun stop() {
             pending = Pending()
             player?.run {
@@ -176,8 +186,10 @@ internal class ExoVideoPlayer
             kind: VideoKind,
         ) {
             if (this.kind != kind) {
-                player.setUp(kind)
+                player.setUp(kind, loopVideos)
                 this.kind = kind
+            } else if (kind == VideoKind.Video) {
+                player.repeatMode = if (loopVideos) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
             }
             if (kind == VideoKind.Video) player.volume = if (isMuted) 0f else 1f
             player.setPlaybackSpeed(if (kind == VideoKind.Video) speed else 1f)
@@ -261,11 +273,15 @@ private fun Handler.releaseLater(player: ExoPlayer) {
 private const val RELEASE_DELAY_MILLIS = 1_000L
 
 /** A video with its sound and audio focus, once; a GIF silent, without audio focus, in a loop. */
-private fun ExoPlayer.setUp(kind: VideoKind) {
+private fun ExoPlayer.setUp(
+    kind: VideoKind,
+    loopVideos: Boolean = false,
+) {
     val isGif = kind == VideoKind.Gif
     setAudioAttributes(MOVIE_ATTRIBUTES, !isGif)
     volume = if (isGif) 0f else 1f
-    repeatMode = if (isGif) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
+    // GIF 恒循环；视频仅抖音版循环（Stage 7.0），原版播一次。
+    repeatMode = if (isGif || loopVideos) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
     trackSelectionParameters =
         trackSelectionParameters
             .buildUpon()

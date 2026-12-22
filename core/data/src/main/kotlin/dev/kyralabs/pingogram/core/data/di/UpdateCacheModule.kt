@@ -10,6 +10,7 @@ import dev.kyralabs.pingogram.core.data.repository.FileBirthdayReminderRepositor
 import dev.kyralabs.pingogram.core.data.repository.FileBookmarkRepository
 import dev.kyralabs.pingogram.core.data.repository.FileChatNoteRepository
 import dev.kyralabs.pingogram.core.data.repository.FileChatOpeningsRepository
+import dev.kyralabs.pingogram.core.data.repository.FileMediaFavoriteRepository
 import dev.kyralabs.pingogram.core.data.repository.FileMiniAppConsentRepository
 import dev.kyralabs.pingogram.core.data.repository.FileReminderRepository
 import dev.kyralabs.pingogram.core.data.repository.FileSnippetRepository
@@ -149,6 +150,11 @@ interface UpdateCacheModule {
     @Binds
     @IntoSet
     fun bookmarkCache(repository: FileBookmarkRepository): TdlibUpdateCache
+
+    /** Not a cache of TDLib's state: it follows the favorite copies' ids and deletes the map when it logs out. */
+    @Binds
+    @IntoSet
+    fun mediaFavoriteCache(repository: FileMediaFavoriteRepository): TdlibUpdateCache
 
     /** Not a cache of TDLib's state: it deletes the account's snippets when it logs out. */
     @Binds

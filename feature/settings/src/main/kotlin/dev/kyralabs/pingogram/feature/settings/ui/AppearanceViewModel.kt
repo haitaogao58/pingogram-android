@@ -17,6 +17,7 @@ import dev.kyralabs.pingogram.core.domain.model.ThemeMode
 import dev.kyralabs.pingogram.core.domain.repository.AppearanceRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatListSettings
 import dev.kyralabs.pingogram.core.domain.repository.ChatListSettingsRepository
+import dev.kyralabs.pingogram.core.domain.repository.MediaStyleRepository
 import dev.kyralabs.pingogram.core.domain.repository.WallpaperRepository
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -34,13 +35,15 @@ sealed interface AppearanceUiState {
     data object Loading : AppearanceUiState
 
     /**
-     * The [settings], how the chat list looks: its story rings and chat type icons ([chatList]), and the account's
-     * wallpapers for the "Chat wallpaper" row's summary ([wallpapers]).
+     * The [settings], how the chat list looks: its story rings and chat type icons ([chatList]), the account's
+     * wallpapers for the "Chat wallpaper" row's summary ([wallpapers]), and which chrome the media viewer wears
+     * ([douyinStyle], Stage 7.0).
      */
     data class Content(
         val settings: AppearanceSettings,
         val chatList: ChatListSettings = ChatListSettings(),
         val wallpapers: AccountWallpapers = AccountWallpapers(),
+        val douyinStyle: Boolean = true,
     ) : AppearanceUiState
 }
 
@@ -88,6 +91,11 @@ sealed interface AppearanceEvent {
         val show: Boolean,
     ) : AppearanceEvent
 
+    /** "Douyin-style media viewer" turned on or off (Stage 7.0). */
+    data class SetDouyinStyle(
+        val enabled: Boolean,
+    ) : AppearanceEvent
+
     /** "Reset": the look's settings back to their defaults ([AppearanceSettings]'s). */
     data object Reset : AppearanceEvent
 
@@ -119,14 +127,17 @@ class AppearanceViewModel
         private val appearanceRepository: AppearanceRepository,
         private val chatListSettingsRepository: ChatListSettingsRepository,
         wallpaperRepository: WallpaperRepository,
+        private val mediaStyleRepository: MediaStyleRepository,
     ) : ViewModel() {
         val uiState: StateFlow<AppearanceUiState> =
-            combine<AppearanceSettings, ChatListSettings, AccountWallpapers, AppearanceUiState>(
+            combine<AppearanceSettings, ChatListSettings, AccountWallpapers, Boolean, AppearanceUiState>(
                 appearanceRepository.appearance,
                 chatListSettingsRepository.settings,
                 wallpaperRepository.defaults,
-            ) { settings, chatList, wallpapers -> AppearanceUiState.Content(settings, chatList, wallpapers) }
-                .stateIn(viewModelScope, SharingStarted.Eagerly, AppearanceUiState.Loading)
+                mediaStyleRepository.douyinStyle,
+            ) { settings, chatList, wallpapers, douyinStyle ->
+                AppearanceUiState.Content(settings, chatList, wallpapers, douyinStyle)
+            }.stateIn(viewModelScope, SharingStarted.Eagerly, AppearanceUiState.Loading)
 
         private val effectChannel = Channel<AppearanceEffect>(Channel.BUFFERED)
         val effects: Flow<AppearanceEffect> = effectChannel.receiveAsFlow()
@@ -136,7 +147,7 @@ class AppearanceViewModel
 
         fun onEvent(event: AppearanceEvent) {
             viewModelScope.launch {
-                val saved = saveLook(event) ?: saveChatList(event)
+                val saved = saveLook(event) ?: saveChatList(event) ?: saveMediaStyle(event)
                 saved?.onFailure { effectChannel.trySend(AppearanceEffect.ShowError(it)) }
             }
         }
@@ -177,6 +188,13 @@ class AppearanceViewModel
                 else -> {
                     null
                 }
+            }
+
+        /** Saves the media viewer's chrome choice (Stage 7.0), which the viewer itself can switch too. */
+        private suspend fun saveMediaStyle(event: AppearanceEvent): Outcome<Unit>? =
+            when (event) {
+                is AppearanceEvent.SetDouyinStyle -> mediaStyleRepository.setDouyinStyle(event.enabled)
+                else -> null
             }
 
         private suspend fun reset(): Outcome<Unit> {

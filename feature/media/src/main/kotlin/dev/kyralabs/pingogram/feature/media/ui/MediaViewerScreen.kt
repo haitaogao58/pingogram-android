@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.material3.Icon
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.layout.Box
@@ -14,7 +16,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.PagerScope
+import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -36,6 +41,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,6 +50,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -75,6 +83,7 @@ import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -136,9 +145,47 @@ internal fun MediaViewerScreen(
         // Every way out closes the viewer once, however quickly the next one follows (DismissState.dismiss).
         val leave = remember(dismiss, onBack) { { dismiss.dismiss(onBack) } }
         PredictiveBackDismiss(dismiss, onBack)
-        ImmersiveSystemBars(hidden = content != null && !chrome.visible, appDark = appDark)
+        ImmersiveSystemBars(hidden = content != null && !chrome.visible && !douyin, appDark = appDark)
         val zoom = remember { ZoomState() }
         val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
+        // Stage 7.0 抖音版（默认开，actions.douyinStyle）：无顶/底栏、竖滑翻页、右侧栏 chrome；
+        // 原版完整保留。切换只换 chrome/pager 方向，ViewModel/播放器不重建、进度不丢。
+        val douyin = content?.actions?.douyinStyle == true
+        val commentsOpen = content != null && content.comments !is MediaCommentsState.Closed
+        var moreOpen by remember { mutableStateOf(false) }
+        val toastScope = rememberCoroutineScope()
+        val toast: (String) -> Unit = remember(snackbarHostState, toastScope) {
+            { message -> toastScope.launch { snackbarHostState.showSnackbar(message) } }
+        }
+        // 双击爱心爆裂动画（抖音同款）；已点赞只爆裂不取消。
+        var heartBurstKey by remember { mutableIntStateOf(0) }
+        var heartBurstVisible by remember { mutableStateOf(false) }
+        LaunchedEffect(heartBurstKey) {
+            if (heartBurstKey > 0) {
+                heartBurstVisible = true
+                delay(650)
+                heartBurstVisible = false
+            }
+        }
+        val onDoubleTapHeart: () -> Unit = {
+            heartBurstKey++
+            if (content?.current?.heartChosen == false) onEvent(MediaViewerEvent.ToggleHeart)
+        }
+        // 抖音版视频循环：播到尾（playing→停且进度≈1）自动重播。播放层另有 setLoopVideos
+        // 可由 ViewModel 接线走 Exo REPEAT_MODE_ONE（无缝）；此处 UI 兜底保证抖音版必循环、
+        // 原版播一次不回归。用户恰在 ≥99.9% 处暂停会被当作播完重播（极小概率，已注明）。
+        var wasPlaying by remember { mutableStateOf(false) }
+        val playbackNow = content?.playback
+        LaunchedEffect(douyin, playbackNow?.messageId, playbackNow?.isPlaying) {
+            val pb = playbackNow
+            if (
+                douyin && pb != null && wasPlaying && !pb.isPlaying && pb.showsFrame &&
+                pb.progress() >= 0.999f && content?.current?.media is ViewerMedia.Clip
+            ) {
+                onEvent(MediaViewerEvent.PlayPause)
+            }
+            wasPlaying = pb?.isPlaying == true
+        }
         val scrim = MaterialTheme.colorScheme.scrim
         // Stage 6.1 (owner: 媒体页也是): the pages themselves are the recorded backdrop, so the
         // top/bottom chrome refracts the photo under it like every other floating pill. The
@@ -157,7 +204,7 @@ internal fun MediaViewerScreen(
             CoverBelow(opaque)
             Scaffold(
                 topBar = {
-                  CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
+                  if (!douyin) CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
                     Chrome(visible = chrome.visible || content == null, dismiss, height) {
                         // The position comes with the neighbouring pages, once the way in has settled.
                         ViewerTopBar(content?.current, content?.takeIf { settled }?.position, leave)
@@ -165,7 +212,7 @@ internal fun MediaViewerScreen(
                   }
                 },
                 bottomBar = {
-                  CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
+                  if (!douyin) CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
                     if (content != null) {
                         // While zoomed the zoom's indicator takes the toolbar's place (board 25).
                         Chrome(visible = chrome.visible && !zoomed, dismiss, height, afterEnter = true) {
@@ -187,6 +234,47 @@ internal fun MediaViewerScreen(
                 // The media is full bleed; the chrome takes its own insets.
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { innerPadding ->
+                if (douyin && content != null) {
+                    // 抖音版：无下滑关闭/上滑 PiP（返回箭头 + 系统返回退出，PiP 走小按钮）；
+                    // 评论抽屉打开时锁翻页，抽屉手势不误触 pager。
+                    CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
+                      Box(Modifier.fillMaxSize()) {
+                        Box(Modifier.fillMaxSize().glassBackdropSource(mediaBackdrop)) {
+                            ViewerContent(
+                                state, chrome, zoom, onEvent, surface, Modifier.fillMaxSize(), dragOut,
+                                douyin = true,
+                                pagingEnabled = !commentsOpen,
+                                onDoubleTapHeart = onDoubleTapHeart,
+                                onLongPress = { moreOpen = true },
+                            )
+                        }
+                        DouyinChrome(
+                            content = content,
+                            onEvent = onEvent,
+                            onBack = leave,
+                            canPictureInPicture = canPictureInPicture,
+                            zoomed = zoomed,
+                            toast = toast,
+                            moreOpen = moreOpen,
+                            onMoreOpenChange = { moreOpen = it },
+                        )
+                        AnimatedVisibility(
+                            visible = heartBurstVisible,
+                            enter = scaleIn(initialScale = 0.4f) + fadeIn(),
+                            exit = fadeOut(),
+                            modifier = Modifier.align(Alignment.Center),
+                        ) {
+                            Icon(
+                                painter = painterResource(UiR.drawable.ic_favorite_filled),
+                                contentDescription = null,
+                                tint = Color(0xFFFE2C55),
+                                modifier = Modifier.size(96.dp),
+                            )
+                        }
+                        MediaCommentsDrawer(content, onEvent)
+                      }
+                    }
+                } else {
                 // A swipe up takes a playing video into picture-in-picture instead of closing the viewer.
                 val swipeUp = { onEvent(MediaViewerEvent.PictureInPicture) }
                 val exits = DismissExits(height, onBack, swipeUp.takeIf { canPictureInPicture && content.playsVideo })
@@ -200,6 +288,7 @@ internal fun MediaViewerScreen(
                             CenterChrome(content, chrome, dismiss, height, onEvent)
                         }
                     }
+                }
                 }
             }
             CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
@@ -292,6 +381,10 @@ private fun ViewerContent(
     videoSurface: @Composable (Modifier) -> Unit,
     modifier: Modifier = Modifier,
     dragOut: MediaDragOut? = null,
+    douyin: Boolean = false,
+    pagingEnabled: Boolean = true,
+    onDoubleTapHeart: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     OpenMediaTraceEffect(shown = state is MediaViewerUiState.Content)
     when (state) {
@@ -321,7 +414,13 @@ private fun ViewerContent(
                 } else {
                     PagerContent(persistentListOf(state.current), 0, null, state.files, state.playback, actions)
                 }
-            MediaPager(pages, chrome, zoom, onEvent, videoSurface, dragOut)
+            MediaPager(
+                pages, chrome, zoom, onEvent, videoSurface, dragOut,
+                douyin = douyin,
+                pagingEnabled = pagingEnabled,
+                onDoubleTapHeart = onDoubleTapHeart,
+                onLongPress = onLongPress,
+            )
         }
     }
 }
@@ -370,6 +469,10 @@ private fun MediaPager(
     onEvent: (MediaViewerEvent) -> Unit,
     videoSurface: @Composable (Modifier) -> Unit,
     dragOut: MediaDragOut? = null,
+    douyin: Boolean = false,
+    pagingEnabled: Boolean = true,
+    onDoubleTapHeart: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
 ) {
     val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
     val pagerState = rememberViewerPagerState(content.currentIndex, content.items)
@@ -378,18 +481,13 @@ private fun MediaPager(
     // Taps, keys and screen readers turn the page as a swipe settles: on the default spatial spring.
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val turn: suspend (Int) -> Unit = { pagerState.animateScrollToPage(it, animationSpec = spec) }
-    HorizontalPager(
-        state = pagerState,
-        modifier = Modifier.fillMaxSize().pagesKeys(pagerState, content.current, content.playback, zoom, onEvent),
-        pageSpacing = MaterialTheme.spacing.large,
-        beyondViewportPageCount = if (rememberEnterSettled()) 1 else 0,
-        userScrollEnabled = !zoomed,
-        key = { index -> content.items[index].messageId },
-    ) { page ->
+    // Stage 7.0：抖音版竖滑（VerticalPager）翻全聊天媒体，原版横滑；同一 PagerState，
+    // 切换样式不丢当前页/播放进度。缩放时锁页；评论抽屉打开时锁页（pagingEnabled=false）。
+    val pageContent: @Composable PagerScope.(Int) -> Unit = { page ->
         val item = content.items[page]
         val isShown = item.messageId == shownId
         val pageZoom = zoom.takeIf { isShown && item.media is ViewerMedia.Image && !item.isHidden }
-        val onTap = pageTap(item, chrome, onEvent)
+        val onTap = if (douyin) douyinPageTap(item, onEvent) else pageTap(item, chrome, onEvent)
         val info = PageInfo(item, page, content.items.size, content.count?.positionOf(page))
         val playback = content.playback?.takeIf { it.messageId == item.messageId }
         val onHold = { held: Boolean -> onEvent(MediaViewerEvent.HoldLivePhoto(item.messageId, held)) }
@@ -404,12 +502,16 @@ private fun MediaPager(
             videoSurface = videoSurface,
             sharesBounds = isShown,
             onSideTap =
-                sideTurn(page, content.items.size) { scope.launch { turn(it) } }
-                    .takeIf { !item.isHidden && !chrome.keptShown },
+                if (douyin) {
+                    null
+                } else {
+                    sideTurn(page, content.items.size) { scope.launch { turn(it) } }
+                        .takeIf { !item.isHidden && !chrome.keptShown }
+                },
             modifier =
                 Modifier.pageSemantics(
                     page = info,
-                    chromeVisible = chrome.visible,
+                    chromeVisible = douyin || chrome.visible,
                     zoomed = isShown && zoomed,
                     actions =
                         pageActions(
@@ -426,7 +528,34 @@ private fun MediaPager(
                 ),
             zoom = pageZoom,
             onHold = onHold.takeIf { item.isLivePhoto },
-            onDragOut = dragOut.forPage(content.files, item, isShown) { content.actions.value.canSave },
+            // 抖音版长按开菜单，与拖出文件手势冲突，故抖音版不拖出。
+            onDragOut = if (douyin) null else dragOut.forPage(content.files, item, isShown) { content.actions.value.canSave },
+            onDoubleTap = onDoubleTapHeart.takeIf { douyin && isShown },
+            onLongPress = onLongPress.takeIf { douyin && isShown },
+        )
+    }
+    val pagerModifier =
+        Modifier.fillMaxSize().pagesKeys(pagerState, content.current, content.playback, zoom, onEvent)
+    val beyond = if (rememberEnterSettled()) 1 else 0
+    if (douyin) {
+        VerticalPager(
+            state = pagerState,
+            modifier = pagerModifier,
+            pageSpacing = MaterialTheme.spacing.large,
+            beyondViewportPageCount = beyond,
+            userScrollEnabled = !zoomed && pagingEnabled,
+            key = { index -> content.items[index].messageId },
+            pageContent = pageContent,
+        )
+    } else {
+        HorizontalPager(
+            state = pagerState,
+            modifier = pagerModifier,
+            pageSpacing = MaterialTheme.spacing.large,
+            beyondViewportPageCount = beyond,
+            userScrollEnabled = !zoomed && pagingEnabled,
+            key = { index -> content.items[index].messageId },
+            pageContent = pageContent,
         )
     }
 }

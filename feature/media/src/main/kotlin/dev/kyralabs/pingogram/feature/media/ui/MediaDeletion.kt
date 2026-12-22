@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -55,11 +56,22 @@ internal class MediaDeletion(
 
     /** Whether Forward shows for the item of message [currentId]: TDLib said it can be forwarded. */
     fun canForward(currentId: Flow<Long?>): Flow<Boolean> =
-        combine(answers, currentId) { answers, id -> id != null && answers[id]?.canBeForwarded == true }
+        forwardAvailability(currentId).map { it == ForwardAvailability.Allowed }.distinctUntilChanged()
+
+    /**
+     * Whether the item of message [currentId] may be forwarded, in three states (Stage 7.0): the Douyin-style rail
+     * always shows Forward, so until TDLib answers — and where its answer failed, which leaves no answer cached —
+     * it is [ForwardAvailability.Unknown], never a false "the author does not allow forwarding".
+     */
+    fun forwardAvailability(currentId: Flow<Long?>): Flow<ForwardAvailability> =
+        combine(answers, currentId) { answers, id -> availabilityOf(id?.let(answers::get)) }
             .distinctUntilChanged()
 
     /** Whether TDLib said message [messageId] can be forwarded, which Forward needs. */
     fun allowsForward(messageId: Long): Boolean = answers.value[messageId]?.canBeForwarded == true
+
+    /** What TDLib has said about forwarding message [messageId] so far, in three states. */
+    fun availability(messageId: Long): ForwardAvailability = availabilityOf(answers.value[messageId])
 
     /**
      * The current item is message [messageId] now (null while there is none): TDLib is asked whether it can be
@@ -117,6 +129,14 @@ internal class MediaDeletion(
         val confirmation: DeleteConfirmation? = null,
     )
 }
+
+/** The forwarding state TDLib's [answer] gives: none yet is unknown, not blocked. */
+private fun availabilityOf(answer: MessageProperties?): ForwardAvailability =
+    when (answer?.canBeForwarded) {
+        null -> ForwardAvailability.Unknown
+        true -> ForwardAvailability.Allowed
+        false -> ForwardAvailability.Blocked
+    }
 
 /** For whom the message can be deleted; null if for nobody. */
 private val MessageProperties.deleteScope: DeleteScope?
