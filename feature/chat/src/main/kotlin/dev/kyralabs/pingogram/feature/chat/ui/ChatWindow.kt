@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import android.util.Log
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import androidx.lifecycle.SavedStateHandle
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
@@ -101,7 +102,20 @@ internal class ChatWindow(
                 // full-screen spinner up over messages that were already here, while typing indicators
                 // kept updating behind it. Now the spinner is only for a truly empty local history, and
                 // every wait below has a terminal timeout.
-                val cached = repository.history(chatId).first()
+                var cached = repository.history(chatId).first()
+                if (cached.messages.isEmpty()) {
+                    // Stage 6.8: memory empty is not "nothing local". 6.7 only looked in memory,
+                    // so after process death / window eviction / a thread (never prefetched) it
+                    // fell through to the server load and spun for the whole round trip (owner:
+                    // 他肯定又在检测有没有消息, 3-4s). Read TDLib's local database first —
+                    // no server question — and render that; the exact page fills in behind.
+                    val localCount =
+                        withTimeoutOrNull(LOCAL_OPEN_TIMEOUT_MILLIS) { repository.loadLocalOpening(chatId) } ?: 0
+                    OpenChatLog.log(
+                        "local-open count=$localCount elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
+                    if (localCount > 0) cached = repository.history(chatId).first()
+                }
                 val restored = savedState.get<Long>(KEY_SHOWN_MESSAGE)?.takeIf { KEY_ANCHOR in savedState }
                 var provisional: AnchorTarget? = null
                 if (cached.messages.isNotEmpty() && mutableState.value.shown == null) {
@@ -123,6 +137,10 @@ internal class ChatWindow(
                     Log.i(
                         "BGlass",
                         "open history-first cache=${cached.messages.size} " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
+                    OpenChatLog.log(
+                        "history-first shown=${cached.messages.size} " +
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                 }
@@ -164,7 +182,9 @@ internal class ChatWindow(
                     // History is on screen; the exact page loads behind it (small syncing pill), and a
                     // failure or timeout keeps the cached messages instead of replacing them with an
                     // error or a spinner.
-                    mutableState.update { it.copy(isSyncing = true) }
+                    // Stage 6.8: no syncing indicator. The pill's little spinner over already-shown
+                    // history read as "still loading" for the whole server round trip; background
+                    // fill is silent now (owner: 宁可不要指示也不要圈).
                     try {
                         val result =
                             withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
@@ -180,19 +200,26 @@ internal class ChatWindow(
                             reportFirstShown(target, unreadAfter, repository.history(chatId).first())
                         }
                     } finally {
-                        mutableState.update { it.copy(isSyncing = false) }
+                        OpenChatLog.log(
+                            "behind-cache done elapsed=${System.currentTimeMillis() - startedAt}ms",
+                        )
                     }
                     return@launch
                 }
                 // Truly nothing local: the one path that may show the spinner, bounded by a timeout
                 // that ends in the error state (retry joins the still-running load) instead of
                 // spinning forever on a slow proxy.
+                OpenChatLog.log("cold-open spinner source=no-local-history")
                 val result =
                     withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
                 Log.i(
                     "BGlass",
                     "open cold result=${result?.javaClass?.simpleName ?: "timeout"} " +
                         "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                )
+                OpenChatLog.log(
+                    "cold-open done result=${result?.javaClass?.simpleName ?: "timeout"} " +
+                        "spinnerMs=${System.currentTimeMillis() - startedAt}",
                 )
                 when (result) {
                     null -> mutableState.update { it.copy(openError = DomainError.Network) }
@@ -241,12 +268,13 @@ internal class ChatWindow(
         target: AnchorTarget,
         unreadAfter: Long,
     ) {
-        mutableState.update { it.copy(isSyncing = true) }
+        // Stage 6.8: silent background fill, no indicator (see open()).
+        val startedAt = System.currentTimeMillis()
         scope.launch {
             try {
                 repository.loadFor(chatId, target, unreadAfter)
             } finally {
-                mutableState.update { it.copy(isSyncing = false) }
+                OpenChatLog.log("background-sync done elapsed=${System.currentTimeMillis() - startedAt}ms")
             }
         }
     }
@@ -488,6 +516,9 @@ private suspend fun MessageRepository.loadFor(
  * ends on cached history or the error state, never on an endless spinner.
  */
 private const val OPEN_TIMEOUT_MILLIS = 10_000L
+
+/** Stage 6.8: bound on the local-database opening read; it is disk, not network, so this is generous. */
+private const val LOCAL_OPEN_TIMEOUT_MILLIS = 2_000L
 
 /** Stage 6.7: about one screenful, for the opening's early read report ([ChatWindow.reportFirstShown]). */
 private const val FIRST_SCREENFUL = 20

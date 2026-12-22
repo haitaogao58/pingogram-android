@@ -43,6 +43,11 @@ internal class TopicMessageRepository(
         topic: MessageTopic?,
     ): Flow<ChatHistory> = combine(messages.history(chatId, this.topic), head, ::withHead)
 
+    override suspend fun loadLocalOpening(
+        chatId: Long,
+        topic: MessageTopic?,
+    ): Int = messages.loadLocalOpening(chatId, this.topic)
+
     override suspend fun loadOlder(
         chatId: Long,
         topic: MessageTopic?,

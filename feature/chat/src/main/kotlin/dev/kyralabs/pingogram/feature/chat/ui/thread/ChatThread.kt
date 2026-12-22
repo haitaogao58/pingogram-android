@@ -34,6 +34,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.pinned.ChatPinnedMessages
 import dev.kyralabs.pingogram.feature.chat.ui.pinned.PinnedFollowUp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -42,6 +43,8 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
 
@@ -77,6 +80,7 @@ internal class ChatThread(
     private val scope: CoroutineScope,
     private val onEffect: (ChatEffect) -> Unit,
 ) {
+    @OptIn(ExperimentalCoroutinesApi::class)
     val state: Flow<ThreadState> =
         when (topic) {
             null -> {
@@ -86,11 +90,18 @@ internal class ChatThread(
             is MessageTopic.Forum -> {
                 repositories.forumTopics
                     .topic(chatId, topic.topicId)
-                    .map { found -> found?.let(ThreadState::Topic) ?: ThreadState.Missing }
+                    .map { found -> found?.let(ThreadState::Topic) ?: ThreadState.Pending }
             }
 
             is MessageTopic.Thread -> {
-                attempts.map { replies(topic.threadId) }
+                // Stage 6.8: Pending first. Asking TDLib for the thread is a server round trip
+                // (3-4s under the owner's proxy); it used to gate the whole conversation —
+                // chat lookup, history head and uiState all combine this flow, so local
+                // history could not render until the answer came back.
+                attempts.transformLatest {
+                    emit(ThreadState.Pending)
+                    emit(replies(topic.threadId))
+                }
             }
 
             is MessageTopic.SavedMessages -> {
@@ -106,7 +117,7 @@ internal class ChatThread(
 
     /** The messages that start a message thread, without their link to it; none elsewhere. */
     private val head: Flow<List<Message>> =
-        state.map { state ->
+        state.onStart { emit(ThreadState.Pending) }.map { state ->
             (state as? ThreadState.Replies)
                 ?.thread
                 ?.head
@@ -200,6 +211,9 @@ private fun ThreadRepositories.directTopicState(
 internal sealed interface ThreadState {
     data object WholeChat : ThreadState
 
+    /** Stage 6.8: the topic/thread is still being asked for; the conversation renders local history meanwhile. */
+    data object Pending : ThreadState
+
     data class Topic(
         val topic: ForumTopic,
     ) : ThreadState
@@ -280,7 +294,7 @@ internal fun ThreadState.inThread(chat: Chat): Chat =
             } ?: chat.copy(draft = null)
         }
 
-        ThreadState.WholeChat, ThreadState.Missing, is ThreadState.Failed -> {
+        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed -> {
             chat
         }
     }
@@ -316,7 +330,7 @@ internal fun ThreadState.header(
         }
 
         // The tabs above say which topic shows: the top bar stays Saved Messages'.
-        ThreadState.WholeChat, ThreadState.Missing, is ThreadState.Failed, is ThreadState.SavedTopic -> {
+        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed, is ThreadState.SavedTopic -> {
             header
         }
     }

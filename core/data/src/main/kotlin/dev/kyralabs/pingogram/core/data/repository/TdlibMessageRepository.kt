@@ -2,7 +2,6 @@ package dev.kyralabs.pingogram.core.data.repository
 
 import dev.kyralabs.pingogram.core.common.ApplicationScope
 import dev.kyralabs.pingogram.core.common.result.Outcome
-import dev.kyralabs.pingogram.core.common.result.getOrNull
 import dev.kyralabs.pingogram.core.common.result.map
 import dev.kyralabs.pingogram.core.common.result.onSuccess
 import dev.kyralabs.pingogram.core.data.di.AccountScoped
@@ -145,20 +144,34 @@ class TdlibMessageRepository
         ): Outcome<Unit> = newest(HistoryKey(chatId, topic), prefetch = false)
 
         /**
-         * The page the conversation opens at from the chat list, as `ChatWindow` chooses it there: around the last read
-         * message while anything is unread, else the newest. `getChat` is answered from TDLib's memory and changes no
-         * read state; the loads are the conversation's own ([around], [newest]), so it joins them.
+         * Stage 6.8: the local-only opening read. Memory first; else TDLib's local database page
+         * ([HistoryPages.localOpening]) into the window. Its own [LoadKind.Local] load, so it never
+         * joins a server load already running — joining one was the 3-4s spinner: the visible-rows
+         * prefetch asked the server around the unread divider, the tap's opening joined that load,
+         * and local history sat unread behind it.
+         */
+        override suspend fun loadLocalOpening(
+            chatId: Long,
+            topic: MessageTopic?,
+        ): Int {
+            val key = HistoryKey(chatId, topic)
+            store.state.value.windows[key]?.messages?.size?.takeIf { it > 0 }?.let { return it }
+            loads.load(LoadKey(key, LoadKind.Local)) { window ->
+                if (window.messages.isNotEmpty()) Outcome.Success(null) else pages.localOpening(key)
+            }
+            return store.state.value.windows[key]?.messages?.size ?: 0
+        }
+
+        /**
+         * Stage 6.8: prefetching reads the local database only. It used to ask the server for the
+         * exact opening page (around the unread divider); under a slow proxy that load ran for
+         * seconds, held the history's lock, and the conversation the user tapped joined it and
+         * spun — although the local history was already on the device. The exact page is the
+         * opened conversation's background fill now, never a prefetch's server question.
          */
         override suspend fun prefetchOpening(chatId: Long): Outcome<Unit> {
-            val key = HistoryKey(chatId, topic = null)
-            val lastRead =
-                client
-                    .request(TdApi.GetChat(chatId))
-                    .getOrNull()
-                    ?.takeIf { it.unreadCount > 0 }
-                    ?.lastReadInboxMessageId
-                    ?.takeIf { it > 0 }
-            return if (lastRead != null) around(key, lastRead, prefetch = true) else newest(key, prefetch = true)
+            loadLocalOpening(chatId)
+            return Outcome.Success(Unit)
         }
 
         private var visiblePrefetch: kotlinx.coroutines.Job? = null

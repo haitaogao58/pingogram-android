@@ -138,6 +138,9 @@ internal enum class LoadKind {
     Newer,
     Around,
     Newest,
+
+    /** Stage 6.8: the local-only opening read; never shared with (or joined to) a server load. */
+    Local,
 }
 
 internal data class LoadKey(
@@ -168,6 +171,49 @@ internal class HistoryPages(
             .map { (messages, local) ->
                 val reachedStart = !local && messages.isEmpty()
                 HistoryPage(messages, Kind.Replacing, reachedStart = reachedStart, reachedEnd = true)
+            }
+
+    /**
+     * Stage 6.8: only what TDLib's local database already holds, for a conversation's first frame;
+     * null when it holds nothing this history shows. A whole chat reads its newest local page and
+     * reads on locally to about a screenful. A topic/thread has no only-local request of its own,
+     * so the chat's local history is read and filtered to what the topic holds (a thread also reads
+     * locally around its head message, where its replies sit). The server is never asked: whether
+     * anything is new is the background fill's question, not the first frame's.
+     */
+    suspend fun localOpening(key: HistoryKey): Outcome<HistoryPage?> {
+        val newest = localChatPage(key, fromMessageId = 0, offset = 0)
+        if (newest is Outcome.Failure) return newest
+        var messages = (newest as Outcome.Success).value
+        if (key.topic == null && messages.isNotEmpty()) {
+            messages = filled(key, messages)
+        }
+        val topic = key.topic
+        if (topic is MessageTopic.Thread && messages.size < SCREENFUL) {
+            val around = localChatPage(key, fromMessageId = topic.threadId, offset = -AROUND_NEWER)
+            if (around is Outcome.Success) {
+                messages = (messages + around.value).distinctBy { it.id }.sortedByDescending { it.id }
+            }
+        }
+        if (messages.isEmpty()) return Outcome.Success(null)
+        // reachedEnd stays false: local newest may lag the server's; the background exact load
+        // (or a newer page) is what proves the end. reachedStart likewise unproven locally.
+        return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = false))
+    }
+
+    /** One page of the chat's own history from TDLib's local database only, filtered to [key]'s topic. */
+    private suspend fun localChatPage(
+        key: HistoryKey,
+        fromMessageId: Long,
+        offset: Int,
+    ): Outcome<List<Message>> =
+        client
+            .request(TdApi.GetChatHistory(key.chatId, fromMessageId, offset, PAGE_SIZE, true))
+            .map { history ->
+                history.messages
+                    .filterNotNull()
+                    .map { it.toMessage() }
+                    .filter(key::holds)
             }
 
     /**

@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.ui.proxy
 
 import android.content.Context
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -82,6 +83,12 @@ internal object ProxyLog {
             header.forEach { appendLine(it) }
             appendLine("----")
             _lines.value.forEach { appendLine(it) }
+            // Stage 6.8: conversation-opening timings ride along (counts/ms only, no ids/content).
+            val openLines = OpenChatLog.snapshot()
+            if (openLines.isNotEmpty()) {
+                appendLine("---- 打开对话耗时 ----")
+                openLines.forEach { appendLine(it) }
+            }
         }
         return redact(body, secrets)
     }

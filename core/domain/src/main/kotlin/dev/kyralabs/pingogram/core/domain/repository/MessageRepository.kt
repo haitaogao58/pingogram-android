@@ -87,6 +87,18 @@ interface MessageRepository {
     ): Outcome<Unit>
 
     /**
+     * Stage 6.8: reads only what is already on the device (TDLib's local database) into [history] and
+     * answers how many messages it then holds. Never waits for the server: a conversation opening
+     * renders these on its first frame and lets the exact page (unread divider, newest) fill in
+     * behind them, instead of spinning while the server is asked whether anything is new.
+     * Nothing to read when memory already holds messages. The default reads nothing.
+     */
+    suspend fun loadLocalOpening(
+        chatId: Long,
+        topic: MessageTopic? = null,
+    ): Int = 0
+
+    /**
      * Loads, ahead of its conversation, the messages chat [chatId] opens at from the chat list: around the first unread
      * message, else the newest ones, as [loadAround] and [loadNewest] would. What TDLib has on the device is read on
      * until about a screenful, or until it has no more. It reads history only: it does not open the chat or mark

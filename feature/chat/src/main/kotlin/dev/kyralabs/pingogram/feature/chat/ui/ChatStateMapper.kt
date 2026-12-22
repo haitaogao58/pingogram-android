@@ -47,8 +47,12 @@ internal class ChatStateMapper(
     ): ChatUiState {
         val lookup = chatSources.chat
         val chat = (lookup as? ChatLookup.Found)?.chat
-        val unreadAfterId = chatSources.unreadAfterId
-        if (chat == null || unreadAfterId == null) {
+        // Stage 6.8: an unset unread divider must not gate the first frame. It is only written
+        // once the opening knows the chat (for a thread, after a server round trip), and this
+        // gate turned already-shown local history back into the full-screen spinner for those
+        // seconds. Render without a divider; it joins when known.
+        val unreadAfterId = chatSources.unreadAfterId ?: NO_UNREAD_DIVIDER
+        if (chat == null) {
             return ChatUiState(content = (lookup as? ChatLookup.Failed)?.error.toContent())
         }
         val formatter = timeFormatter()

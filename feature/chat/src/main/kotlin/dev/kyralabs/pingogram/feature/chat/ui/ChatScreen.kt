@@ -124,6 +124,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackEvent
 import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackUi
 import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.toImmutableList
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * The conversation (`REQUIREMENTS.md` FR-C1–C3, FR-C5, FR-C8; `docs/DESIGN_SYSTEM.md` §5–6): the [ChatTopBar] on
@@ -447,29 +448,8 @@ private fun ChatScaffold(
                 ) {
                     ConversationTopBars(state, onEvent, barsPadding, onOpenScheduledMessages, welcome, onWelcomeEvent)
                 }
-                // Stage 5.3: cached messages are already on screen; this small glass pill is the only sign the
-                // opening refresh is still running behind them. It never blocks or covers the list. Stage 6.2:
-                // it joins the overlay, sampling the same screen backdrop as the bars under it.
-                val syncing = (state.content as? ChatContent.Content)?.isSyncing == true
-                if (syncing) {
-                    Row(
-                        modifier =
-                            Modifier
-                                .align(Alignment.TopCenter)
-                                .padding(top = innerPadding.calculateTopPadding() + 8.dp)
-                                .chatGlass(shape = RoundedCornerShape(50), tint = GlassTint.Surface)
-                                .padding(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.chat_updating),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                    }
-                }
+                // Stage 6.8: no syncing pill. Its spinner over already-shown history read as
+                // "still loading" for the whole background server round trip; the fill is silent.
             }
           }
         }
@@ -587,7 +567,12 @@ internal fun ChatBody(
         Box(Modifier.fillMaxSize()) {
             when (content) {
                 ChatContent.Loading -> {
-                    Box(bodyModifier, contentAlignment = Alignment.Center) { DelayedLoadingIndicator() }
+                    Box(bodyModifier, contentAlignment = Alignment.Center) {
+                        // Stage 6.8: 900ms, past the enter gate (320ms slide + settle) and the
+                        // local-database read, so history that is on the device never shows a
+                        // centre spinner at all; only a true cold open (nothing local) reaches it.
+                        DelayedLoadingIndicator(delay = 900.milliseconds)
+                    }
                 }
 
                 ChatContent.Empty -> {
