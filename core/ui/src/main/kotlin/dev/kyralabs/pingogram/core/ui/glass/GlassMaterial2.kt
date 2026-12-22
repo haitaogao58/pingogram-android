@@ -45,6 +45,7 @@ import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TwoRowsTopAppBar as MaterialTwoRowsTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -322,16 +323,32 @@ fun GlassMaterialToggleButton(
     elevation: ToggleButtonElevation? = null,
     interactionSource: androidx.compose.foundation.interaction.MutableInteractionSource? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 16.dp, vertical = 10.dp),
+    // Stage 6.7: a caller that already draws the glass pill around the
+    // button (folder tabs: shell + selected indicator) turns this layer
+    // off, so exactly one glass layer exists — the wrapper's own pill
+    // stacked a second SelectedStrong over the folder indicator and a
+    // white Surface pill under every unselected label.
+    glassEnabled: Boolean = true,
     content: @Composable RowScope.() -> Unit,
 ) {
     // Glass pill; the checked state carries the selected tint.
     // Stage 6.4: Selected (0.32) was near-invisible on black/dark
-    // (shared-media tabs, default dark); SelectedStrong 0.55 reads there.
+    // (shared-media tabs, default dark); SelectedStrong reads there.
     val tint = if (checked) GlassTint.SelectedStrong else GlassTint.Surface
     Box(
         modifier
-            .clip(RoundedCornerShape(50))
-            .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampling = GlassSampling.Half),
+            // Stage 6.7 (owner: 分段按钮难看): disabled dims the whole
+            // pill as one piece; the shape never breaks into grey blocks.
+            .alpha(if (enabled) 1f else 0.55f)
+            .then(
+                if (glassEnabled) {
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .canonicalGlass(shape = RoundedCornerShape(50), tint = tint, sampling = GlassSampling.Half)
+                } else {
+                    Modifier
+                },
+            ),
     ) {
         MaterialToggleButton(
             checked = checked,
@@ -347,9 +364,21 @@ fun GlassMaterialToggleButton(
             colors = (colors ?: androidx.compose.material3.ToggleButtonDefaults.colors()).copy(
                 containerColor = Color.Transparent,
                 checkedContainerColor = Color.Transparent,
+                // Stage 6.7: the disabled container was never cleared,
+                // so a disabled connected group (automatic backup with
+                // no folder, contrast following the system) drew
+                // Material's grey surfaceContainerHighest blocks inside
+                // the glass pills — square-ish half-capsules over the
+                // pill, labels at disabled alpha. Every container state
+                // is transparent now; disabled reads from the pill alpha
+                // above, and labels keep full-strength content colours.
+                disabledContainerColor = Color.Transparent,
+                contentColor = colors?.contentColor?.takeIf { it != Color.Unspecified }
+                    ?: MaterialTheme.colorScheme.onSurface,
                 // Stage 6.4: checked label on the stronger selected tint,
                 // explicit so dark themes keep contrast.
                 checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                disabledContentColor = MaterialTheme.colorScheme.onSurface,
             ),
             shapes = shapes ?: androidx.compose.material3.ToggleButtonDefaults.shapesFor(androidx.compose.material3.ButtonDefaults.MinHeight),
             interactionSource = interactionSource,
@@ -425,7 +454,9 @@ fun GlassMaterialBadge(
             sampling = GlassSampling.Fallback,
         ),
         containerColor = Color.Transparent,
-        contentColor = contentColor,
+        // Stage 6.7: a transparent content colour (folder badge bug)
+        // must never render an invisible count.
+        contentColor = if (contentColor != Color.Unspecified && contentColor.alpha == 0f) MaterialTheme.colorScheme.onPrimary else contentColor,
         content = content,
     )
 }

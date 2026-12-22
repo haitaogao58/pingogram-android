@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Whether the way in of the destination this is composed in ([LocalNavAnimatedVisibilityScope]) has ended. What is
@@ -42,12 +43,21 @@ fun rememberEnterSettled(): Boolean {
     }
     if (!settled) {
         LaunchedEffect(transition, coverSettled) {
-            snapshotFlow {
-                (transition == null || transition.currentState == EnterExitState.Visible) &&
-                    (coverSettled?.invoke() ?: true)
-            }.first { it }
+            // Stage 6.7: terminal timeout. If the cover slide is interrupted (progress never reaches the
+            // settled threshold, a back gesture cancels it mid-way) this gate used to stay closed forever:
+            // the conversation sat on its loading spinner while typing indicators kept updating behind it
+            // (owner: 被圈盖住了). 700ms is past the 320ms push; after it, content shows regardless.
+            withTimeoutOrNull(ENTER_SETTLE_TIMEOUT_MILLIS) {
+                snapshotFlow {
+                    (transition == null || transition.currentState == EnterExitState.Visible) &&
+                        (coverSettled?.invoke() ?: true)
+                }.first { it }
+            }
             settled = true
         }
     }
     return settled
 }
+
+/** Stage 6.7: longest the enter gate may hold heavy content back, whatever the transition does. */
+private const val ENTER_SETTLE_TIMEOUT_MILLIS = 700L

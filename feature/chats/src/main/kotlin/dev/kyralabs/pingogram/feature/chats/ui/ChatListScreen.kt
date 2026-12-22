@@ -337,7 +337,7 @@ private fun ChatListBody(
         // buried the aurora under the gaps; 0.10 veil + 0.08 surround
         // let the colour flow between and around the rows.
         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
-        surround = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.08f),
+        surround = Color.Transparent, // stage 6.7: no grey corner marks over the wallpaper
     ) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
         // Stage 2.1: extra bottom room so the last rows rest clear of the

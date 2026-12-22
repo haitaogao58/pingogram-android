@@ -5,7 +5,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -22,6 +24,9 @@ import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
@@ -165,9 +170,14 @@ internal fun <T> ChoiceRow(
 }
 
 /**
- * [ChoiceRow]'s connected button group: Material 3 Expressive's single-select connected [ToggleButton]s, which morph
- * on press and to a full pill when checked, on `surfaceContainerHighest` while unchecked so they stand apart from the
- * row's container.
+ * [ChoiceRow]'s connected button group, stage 6.7 (owner: 分段按钮难看):
+ * one liquid-glass track (canonicalGlass, the folder bar's shell language)
+ * with a single selected indicator pill inside it (SelectedStrong, the
+ * folder chip / bar indicator language). Unselected options carry no pill
+ * of their own — before, every option drew its own Surface pill and a
+ * disabled group drew Material's grey disabled blocks inside them, three
+ * shapes fighting in one row. Disabled dims the whole track as one piece
+ * (the toggle wrapper's alpha), labels keep full-strength colours.
  */
 @Composable
 private fun <T> ConnectedChoices(
@@ -178,35 +188,64 @@ private fun <T> ConnectedChoices(
     enabled: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val colors = ToggleButtonDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest)
+    val colors = ToggleButtonDefaults.colors(
+        containerColor = Color.Transparent,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+        checkedContainerColor = Color.Transparent,
+        checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+        disabledContainerColor = Color.Transparent,
+        disabledContentColor = MaterialTheme.colorScheme.onSurface,
+    )
     val typography = MaterialTheme.typography
     Row(
-        modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        modifier
+            .fillMaxWidth()
+            // Disabled: the whole track (glass, indicator, labels) dims as one piece.
+            .alpha(if (enabled) 1f else 0.55f)
+            .selectableGroup()
+            .clip(CircleShape)
+            .canonicalGlass(shape = CircleShape, tint = GlassTint.Surface, sampling = GlassSampling.Half)
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         options.forEachIndexed { index, option ->
             val checked = option == selected
-            ToggleButton(
-                checked = checked,
-                onCheckedChange = { onSelect(option) },
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .semantics { role = Role.RadioButton },
-                enabled = enabled,
-                shapes =
-                    when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    },
-                colors = colors,
+            Box(
+                Modifier
+                    .weight(1f)
+                    .then(
+                        if (checked) {
+                            Modifier
+                                .clip(CircleShape)
+                                .canonicalGlass(
+                                    shape = CircleShape,
+                                    tint = GlassTint.SelectedStrong,
+                                    sampling = GlassSampling.Half,
+                                )
+                        } else {
+                            Modifier
+                        },
+                    ),
             ) {
-                Text(
-                    text = labels[index],
-                    maxLines = 1,
-                    style = if (checked) typography.labelLargeEmphasized else typography.labelLarge,
-                )
+                ToggleButton(
+                    checked = checked,
+                    onCheckedChange = { onSelect(option) },
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .semantics { role = Role.RadioButton },
+                    enabled = enabled,
+                    // The track + indicator above are the glass; the
+                    // button itself is only hit target and label.
+                    glassEnabled = false,
+                    colors = colors,
+                ) {
+                    Text(
+                        text = labels[index],
+                        maxLines = 1,
+                        style = if (checked) typography.labelLargeEmphasized else typography.labelLarge,
+                    )
+                }
             }
         }
     }

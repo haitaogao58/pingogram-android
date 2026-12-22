@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -63,9 +64,25 @@ fun ContentSheet(
     // only veils it enough for text contrast, so sampled layer and
     // visible background are the same scene, as the floating bar's are.
     color: Color = MaterialTheme.colorScheme.surface.copy(
-        alpha = if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri != null) 0.22f else 0.52f,
+        // Stage 6.7: over a global wallpaper the veil is thinner in
+        // dark theme — a near-black 0.22 sheet over the (now dimmed)
+        // photo read as a grey band under the title.
+        alpha = when {
+            dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri == null -> 0.52f
+            MaterialTheme.colorScheme.surface.luminance() < 0.5f -> 0.14f
+            else -> 0.22f
+        },
     ),
-    surround: Color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f),
+    // Stage 6.7 (owner: 暗色模式有黑印): with a global wallpaper the
+    // surround must not paint — its corner squares showed through the
+    // sheet's rounded top corners as grey quarter-discs at both status
+    // bar corners, and its band greyed the title area. The wallpaper
+    // itself is what shows around the sheet.
+    surround: Color = if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri != null) {
+        Color.Transparent
+    } else {
+        MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.30f)
+    },
     content: @Composable BoxScope.(contentPadding: PaddingValues) -> Unit,
 ) {
     val sheetPadding = remember(innerPadding) { innerPadding.topOnly() }

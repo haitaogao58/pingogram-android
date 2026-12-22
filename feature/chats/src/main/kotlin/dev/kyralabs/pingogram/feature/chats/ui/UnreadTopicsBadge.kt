@@ -1,6 +1,5 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
@@ -12,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
@@ -21,9 +19,17 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 /**
  * A count of topics (a forum's) or chats (a community's) with unread messages, rather than of messages (owner decision
  * 2026-11-15, `docs/DESIGN_SYSTEM.md` §6 "Chat list row"): Material's `Badge` with its sizes and the count in its
- * style, its container a speech bubble (a pill whose bottom start corner is `extraSmall`, mirrored right to left), the
+ * style, the
  * topic symbol (`ic_mode_comment`, [sizes.badgeIcon]) before the number, so it does not read as a message count. In
  * [container] and [content]: `primary` / `onPrimary`, or the muted colors. Decorative: the row's description says it.
+ *
+ * Stage 6.7 (owner: 消息角标左下角多了一块角): the speech-bubble tail is
+ * gone. It was a `background(container, speechBubbleShape)` modifier in
+ * front of the glass badge, whose own pill clip only clips what draws
+ * after it — the tail's square bottom-start corner protruded past the
+ * pill as a dark block. The badge is one clean glass pill now, its
+ * container colour classifying onto the glass tint role like every
+ * other row badge.
  */
 @Composable
 internal fun UnreadTopicsBadge(
@@ -33,8 +39,8 @@ internal fun UnreadTopicsBadge(
     modifier: Modifier = Modifier,
 ) {
     Badge(
-        modifier = modifier.background(container, speechBubbleShape()),
-        containerColor = Color.Transparent,
+        modifier = modifier,
+        containerColor = container,
         contentColor = content,
     ) {
         Row(
@@ -49,11 +55,4 @@ internal fun UnreadTopicsBadge(
             RollingCount(count)
         }
     }
-}
-
-/** A pill whose bottom start corner is the shape scale's `extraSmall`: the tail of a speech bubble. */
-@Composable
-private fun speechBubbleShape(): Shape {
-    val shapes = MaterialTheme.shapes
-    return shapes.extraLarge.copy(bottomStart = shapes.extraSmall.bottomStart)
 }

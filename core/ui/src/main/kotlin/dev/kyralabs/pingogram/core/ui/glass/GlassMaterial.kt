@@ -740,7 +740,7 @@ fun GlassMaterialListItem(
     MaterialListItem(
         selected = selected,
         onClick = onClick,
-        modifier = modifier.glassRow(glassTint, glassSampling),
+        modifier = modifier.glassRow(if (selected) GlassTint.Selected else glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -752,7 +752,10 @@ fun GlassMaterialListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
         colors = colors.copy(
             containerColor = Color.Transparent,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+            // Stage 6.7: no flat selected overlay over the glass —
+            // in dark theme it read as a solid grey plate. The
+            // selected state is the Selected glass tint itself.
+            selectedContainerColor = Color.Transparent,
         ),
         contentPadding = contentPadding,
         content = content,
@@ -876,7 +879,7 @@ fun GlassMaterialSegmentedListItem(
         selected = selected,
         onClick = onClick,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        modifier = modifier.glassRow(glassTint, glassSampling),
+        modifier = modifier.glassRow(if (selected) GlassTint.Selected else glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -885,7 +888,10 @@ fun GlassMaterialSegmentedListItem(
         colors = colors.copy(
             containerColor = Color.Transparent,
             disabledContainerColor = Color.Transparent,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+            // Stage 6.7: no flat selected overlay over the glass —
+            // in dark theme it read as a solid grey plate. The
+            // selected state is the Selected glass tint itself.
+            selectedContainerColor = Color.Transparent,
         ),
         contentPadding = contentPadding,
         content = content,
@@ -1090,7 +1096,7 @@ fun GlassMaterialListItem(
     MaterialListItem(
         checked = checked,
         onCheckedChange = onCheckedChange,
-        modifier = modifier.glassRow(glassTint, glassSampling),
+        modifier = modifier.glassRow(if (checked) GlassTint.Selected else glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -1100,7 +1106,10 @@ fun GlassMaterialListItem(
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
         colors = colors.copy(
             containerColor = Color.Transparent,
-            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f),
+            // Stage 6.7: no flat selected overlay over the glass —
+            // in dark theme it read as a solid grey plate. The
+            // selected state is the Selected glass tint itself.
+            selectedContainerColor = Color.Transparent,
         ),
         contentPadding = contentPadding,
         content = content,

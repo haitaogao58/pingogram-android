@@ -199,7 +199,7 @@ internal fun ContactsScreen(
                 // Stage 4.4: same thin veil as the chat list — contact
                 // rows are liquid glass over the aurora, gaps show it.
                 color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
-                surround = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.08f),
+                surround = Color.Transparent, // stage 6.7: no grey corner marks over the wallpaper
             ) { contentPadding ->
                 ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding), listBackdrop)
             }

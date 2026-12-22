@@ -904,6 +904,8 @@ class ChatViewModel internal constructor(
             initialMessageId = initialMessageId,
             place = places.place(chatId, topic, savedStateHandle),
             onEffect = { effectChannel.trySend(it) },
+            // Stage 6.7: first screenful reported read as soon as the opening decides it.
+            onFirstShown = views::setVisible,
         )
 
     /** The bot's keyboard in the composer, and its field's hint. Kept out of [uiState]: only the composer shows it. */

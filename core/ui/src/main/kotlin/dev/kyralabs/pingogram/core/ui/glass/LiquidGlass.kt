@@ -516,39 +516,55 @@ enum class GlassTint {
 
     internal val isBubble: Boolean get() = ordinal >= BubbleOwn.ordinal
 
-    internal fun resolve(scheme: ColorScheme, bubbles: PingogramColors?): Color = when (this) {
+    internal fun resolve(scheme: ColorScheme, bubbles: PingogramColors?): Color {
+        // Stage 6.7 (owner: 暗色模式还存在很多假液态玻璃): the thick
+        // roles were calibrated on light schemes, where surface is
+        // near-white and a 0.35–0.62 veil still lets the lens show.
+        // In a dark scheme the same alphas are near-black (or deep
+        // container) slabs that bury the refraction — rows, cards,
+        // panels, the folder shell and modal bodies read as flat
+        // grey plates. Dark alphas step down so the sampled scene
+        // stays the body; text contrast is carried by the dark-dimmed
+        // global wallpaper (drawAurora) and the frosted modal snapshot.
+        // Surface / SurfaceHighest / Selected are untouched: they are
+        // the floating bar pill and its indicator, whose dark look is
+        // the canonical standard and must not move.
+        val dark = scheme.surface.luminance() < 0.5f
+        fun a(light: Float, darkAlpha: Float) = if (dark) darkAlpha else light
+        return when (this) {
         Surface -> GlassCanonical.surfaceTint(scheme)
         SurfaceHighest -> scheme.surfaceContainerHighest.copy(alpha = GlassCanonical.SURFACE_TINT_ALPHA)
         Selected -> GlassCanonical.selectedTint(scheme)
-        SelectedStrong -> scheme.secondaryContainer.copy(alpha = 0.55f)
+        SelectedStrong -> scheme.secondaryContainer.copy(alpha = a(0.55f, 0.42f))
         PrimaryContainer -> scheme.primaryContainer.copy(alpha = GlassCanonical.SELECTED_TINT_ALPHA)
-        PrimaryContainerStrong -> scheme.primaryContainer.copy(alpha = 0.6f)
-        TertiaryContainer -> scheme.tertiaryContainer.copy(alpha = 0.6f)
+        PrimaryContainerStrong -> scheme.primaryContainer.copy(alpha = a(0.6f, 0.45f))
+        TertiaryContainer -> scheme.tertiaryContainer.copy(alpha = a(0.6f, 0.45f))
         Primary -> GlassCanonical.primaryTint(scheme)
         PrimarySoft -> scheme.primary.copy(alpha = 0.38f)
-        Error -> scheme.errorContainer.copy(alpha = 0.45f)
+        Error -> scheme.errorContainer.copy(alpha = a(0.45f, 0.38f))
         ErrorStrong -> scheme.error.copy(alpha = 0.85f)
-        Menu -> scheme.surface.copy(alpha = 0.52f) // stage 5.5: over blurred wallpaper snapshot
-        Sheet -> scheme.surface.copy(alpha = 0.58f) // stage 6.0: thicker over the snapshot so nothing behind reads through
-        Dialog -> scheme.surface.copy(alpha = 0.58f) // stage 5.5: over blurred wallpaper snapshot
-        Inverse -> scheme.inverseSurface.copy(alpha = 0.82f)
-        Row -> scheme.surface.copy(alpha = 0.38f)
+        Menu -> scheme.surface.copy(alpha = a(0.52f, 0.42f)) // stage 5.5: over blurred wallpaper snapshot
+        Sheet -> scheme.surface.copy(alpha = a(0.58f, 0.46f)) // stage 6.0: thicker over the snapshot so nothing behind reads through
+        Dialog -> scheme.surface.copy(alpha = a(0.58f, 0.46f)) // stage 5.5: over blurred wallpaper snapshot
+        Inverse -> scheme.inverseSurface.copy(alpha = a(0.82f, 0.62f))
+        Row -> scheme.surface.copy(alpha = a(0.38f, 0.22f))
         ChatRow -> scheme.surface.copy(alpha = 0.16f) // stage 4.4: thinner, aurora shows through the row face
-        Card -> scheme.surface.copy(alpha = 0.55f)
-        TopBar -> scheme.surface.copy(alpha = 0.35f)
-        Panel -> scheme.surfaceContainerHigh.copy(alpha = 0.62f)
+        Card -> scheme.surface.copy(alpha = a(0.55f, 0.34f))
+        TopBar -> scheme.surface.copy(alpha = a(0.35f, 0.22f))
+        Panel -> scheme.surfaceContainerHigh.copy(alpha = a(0.62f, 0.40f))
         PinnedBar -> scheme.surface.copy(alpha = GlassSettings.params.pinnedBarOpacity.coerceIn(0f, 0.85f))
         Transparent -> Color.Transparent
-        BubbleOwn -> bubbles!!.outgoingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
-        BubbleOther -> bubbles!!.incomingBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
-        BubbleSelected -> bubbles!!.selectedBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
-        BubbleChannel -> bubbles!!.channelPostBubble.container.copy(alpha = BUBBLE_TINT_ALPHA)
+        BubbleOwn -> bubbles!!.outgoingBubble.container.copy(alpha = a(BUBBLE_TINT_ALPHA, 0.58f))
+        BubbleOther -> bubbles!!.incomingBubble.container.copy(alpha = a(BUBBLE_TINT_ALPHA, 0.58f))
+        BubbleSelected -> bubbles!!.selectedBubble.container.copy(alpha = a(BUBBLE_TINT_ALPHA, 0.58f))
+        BubbleChannel -> bubbles!!.channelPostBubble.container.copy(alpha = a(BUBBLE_TINT_ALPHA, 0.58f))
         else -> {
             val hues = bubbles!!.senderHues
             val vivid = ordinal < BubbleHueTinted0.ordinal
             val index = ordinal - if (vivid) BubbleHueVivid0.ordinal else BubbleHueTinted0.ordinal
             val container = if (vivid) hues[index].vivid.container else hues[index].tinted.container
-            container.copy(alpha = BUBBLE_TINT_ALPHA)
+            container.copy(alpha = a(BUBBLE_TINT_ALPHA, 0.58f))
+        }
         }
     }
 
@@ -1016,6 +1032,20 @@ private fun DrawScope.drawAurora(
 ) {
     if (custom != null) {
         drawCustomBackground(custom, bgBlur)
+        // Stage 6.7 (owner: 暗色模式有黑印 + 很多假液态玻璃): the
+        // global wallpaper was never dimmed for dark theme, so a light
+        // photo stayed light while every tint, veil and label flipped
+        // dark — near-black veils smeared grey over it, white labels
+        // vanished on it, and sampled glass read as flat grey/white
+        // plates instead of refracting a dark scene. Dark theme dims
+        // the global wallpaper like chat wallpapers already dim
+        // (ChatWallpaperLayer darkThemeDimming); light theme draws the
+        // original image untouched. This is the one drawing both the
+        // eye and the backdrop recording share, so sampled and visible
+        // scenes stay identical.
+        if (colors.surface.luminance() < 0.5f) {
+            drawRect(Color.Black.copy(alpha = 0.42f))
+        }
         return
     }
     val w = size.width
@@ -1604,8 +1634,9 @@ fun GlassChip(
         onClick = onClick,
         modifier = modifier,
         tint = if (selected) GlassTint.Selected else GlassTint.Surface,
-        // Chips are small and numerous: fallback glass (stage 4.2b tier).
-        sampling = GlassSampling.Fallback,
+        // Stage 6.7: Half true refraction like FilterChip; a Fallback
+        // chip in dark theme read as a flat tinted plate.
+        sampling = GlassSampling.Half,
         contentColor = if (selected) colors.onPrimaryContainer else colors.onSurface,
         contentPadding = contentPadding,
     ) {

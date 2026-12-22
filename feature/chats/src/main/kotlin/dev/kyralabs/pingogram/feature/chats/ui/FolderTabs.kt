@@ -344,6 +344,12 @@ private fun FolderToggleButton(
         shapes = shapes,
         colors = colors,
         interactionSource = interactionSource,
+        // Stage 6.7: the shell and the selected indicator drawn by
+        // FolderButton are the glass; the toggle wrapper's own pill
+        // stacked a second SelectedStrong over the indicator and a
+        // white Surface pill under unselected labels (dark theme:
+        // white label on white pill, thick grey shell frame).
+        glassEnabled = false,
     ) {
         val showsLabel = style != FolderTabStyle.Icon || selected
         val badge = tabBadgeColors(selected, colors)
@@ -389,7 +395,16 @@ private fun TabIcon(tab: FolderTab) {
     )
 }
 
-/** The badge's container and content colors: on the selected button's container the badge inverts them. */
+/**
+ * The badge's container and content colors. Stage 6.7 (owner: 选中哪个
+ * 对话标签哪个数字消失): the selected pair used to invert the button
+ * colours — `checkedContentColor to checkedContainerColor` — but the
+ * checked container is transparent by design (the glass indicator pill
+ * behind the button is the container), so the count rendered in
+ * transparent over a pink empty pill. The badge keeps the unread pair
+ * in both states: primary pill, onPrimary count, readable on the
+ * selected indicator and on the shell alike.
+ */
 @Composable
 @ReadOnlyComposable
 private fun tabBadgeColors(
@@ -397,11 +412,7 @@ private fun tabBadgeColors(
     colors: ToggleButtonColors,
 ): Pair<Color, Color> {
     val scheme = MaterialTheme.colorScheme
-    return if (selected) {
-        colors.checkedContentColor to colors.checkedContainerColor
-    } else {
-        scheme.primary to scheme.onPrimary
-    }
+    return scheme.primary to scheme.onPrimary
 }
 
 /** TDLib's icon name of the main list, the "All chats" tab's symbol. */

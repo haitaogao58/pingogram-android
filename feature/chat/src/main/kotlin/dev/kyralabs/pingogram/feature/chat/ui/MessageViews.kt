@@ -44,6 +44,24 @@ internal class MessageViews(
     /** Whether the chat is open in TDLib, which reading needs. */
     fun setOpen(open: Boolean) {
         isOpen.value = open
+        // Stage 6.7: closing flushes whatever is still pending at once. Before, pending ids waited for
+        // the next start, so entering a channel and leaving right away left its unread badge standing
+        // until a later visit (owner: 必须在频道里看差不多一两秒才消失). The chat was open when these
+        // were seen; the flush races closeChat, which TDLib orders after the viewMessages sent here.
+        if (!open && pending.value.isNotEmpty()) {
+            scope.launch { flush() }
+        }
+    }
+
+    /** Sends the pending ids now, whatever the batching interval says. */
+    private suspend fun flush() {
+        val ids = pending.value - viewed
+        if (ids.isEmpty()) return
+        pending.value = emptySet()
+        viewed += ids
+        repository.viewMessages(chatId, ids.sorted()).onFailure { error ->
+            log.warn("viewMessages failed: ${error::class.simpleName}")
+        }
     }
 
     /** The messages the screen shows now. */
@@ -55,12 +73,7 @@ internal class MessageViews(
     private suspend fun report() {
         while (true) {
             combine(isOpen, pending) { open, pending -> open && pending.isNotEmpty() }.first { it }
-            val ids = pending.value - viewed
-            pending.value = emptySet()
-            viewed += ids
-            repository.viewMessages(chatId, ids.sorted()).onFailure { error ->
-                log.warn("viewMessages failed: ${error::class.simpleName}")
-            }
+            flush()
             delay(VIEW_INTERVAL_MILLIS)
         }
     }

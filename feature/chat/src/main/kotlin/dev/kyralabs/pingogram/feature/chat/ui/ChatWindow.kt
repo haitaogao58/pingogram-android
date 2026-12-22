@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
@@ -17,6 +18,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Which messages of chat [chatId] the conversation shows, where its list shows them ([ListAnchor]) and how far pages
@@ -56,6 +58,13 @@ internal class ChatWindow(
     private val initialMessageId: Long?,
     val place: ChatPlaces.Place,
     private val onEffect: (ChatEffect) -> Unit,
+    /**
+     * Stage 6.7: the ids of the first screenful the opening shows, reported as soon as they are decided —
+     * before the list composes behind the enter gate — so entering and leaving at once still clears the
+     * unread badge (owner: 点进去立刻返回徽标也已清). The list's own visible report stays authoritative
+     * for everything after.
+     */
+    private val onFirstShown: (Set<Long>) -> Unit = {},
 ) {
     private val mutableState = MutableStateFlow(WindowState())
 
@@ -82,36 +91,149 @@ internal class ChatWindow(
         opening?.cancel()
         opening =
             scope.launch {
-                val chat = chat.first()
+                val startedAt = System.currentTimeMillis()
+                // Stage 6.7, history first (owner: 别的项目都是先看见历史消息，然后后加；他这个是先遮罩，
+                // 然后再加载): whatever history is already in memory shows at once, before waiting for the
+                // chat, the target or any load. The old order waited for chat.first(), then required the
+                // cache to already hold the exact opening target (showsTarget: newest page reached the end,
+                // the unread divider's message present, …) — a stale window, a discussion group (thread
+                // history has no local-only read, it always asks the server) or a slow proxy left the
+                // full-screen spinner up over messages that were already here, while typing indicators
+                // kept updating behind it. Now the spinner is only for a truly empty local history, and
+                // every wait below has a terminal timeout.
+                val cached = repository.history(chatId).first()
+                val restored = savedState.get<Long>(KEY_SHOWN_MESSAGE)?.takeIf { KEY_ANCHOR in savedState }
+                var provisional: AnchorTarget? = null
+                if (cached.messages.isNotEmpty() && mutableState.value.shown == null) {
+                    // Anchor guess without the chat: a known message if there is one, else the newest.
+                    // The real target re-anchors below once the chat is known.
+                    val leftGuess = place.left
+                    val guess =
+                        when {
+                            restored != null -> AnchorTarget.Message(restored, highlight = false, atBottom = true)
+                            initialMessageId != null -> AnchorTarget.Message(initialMessageId)
+                            leftGuess != null -> AnchorTarget.Message(leftGuess, highlight = false, atBottom = true)
+                            else -> AnchorTarget.Newest
+                        }
+                    provisional = guess
+                    showLoaded(guess, unavailable = false)
+                    // Only a known-message guess reports read early: a newest guess could over-read
+                    // past an unread divider the chat has not told us about yet.
+                    if (guess is AnchorTarget.Message) reportFirstShown(guess, NO_UNREAD_DIVIDER, cached)
+                    Log.i(
+                        "BGlass",
+                        "open history-first cache=${cached.messages.size} " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
+                }
+                val chat = withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { chat.first() }
+                if (chat == null) {
+                    Log.i("BGlass", "open chat timeout provisional=${provisional != null}")
+                    if (provisional != null) {
+                        syncInBackground(AnchorTarget.Newest, NO_UNREAD_DIVIDER)
+                    } else {
+                        mutableState.update { it.copy(openError = DomainError.Network) }
+                    }
+                    return@launch
+                }
                 val unreadAfter =
                     savedState.get<Long>(KEY_UNREAD_AFTER)
                         ?: chat.unreadAfterId().also { savedState[KEY_UNREAD_AFTER] = it }
                 // A jump asked for before the conversation opened (the pinned messages page's, when the conversation's
                 // view model was cleared while the page showed) is where it opens; the opening follows only a failed
-                // one.
-                jump?.join()
-                if (mutableState.value.shown != null) return@launch
-                val restored = savedState.get<Long>(KEY_SHOWN_MESSAGE)?.takeIf { KEY_ANCHOR in savedState }
+                // one. Bounded: a stuck jump must not hold the opening (and its spinner) hostage.
+                withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { jump?.join() }
+                if (mutableState.value.shown != null && provisional == null) return@launch
                 // Left at the newest message, it opens at the newest message, whatever came since.
                 val left = place.left?.takeIf { it < (chat.lastMessage?.id ?: Long.MAX_VALUE) }
                 val target = openTarget(restored, initialMessageId, unreadAfter, left)
-                // Stage 5.3: messages already in memory show at once — no spinner on re-entry — and the
-                // refresh that corrects anything missed while the chat was closed (a stale window, new
-                // messages past the loaded run) runs behind them with a small syncing pill.
-                val cached = repository.history(chatId).first()
-                if (cached.showsTarget(target, unreadAfter)) {
-                    showLoaded(target, unavailable = false)
+                val fresh = repository.history(chatId).first()
+                if (fresh.showsTarget(target, unreadAfter)) {
+                    if (provisional != target) showLoaded(target, unavailable = false)
+                    reportFirstShown(target, unreadAfter, fresh)
+                    Log.i(
+                        "BGlass",
+                        "open cache-hit target=$target elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
                     syncInBackground(target, unreadAfter)
                     return@launch
                 }
-                val result = repository.loadFor(chatId, target, unreadAfter)
                 // A found message that is gone says so; one the list showed before process death does not.
                 val foundMessage = target is AnchorTarget.Message && target.highlight
+                if (provisional != null) {
+                    // History is on screen; the exact page loads behind it (small syncing pill), and a
+                    // failure or timeout keeps the cached messages instead of replacing them with an
+                    // error or a spinner.
+                    mutableState.update { it.copy(isSyncing = true) }
+                    try {
+                        val result =
+                            withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                                repository.loadFor(chatId, target, unreadAfter)
+                            }
+                        Log.i(
+                            "BGlass",
+                            "open behind-cache result=${result?.javaClass?.simpleName ?: "timeout"} " +
+                                "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                        )
+                        if (result is Outcome.Success) {
+                            showLoaded(target, unavailable = foundMessage)
+                            reportFirstShown(target, unreadAfter, repository.history(chatId).first())
+                        }
+                    } finally {
+                        mutableState.update { it.copy(isSyncing = false) }
+                    }
+                    return@launch
+                }
+                // Truly nothing local: the one path that may show the spinner, bounded by a timeout
+                // that ends in the error state (retry joins the still-running load) instead of
+                // spinning forever on a slow proxy.
+                val result =
+                    withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
+                Log.i(
+                    "BGlass",
+                    "open cold result=${result?.javaClass?.simpleName ?: "timeout"} " +
+                        "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                )
                 when (result) {
+                    null -> mutableState.update { it.copy(openError = DomainError.Network) }
                     is Outcome.Failure -> mutableState.update { it.copy(openError = result.error) }
-                    is Outcome.Success -> showLoaded(target, unavailable = foundMessage)
+                    is Outcome.Success -> {
+                        showLoaded(target, unavailable = foundMessage)
+                        reportFirstShown(target, unreadAfter, repository.history(chatId).first())
+                    }
                 }
             }
+    }
+
+    /** Whether [onFirstShown] already reported this opening's first screenful. */
+    private var firstShownReported = false
+
+    /**
+     * Reports the first screenful around [target] once (stage 6.7): the newest [FIRST_SCREENFUL] messages,
+     * the first unread ones after the divider, or those around the target message — what the list is about
+     * to show, so read receipts do not wait for the enter gate, the first layout and the visible report.
+     */
+    private fun reportFirstShown(
+        target: AnchorTarget,
+        unreadAfter: Long,
+        history: ChatHistory,
+    ) {
+        if (firstShownReported) return
+        val messages = history.messages
+        if (messages.isEmpty()) return
+        val ids =
+            when (target) {
+                AnchorTarget.Newest -> messages.take(FIRST_SCREENFUL)
+                AnchorTarget.Unread -> messages.filter { it.id > unreadAfter }.takeLast(FIRST_SCREENFUL)
+                is AnchorTarget.Message -> {
+                    val at = messages.indexOfFirst { it.id == target.messageId }
+                    if (at < 0) messages.take(FIRST_SCREENFUL)
+                    else messages.subList(maxOf(0, at - FIRST_SCREENFUL / 2), minOf(messages.size, at + FIRST_SCREENFUL / 2))
+                }
+            }.map { it.id }.toSet()
+        if (ids.isEmpty()) return
+        firstShownReported = true
+        onFirstShown(ids)
     }
 
     /** The opening refresh behind already-shown cached messages ([WindowState.isSyncing]); failure is silent. */
@@ -360,3 +482,12 @@ private suspend fun MessageRepository.loadFor(
         AnchorTarget.Unread -> loadAround(chatId, unreadAfter)
         AnchorTarget.Newest -> loadNewest(chatId)
     }
+
+/**
+ * Stage 6.7: bound on every opening wait (the chat, a pending jump, the cold load). Past it the opening
+ * ends on cached history or the error state, never on an endless spinner.
+ */
+private const val OPEN_TIMEOUT_MILLIS = 10_000L
+
+/** Stage 6.7: about one screenful, for the opening's early read report ([ChatWindow.reportFirstShown]). */
+private const val FIRST_SCREENFUL = 20

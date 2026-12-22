@@ -42,7 +42,7 @@ internal fun SettingsListItem(
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = Color.Transparent),
     ) { RowTitle(content) }
 }
 
@@ -70,7 +70,7 @@ internal fun SettingsListItem(
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = Color.Transparent),
     ) { RowTitle(content) }
 }
 
@@ -101,7 +101,7 @@ internal fun SettingsListItem(
         trailingContent = trailingContent,
         overlineContent = overlineContent,
         supportingContent = supportingContent,
-        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.35f)),
+        colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent, selectedContainerColor = Color.Transparent),
     ) { RowTitle(content) }
 }
 
