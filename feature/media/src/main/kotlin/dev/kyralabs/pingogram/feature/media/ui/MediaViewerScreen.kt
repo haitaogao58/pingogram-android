@@ -686,9 +686,8 @@ private fun Modifier.douyinHorizontalSwipe(
                             }
                             if (claimed && tracking) {
                                 change.consume()
-                                offset.snapTo(
-                                    followOffset(claimBase + total.x, total.x, rtl, pagerState, size.width),
-                                )
+                                val follow = followOffset(claimBase + total.x, total.x, rtl, pagerState, size.width)
+                                scope.launch { offset.snapTo(follow) }
                             }
                         }
                     }

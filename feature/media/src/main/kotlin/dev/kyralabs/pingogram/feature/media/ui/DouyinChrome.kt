@@ -214,15 +214,16 @@ private fun DouyinRail(
                 onOpenProfile?.let { open -> { open(senderId) } }
             }
         }
+        val senderName = item.sender.resolve()
         if (openSender != null) {
             Box(
                 Modifier
-                    .semantics { contentDescription = item.sender.resolve() }
+                    .semantics { contentDescription = senderName }
                     .clickable(role = Role.Button, onClickLabel = "查看资料") { openSender() },
             ) {
                 MediaAvatar(
                     fileId = item.senderAvatarFileId,
-                    name = item.sender.resolve(),
+                    name = senderName,
                     size = 50.dp,
                 )
             }
