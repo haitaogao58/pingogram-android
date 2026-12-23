@@ -940,7 +940,7 @@ class MediaViewerViewModel internal constructor(
     /** The chrome switch (Stage 7.0): the other chrome, saved so Settings → Appearance and the next visit agree. */
     private fun toggleMediaStyle() {
         viewModelScope.launch {
-            mediaStyleRepository.setDouyinStyle(!douyinStyle.value).onFailure(effectChannel::showError)
+            mediaStyleRepository.setDouyinStyle(!douyinStyle.value).onFailure { error -> effectChannel.showError(error, "user:media-style") }
         }
     }
 
