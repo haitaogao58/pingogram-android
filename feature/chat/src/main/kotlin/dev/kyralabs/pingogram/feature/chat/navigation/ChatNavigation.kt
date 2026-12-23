@@ -1,35 +1,54 @@
 package dev.kyralabs.pingogram.feature.chat.navigation
 
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
+import dev.kyralabs.pingogram.core.navigation.ChatRoute as ChatDestination
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_DIM_ALPHA
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_PARALLAX_FRACTION
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_POP_MS
+import dev.kyralabs.pingogram.core.ui.theme.PAGE_PUSH_MS
+import dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec
+import dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec
 import dev.kyralabs.pingogram.core.ui.trace.tracedDisposal
+import dev.kyralabs.pingogram.core.ui.transition.LocalCoverSettled
 import dev.kyralabs.pingogram.core.ui.transition.ProvideNavAnimatedVisibilityScope
 import dev.kyralabs.pingogram.core.ui.transition.rememberSeekableSteps
 import dev.kyralabs.pingogram.feature.chat.ui.ChatRoute
 import dev.kyralabs.pingogram.feature.chat.ui.rememberConversationViewModelStoreOwner
-import dev.kyralabs.pingogram.core.navigation.ChatRoute as ChatDestination
-import dev.kyralabs.pingogram.core.ui.theme.pageEnter
-import dev.kyralabs.pingogram.core.ui.theme.pageExit
-import dev.kyralabs.pingogram.core.ui.theme.pagePopEnter
-import dev.kyralabs.pingogram.core.ui.theme.pagePopExit
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Adds the conversation of a chat, [ChatDestination], to the graph, opened at its message if the route names one, of
@@ -143,6 +162,31 @@ fun ChatPane(
 ) {
     key(chatId, messageId, topicId) {
         var threads by rememberSaveable(stateSaver = PaneThreads.Saver) { mutableStateOf(PaneThreads()) }
+        // Stage 7.6 (owner recording: forum topic list -> topic, messages render at once but the pages ghost
+        // over each other translucently for seconds, now and then): this transition was the one page change in
+        // the app with none of the cover's guards. A chat opened from the list slides in as CoveringPanes'
+        // cover — one opaque layer, the list parallaxing under a dimming scrim, heavy messages held by
+        // LocalCoverSettled until the slide's tail — and a pushed destination is held by its navigation
+        // transition the same way. A topic opened here had neither: the seekable transition ran on its default
+        // spring clock past the push's duration, the new conversation's messages composed and crossfaded from
+        // Loading in the middle of the slide (the outer cover was long settled, so its gate stood open),
+        // dropping the slide's frames while both pages' glass sampled and redrew, and the page leaving stayed
+        // touchable in the strip the slide had not covered yet, so a second tap — the same topic again, or the
+        // next row — pushed another page into the same transition and three translucent pages stacked. The
+        // guards below are the cover's, in this pane: one push in flight, the page clock itself, messages
+        // held until settled, the page below dimmed and out of reach, every page on an opaque root.
+        var pushInFlight by remember { mutableStateOf(false) }
+        fun pushThread(entry: PaneThread) {
+            if (pushInFlight || threads.entries.lastOrNull() == entry) return
+            pushInFlight = true
+            threads = threads.pushed(entry)
+        }
+        // A read topic's next unread topic takes its place among the threads opened here.
+        fun replaceThread(entry: PaneThread) {
+            if (pushInFlight || threads.entries.lastOrNull() == entry) return
+            pushInFlight = true
+            threads = threads.popped().pushed(entry)
+        }
         // Back from a topic or thread follows the predictive back gesture, the one below sliding in with its progress
         // (docs/DESIGN_SYSTEM.md §5.1, Q-08).
         val steps =
@@ -150,56 +194,166 @@ fun ChatPane(
                 current = threads,
                 backTo = threads.popped().takeIf { threads.entries.isNotEmpty() },
                 key = { it.entries },
+                // The one page clock (PageMotion.kt): push 320, pop 280, the iOS curve driving the fraction.
+                specFor = { from, to -> if (to.size >= from.size) pagePushProgressSpec else pagePopProgressSpec },
                 onBack = { threads = threads.popped() },
             )
+        // The push in flight ends when the transition has taken the reported threads and finished on them —
+        // not when it merely looks settled, and not before it has started (its target is still the old page
+        // until the effect that animates it runs). A pop meanwhile retargets the same wait. The timeout is the
+        // terminal guard the enter gate already has: a transition interrupted out of existence must not leave
+        // topic taps dead for the pane's life.
+        LaunchedEffect(threads, steps) {
+            if (!pushInFlight) return@LaunchedEffect
+            withTimeoutOrNull(PUSH_IN_FLIGHT_TIMEOUT_MILLIS) {
+                snapshotFlow { steps.seekable.targetState == threads.entries && steps.isFinished() }.first { it }
+            }
+            pushInFlight = false
+        }
+        // Heavy content in either page waits for this transition, not the outer cover's long-settled one
+        // (MessagesAfterEnter reads LocalCoverSettled): messages fill in on the slide's tail, as they do over
+        // the chat list, instead of composing and crossfading through it.
+        val coverSettled = remember(steps) { { steps.isSettled() } }
         steps.transition.AnimatedContent(
             transitionSpec = {
+                // Linear child specs of the page durations: the fraction already carries the iOS curve
+                // (specFor above), so the easing applies once and a back gesture's seek moves the pages
+                // one-to-one with the finger, as the cover's does. The offsets are PageMotion's own: the new
+                // page full-width from the end edge, the page below parallaxing a quarter width away.
                 val forward = targetState.size >= initialState.size
                 if (forward) {
-                    pageEnter() togetherWith pageExit()
+                    slideIntoContainer(
+                        towards = SlideDirection.Start,
+                        animationSpec = tween(durationMillis = PAGE_PUSH_MS, easing = LinearEasing),
+                        initialOffset = { fullOffset -> fullOffset },
+                    ) togetherWith
+                        slideOutOfContainer(
+                            towards = SlideDirection.Start,
+                            animationSpec = tween(durationMillis = PAGE_PUSH_MS, easing = LinearEasing),
+                            targetOffset = { fullOffset -> -(fullOffset * PAGE_PARALLAX_FRACTION).toInt() },
+                        )
                 } else {
-                    pagePopEnter() togetherWith pagePopExit()
+                    slideIntoContainer(
+                        towards = SlideDirection.End,
+                        animationSpec = tween(durationMillis = PAGE_POP_MS, easing = LinearEasing),
+                        initialOffset = { fullOffset -> -(fullOffset * PAGE_PARALLAX_FRACTION).toInt() },
+                    ) togetherWith
+                        slideOutOfContainer(
+                            towards = SlideDirection.End,
+                            animationSpec = tween(durationMillis = PAGE_POP_MS, easing = LinearEasing),
+                            targetOffset = { fullOffset -> fullOffset },
+                        )
                 }
             },
             contentKey = { it.lastOrNull() },
         ) { shown ->
             val top = shown.lastOrNull()
-            CompositionLocalProvider(LocalViewModelStoreOwner provides rememberConversationViewModelStoreOwner()) {
-                tracedDisposal("chat.route.dispose") {
-                    ChatRoute(
-                        chatId = top?.chatId ?: chatId,
-                        messageId = messageId.takeIf { top == null },
-                        topic = top?.topic ?: topicId?.let(MessageTopic::Forum),
-                        onBack = if (top == null) onBack else ({ threads = threads.popped() }),
-                        onOpenMedia = onOpenMedia,
-                        modifier = modifier,
-                        onOpenChat = onOpenChat,
-                        onOpenThread = { opened, topic -> threads = threads.pushed(PaneThread(opened, topic)) },
-                        // A read topic's next unread topic takes its place among the threads opened here.
-                        onOpenNextTopic =
-                            if (top != null) {
-                                { opened, topicId ->
-                                    threads =
-                                        threads.popped().pushed(PaneThread(opened, MessageTopic.Forum(topicId)))
-                                }
+            val isTarget = shown == threads.entries
+            // The page below the travelling one: leaving under a push (or a next-topic replace), previewed
+            // under a back gesture, or returning under a pop. It takes the cover's dimming scrim on the same
+            // fraction; every other page is the travelling one and takes none.
+            val isBelow =
+                shown.size < threads.entries.size ||
+                    (!isTarget && shown.size == threads.entries.size) ||
+                    (isTarget && steps.seekable.currentState.size > threads.entries.size)
+            CompositionLocalProvider(
+                LocalCoverSettled provides coverSettled,
+                LocalViewModelStoreOwner provides rememberConversationViewModelStoreOwner(),
+            ) {
+                // One opaque page layer, as the cover's root is: whatever a page leaves transparent (its
+                // scaffold, its sheet's surround, a wallpaper still loading) shows this surface, never the
+                // page travelling under it.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .then(
+                            if (isTarget) {
+                                Modifier
                             } else {
-                                null
+                                // The page leaving (or previewed below a gesture) is out of reach from the
+                                // first frame: no touch, focus or screen reader finds it in the strip the
+                                // slide has not covered yet, so no second tap pushes into this transition.
+                                Modifier
+                                    .clearAndSetSemantics {}
+                                    .focusProperties { canFocus = false }
+                                    .focusGroup()
                             },
-                        onOpenProfile = onOpenProfile,
-                        onOpenChatInfo = onOpenChatInfo,
-                        focusComposer = focusComposer && top == null,
-                        onOpenScheduledMessages = onOpenScheduledMessages,
-                        onOpenWallpaper = onOpenWallpaper,
-                        onOpenMessage = onOpenMessage,
-                        onOpenMiniApp = onOpenMiniApp,
-                        onLeft = onLeft,
-                        savedMessages = savedMessages && top == null,
-                    )
+                        ),
+                ) {
+                    tracedDisposal("chat.route.dispose") {
+                        ChatRoute(
+                            chatId = top?.chatId ?: chatId,
+                            messageId = messageId.takeIf { top == null },
+                            topic = top?.topic ?: topicId?.let(MessageTopic::Forum),
+                            onBack = if (top == null) onBack else ({ threads = threads.popped() }),
+                            onOpenMedia = onOpenMedia,
+                            modifier = modifier,
+                            onOpenChat = onOpenChat,
+                            onOpenThread = { opened, topic -> pushThread(PaneThread(opened, topic)) },
+                            onOpenNextTopic =
+                                if (top != null) {
+                                    { opened, topicId ->
+                                        replaceThread(PaneThread(opened, MessageTopic.Forum(topicId)))
+                                    }
+                                } else {
+                                    null
+                                },
+                            onOpenProfile = onOpenProfile,
+                            onOpenChatInfo = onOpenChatInfo,
+                            focusComposer = focusComposer && top == null,
+                            onOpenScheduledMessages = onOpenScheduledMessages,
+                            onOpenWallpaper = onOpenWallpaper,
+                            onOpenMessage = onOpenMessage,
+                            onOpenMiniApp = onOpenMiniApp,
+                            onLeft = onLeft,
+                            savedMessages = savedMessages && top == null,
+                        )
+                    }
+                    if (isBelow || !isTarget) {
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    // Read in the draw phase, off the one fraction: the dim deepens as a
+                                    // push covers the page below, lifts as a pop or a back gesture
+                                    // uncovers it, and is gone once the transition finishes.
+                                    alpha =
+                                        when {
+                                            steps.isFinished() -> 0f
+                                            isBelow && steps.isSeeking -> PAGE_DIM_ALPHA * (1f - steps.fraction)
+                                            isBelow && !isTarget -> PAGE_DIM_ALPHA * steps.fraction
+                                            isBelow -> PAGE_DIM_ALPHA * (1f - steps.fraction)
+                                            else -> 0f
+                                        }.coerceIn(0f, PAGE_DIM_ALPHA)
+                                }.background(Color.Black)
+                                .then(
+                                    if (isTarget) {
+                                        Modifier
+                                    } else {
+                                        // Takes every touch over the page that is not the target, in the
+                                        // initial pass, so none reaches its rows or buttons underneath.
+                                        Modifier.pointerInput(Unit) {
+                                            awaitPointerEventScope {
+                                                while (true) {
+                                                    awaitPointerEvent(PointerEventPass.Initial)
+                                                        .changes
+                                                        .forEach { it.consume() }
+                                                }
+                                            }
+                                        }
+                                    },
+                                ),
+                        )
+                    }
                 }
             }
         }
     }
 }
+
+/** Longest a topic push may hold the pane against the next one, whatever the transition does (stage 7.6). */
+private const val PUSH_IN_FLIGHT_TIMEOUT_MILLIS = 700L
 
 /** The forum topic or message thread of a [ChatDestination]; null for the whole chat. */
 private val ChatDestination.topic: MessageTopic?

@@ -70,6 +70,12 @@ internal class ChatWindow(
      * for everything after.
      */
     private val onFirstShown: (Set<Long>) -> Unit = {},
+    /**
+     * Stage 7.6: which entry opened this conversation ("chat", "forum-topic", "thread", …), for
+     * [OpenChatLog] only — never an id. A topic's opening used to be indistinguishable from a whole
+     * chat's in the exported log, so its spinner could not be attributed after the fact.
+     */
+    private val topicKind: String = "chat",
 ) {
     private val mutableState = MutableStateFlow(WindowState())
 
@@ -94,6 +100,29 @@ internal class ChatWindow(
     /** Stage 7.2: whether the live catch-up collector is running. */
     private var liveWatching = false
 
+    /** Stage 7.6: the background sync behind shown messages, while it runs ([syncInBackground]). */
+    private var sync: Job? = null
+
+    /**
+     * Stage 7.6: the user has dragged the list in this conversation. Near-end page loads before
+     * that are the opening's own artifact — a short topic window sits near both ends at once and
+     * its ends are merely unproven (a topic's local opening page never proves reachedEnd, stage
+     * 7.2), so the list reported both ends near on its first layout and both page indicators
+     * spun over messages that had just rendered (owner recording: small spinner above the jump
+     * button right after entering a forum topic). Automatic loads are deferred while the opening
+     * (its fill, sync or catch-up) is still proving the ends, then run silently; only paging the
+     * user drives by dragging — or an explicit jump/retry — may show a page indicator.
+     */
+    private var userDragged = false
+
+    /** Stage 7.6: an older/newer page load is running, indicator or silent (the flags show only the former). */
+    private var olderInFlight = false
+    private var newerInFlight = false
+
+    /** Stage 7.6: the silent/deferred auto-page log lines already written, once per edge. */
+    private var loggedSilentOlder = false
+    private var loggedSilentNewer = false
+
     /**
      * Loads the messages the conversation opens at, and shows them with their anchor, unless a jump asked for first
      * showed its message; again after a failure.
@@ -101,6 +130,7 @@ internal class ChatWindow(
     fun open() {
         watchLive()
         opening?.cancel()
+        OpenChatLog.log("open-start kind=$topicKind")
         opening =
             scope.launch {
                 val startedAt = System.currentTimeMillis()
@@ -140,7 +170,7 @@ internal class ChatWindow(
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                     OpenChatLog.log(
-                        "history-first shown=${history.messages.size} " +
+                        "history-first kind=$topicKind shown=${history.messages.size} " +
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                 }
@@ -178,7 +208,8 @@ internal class ChatWindow(
                             }
                         } ?: 0
                     OpenChatLog.log(
-                        "local-open count=$localCount elapsed=${System.currentTimeMillis() - startedAt}ms",
+                        "local-open kind=$topicKind count=$localCount " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                     if (localCount > 0) cached = repository.history(chatId).first()
                 }
@@ -259,7 +290,7 @@ internal class ChatWindow(
                         }
                     } finally {
                         OpenChatLog.log(
-                            "behind-cache done elapsed=${System.currentTimeMillis() - startedAt}ms",
+                            "behind-cache kind=$topicKind done elapsed=${System.currentTimeMillis() - startedAt}ms",
                         )
                     }
                     return@launch
@@ -267,7 +298,7 @@ internal class ChatWindow(
                 // Truly nothing local: the one path that may show the spinner, bounded by a timeout
                 // that ends in the error state (retry joins the still-running load) instead of
                 // spinning forever on a slow proxy.
-                OpenChatLog.log("cold-open spinner source=no-local-history")
+                OpenChatLog.log("cold-open kind=$topicKind spinner source=no-local-history")
                 val result =
                     withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
                 Log.i(
@@ -276,7 +307,7 @@ internal class ChatWindow(
                         "elapsed=${System.currentTimeMillis() - startedAt}ms",
                 )
                 OpenChatLog.log(
-                    "cold-open done result=${result?.javaClass?.simpleName ?: "timeout"} " +
+                    "cold-open kind=$topicKind done result=${result?.javaClass?.simpleName ?: "timeout"} " +
                         "spinnerMs=${System.currentTimeMillis() - startedAt}",
                 )
                 when (result) {
@@ -289,6 +320,10 @@ internal class ChatWindow(
                     }
                 }
             }
+        // Stage 7.6: near-end auto paging deferred during the opening is re-evaluated once it
+        // ends (and again when its sync/catch-up ends); the deferral check inside makes a
+        // superseded opening's handler a no-op while its replacement still runs.
+        opening?.invokeOnCompletion { reevaluateNearEnds() }
     }
 
     /** Whether [onFirstShown] already reported this opening's first screenful. */
@@ -331,7 +366,7 @@ internal class ChatWindow(
         // Stage 6.9: a failed fill retries quietly with backoff and only logs; it never
         // becomes an error toast over history the user is already reading.
         val startedAt = System.currentTimeMillis()
-        scope.launch {
+        sync = scope.launch {
             var attempt = 0
             while (true) {
                 // Stage 7.3: bounded like the opening waits; a hung fill must not
@@ -349,8 +384,11 @@ internal class ChatWindow(
                 attempt++
                 delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
             }
-            OpenChatLog.log("background-sync done elapsed=${System.currentTimeMillis() - startedAt}ms")
+            OpenChatLog.log(
+                "background-sync kind=$topicKind done elapsed=${System.currentTimeMillis() - startedAt}ms",
+            )
         }
+        sync?.invokeOnCompletion { reevaluateNearEnds() }
     }
 
     /**
@@ -424,25 +462,93 @@ internal class ChatWindow(
                 if (pages > 0) {
                     val window = repository.history(chatId).first()
                     OpenChatLog.live(
-                        "catch-up pages=$pages reachedEnd=${window.reachedEnd} " +
+                        "catch-up kind=$topicKind pages=$pages reachedEnd=${window.reachedEnd} " +
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                 }
             }
+        catchUp?.invokeOnCompletion { reevaluateNearEnds() }
+    }
+
+    /** Stage 7.6: whether the opening (its fill, background sync or live catch-up) is still proving the ends. */
+    private fun openingPhaseActive(): Boolean =
+        opening?.isActive == true || sync?.isActive == true || catchUp?.isActive == true
+
+    /**
+     * Stage 7.6: the user dragged the list, so paging from here is theirs: a silent auto load
+     * already running at an edge gains its indicator, and a near edge whose auto load was
+     * deferred by the opening loads now, with its indicator.
+     */
+    fun onUserDragged() {
+        userDragged = true
+        if (olderInFlight && !mutableState.value.isLoading) {
+            mutableState.update { it.copy(isLoading = true) }
+            OpenChatLog.log("page-indicator kind=$topicKind edge=older source=user-drag")
+        }
+        if (newerInFlight && !mutableState.value.isLoadingNewer) {
+            mutableState.update { it.copy(isLoadingNewer = true) }
+            OpenChatLog.log("page-indicator kind=$topicKind edge=newer source=user-drag")
+        }
+        val content = content() as? ChatContent.Content ?: return
+        if (isNearOldest && !content.reachedStart) loadOlderPage(indicator = true)
+        if (isNearNewest && !content.reachedEnd) loadNewerPage(indicator = true)
+    }
+
+    /**
+     * Stage 7.6: auto paging deferred while the opening proved the ends, once it has: a near
+     * edge that still does not reach its end loads silently (the user never asked for this page;
+     * dragging upgrades it to an indicator). Nothing while the opening phase still runs, before
+     * anything is shown, or at a proven end.
+     */
+    private fun reevaluateNearEnds() {
+        if (openingPhaseActive() || mutableState.value.shown == null) return
+        val content = content() as? ChatContent.Content ?: return
+        if (isNearOldest && !content.reachedStart) loadOlderPage(indicator = userDragged)
+        if (isNearNewest && !content.reachedEnd) loadNewerPage(indicator = userDragged)
     }
 
     /** The oldest message coming near loads the next page, also after a failure; once at the start nothing. */
     fun onNearOldestChanged(nearOldest: Boolean) {
         isNearOldest = nearOldest
         val reachedStart = (content() as? ChatContent.Content)?.reachedStart == true
-        if (nearOldest && !reachedStart) loadOlderPage()
+        if (!nearOldest || reachedStart) return
+        when {
+            userDragged -> loadOlderPage(indicator = true)
+            // Stage 7.6: deferred, not dropped — reevaluateNearEnds loads it silently once the
+            // opening has proved (or failed to prove) the start. Loading it now would also be
+            // superseded by the opening fill and never re-trigger, as the near flag stays set.
+            openingPhaseActive() -> logSilentPage(older = true, deferred = true)
+            else -> loadOlderPage(indicator = false)
+        }
     }
 
     /** The newest loaded message coming near loads the next newer page, also after a failure; nothing at the end. */
     fun onNearNewestChanged(nearNewest: Boolean) {
         isNearNewest = nearNewest
         val content = content() as? ChatContent.Content
-        if (nearNewest && content != null && !content.reachedEnd) loadNewerPage()
+        if (!nearNewest || content == null || content.reachedEnd) return
+        when {
+            userDragged -> loadNewerPage(indicator = true)
+            openingPhaseActive() -> logSilentPage(older = false, deferred = true)
+            else -> loadNewerPage(indicator = false)
+        }
+    }
+
+    /** Stage 7.6: one log line per edge for a silent or deferred auto page, so the source is attributable. */
+    private fun logSilentPage(
+        older: Boolean,
+        deferred: Boolean,
+    ) {
+        if (older) {
+            if (loggedSilentOlder) return
+            loggedSilentOlder = true
+        } else {
+            if (loggedSilentNewer) return
+            loggedSilentNewer = true
+        }
+        val edge = if (older) "older" else "newer"
+        val source = if (deferred) "opening-auto-deferred" else "opening-auto-silent"
+        OpenChatLog.log("page-silent kind=$topicKind edge=$edge source=$source")
     }
 
     /**
@@ -464,6 +570,7 @@ internal class ChatWindow(
 
                 else -> {
                     mutableState.update { it.copy(isFindingMessage = true) }
+                    OpenChatLog.log("page-indicator kind=$topicKind edge=older source=jump-to-message")
                     val result =
                         try {
                             // Stage 7.3: the jump indicator is bounded; past the
@@ -514,6 +621,7 @@ internal class ChatWindow(
     fun showNewest() {
         startJump { job ->
             mutableState.update { it.copy(isFindingNewest = true) }
+            OpenChatLog.log("page-indicator kind=$topicKind edge=newer source=jump-to-newest")
             val result =
                 try {
                     withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadNewest(chatId) }
@@ -584,12 +692,19 @@ internal class ChatWindow(
     /**
      * Loads the page before the oldest loaded message; nothing while one loads. A page that succeeds while the screen
      * still shows the oldest message loads the next one, until the start; a failed page waits for [retry] or the oldest
-     * message coming near again.
+     * message coming near again. Stage 7.6: [indicator] only for paging the user drives (drag, retry); the opening's
+     * automatic page loads silently, with no spinner and no error row over the rendered messages.
      */
-    private fun loadOlderPage() {
-        val state = mutableState.value
-        if (state.isLoading) return
-        mutableState.value = state.copy(isLoading = true, error = null)
+    private fun loadOlderPage(indicator: Boolean = true) {
+        if (olderInFlight) return
+        olderInFlight = true
+        if (indicator) {
+            mutableState.update { it.copy(isLoading = true, error = null) }
+            OpenChatLog.log("page-indicator kind=$topicKind edge=older source=user-paging")
+        } else {
+            mutableState.update { it.copy(error = null) }
+            logSilentPage(older = true, deferred = false)
+        }
         scope.launch {
             val edgeBefore = repository.history(chatId).first().messages.lastOrNull()?.id
             // Stage 6.9: a failed page retries quietly with backoff while the edge stays near;
@@ -617,7 +732,7 @@ internal class ChatWindow(
             val progressed =
                 edgeBefore != null && (history.messages.lastOrNull()?.id ?: Long.MAX_VALUE) < edgeBefore
             if (result is Outcome.Success && !progressed && !history.reachedStart) {
-                OpenChatLog.log("older-page no-progress (superseded or empty), indicator off")
+                OpenChatLog.log("older-page kind=$topicKind no-progress (superseded or empty), indicator off")
             }
             val pageError =
                 when (result) {
@@ -626,16 +741,28 @@ internal class ChatWindow(
                     is Outcome.Success -> null
                 }
             if (result == null) ErrorToastGuard.silent("history-older-page", "Timeout")
-            mutableState.update { it.copy(isLoading = false, error = pageError) }
-            if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) loadOlderPage()
+            olderInFlight = false
+            // Stage 7.6: a silent auto page that fails leaves no error row over the messages;
+            // dragging to the edge (or the retry of a shown error) asks again, with indicator.
+            val shownError = pageError.takeIf { indicator || userDragged }
+            mutableState.update { it.copy(isLoading = false, error = shownError) }
+            if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) {
+                loadOlderPage(indicator = indicator || userDragged)
+            }
         }
     }
 
     /** Loads the page after the newest loaded message, as [loadOlderPage] does before the oldest, until the end. */
-    private fun loadNewerPage() {
-        val state = mutableState.value
-        if (state.isLoadingNewer) return
-        mutableState.value = state.copy(isLoadingNewer = true, newerError = null)
+    private fun loadNewerPage(indicator: Boolean = true) {
+        if (newerInFlight) return
+        newerInFlight = true
+        if (indicator) {
+            mutableState.update { it.copy(isLoadingNewer = true, newerError = null) }
+            OpenChatLog.log("page-indicator kind=$topicKind edge=newer source=user-paging")
+        } else {
+            mutableState.update { it.copy(newerError = null) }
+            logSilentPage(older = false, deferred = false)
+        }
         scope.launch {
             val edgeBefore = repository.history(chatId).first().messages.firstOrNull()?.id
             // Stage 7.3: bounded attempts, terminal timeout, and only an
@@ -653,7 +780,7 @@ internal class ChatWindow(
             val progressed =
                 edgeBefore != null && (history.messages.firstOrNull()?.id ?: Long.MIN_VALUE) > edgeBefore
             if (result is Outcome.Success && !progressed && !history.reachedEnd) {
-                OpenChatLog.log("newer-page no-progress (superseded or empty), indicator off")
+                OpenChatLog.log("newer-page kind=$topicKind no-progress (superseded or empty), indicator off")
             }
             val pageError =
                 when (result) {
@@ -662,8 +789,12 @@ internal class ChatWindow(
                     is Outcome.Success -> null
                 }
             if (result == null) ErrorToastGuard.silent("history-newer-page", "Timeout")
-            mutableState.update { it.copy(isLoadingNewer = false, newerError = pageError) }
-            if (result is Outcome.Success && progressed && !history.reachedEnd && isNearNewest) loadNewerPage()
+            newerInFlight = false
+            val shownError = pageError.takeIf { indicator || userDragged }
+            mutableState.update { it.copy(isLoadingNewer = false, newerError = shownError) }
+            if (result is Outcome.Success && progressed && !history.reachedEnd && isNearNewest) {
+                loadNewerPage(indicator = indicator || userDragged)
+            }
         }
     }
 

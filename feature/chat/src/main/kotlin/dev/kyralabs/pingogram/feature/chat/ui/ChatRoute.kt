@@ -30,6 +30,7 @@ import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.common.ErrorToastGuard
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.component.LocalMiniAppSettingsLauncher
@@ -122,6 +123,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.wallpaper.LocalConversationWallpap
 import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackEvent
 import dev.kyralabs.pingogram.feature.chat.ui.welcome.WelcomePackViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -262,16 +264,78 @@ internal fun ConversationRoute(
     // full-screen Loading spinner again — not the enter gate re-closing, not the chat
     // lookup going pending, not a window load or a sync. Whatever is loading behind keeps
     // loading; its result replaces the kept content when it lands. The central spinner is
-    // only for a conversation that has never shown a message in this composition.
-    var lastContent by remember(chatId, topic) { mutableStateOf<ChatContent.Content?>(null) }
-    SideEffect { (rawState.content as? ChatContent.Content)?.let { lastContent = it } }
+    // only for a conversation that has never shown a message.
+    // Stage 7.6 (owner recording: forum topic messages render, then a small spinner above
+    // the jump button, then a central one): the guard's memory now lives in the view model
+    // too, so a recreated composition of the same conversation (pane/tab return, transition
+    // re-composition) seeds from what was already rendered instead of starting amnesiac —
+    // that was the remaining path to a central spinner after messages. Error/NotFound after
+    // rendered messages are intercepted the same way (a lookup or topic state flapping
+    // behind shown messages must not replace them; leaving/deletion still leaves through
+    // onBack). Empty is not intercepted: a history that truly emptied shows its empty state.
+    val topicKind =
+        when (topic) {
+            null -> "chat"
+            is MessageTopic.Forum -> "forum-topic"
+            is MessageTopic.Thread -> "thread"
+            is MessageTopic.SavedMessages -> "saved-topic"
+            is MessageTopic.DirectMessages -> "direct-topic"
+        }
+    val routeStartedAt = remember(chatId, topic) { System.currentTimeMillis() }
+    var lastContent by remember(chatId, topic) { mutableStateOf(viewModel.renderedContent) }
+    SideEffect {
+        (rawState.content as? ChatContent.Content)?.let {
+            lastContent = it
+            viewModel.noteRendered(it)
+        }
+    }
     val keptContent = lastContent
+    val rawContent = rawState.content
+    val guardSource =
+        when {
+            keptContent == null || rawContent is ChatContent.Content || rawContent == ChatContent.Empty -> null
+            rawContent == ChatContent.Loading -> "loading-after-content"
+            rawContent is ChatContent.Error -> "error-after-content"
+            else -> "not-found-after-content"
+        }
     val state =
-        if (rawState.content == ChatContent.Loading && keptContent != null) {
+        if (guardSource != null && keptContent != null) {
             rawState.copy(content = keptContent)
         } else {
             rawState
         }
+    // Stage 7.6: attribute every spinner that could still appear, in the same format for a
+    // topic entry as for a whole chat (kind + source + elapsed, no ids or content): a guard
+    // interception, the first rendered content's opening time, and a central spinner that
+    // really shows (never rendered, past the indicator's own 900ms delay in ChatBody).
+    var loggedGuardSource by remember(chatId, topic) { mutableStateOf<String?>(null) }
+    SideEffect {
+        if (guardSource != null && guardSource != loggedGuardSource) {
+            loggedGuardSource = guardSource
+            OpenChatLog.log(
+                "spinner-guard kind=$topicKind source=$guardSource " +
+                    "elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
+            )
+        }
+    }
+    var loggedFirstContent by remember(chatId, topic) { mutableStateOf(false) }
+    LaunchedEffect(state.content is ChatContent.Content) {
+        if (state.content is ChatContent.Content && !loggedFirstContent) {
+            loggedFirstContent = true
+            OpenChatLog.log(
+                "first-content kind=$topicKind elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
+            )
+        }
+    }
+    LaunchedEffect(state.content == ChatContent.Loading) {
+        if (state.content == ChatContent.Loading) {
+            delay(CENTRAL_SPINNER_LOG_DELAY_MILLIS)
+            OpenChatLog.log(
+                "central-spinner kind=$topicKind source=never-rendered " +
+                    "elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
+            )
+        }
+    }
     // The sheets and dialogs most conversations never open make their view models when first asked for, not in the
     // conversation's first frame (docs/audit/smoothness-audit-2026-12.md, F4).
     val location = rememberOnDemand<ShareLocationEvent>()
@@ -853,4 +917,7 @@ internal fun geoUri(location: ChatEffect.OpenLocation): String {
 
 /** [text] percent-encoded for a URI. `URLEncoder` writes spaces as "+", which maps apps would show as such. */
 private fun uriEncoded(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
+
+/** Stage 7.6: when the central loading indicator itself appears (ChatBody's delay), for its log line. */
+private const val CENTRAL_SPINNER_LOG_DELAY_MILLIS = 900L
 

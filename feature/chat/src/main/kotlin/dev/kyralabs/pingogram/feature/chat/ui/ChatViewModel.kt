@@ -514,6 +514,23 @@ class ChatViewModel internal constructor(
      */
     val opensWithMessages: Boolean = messages.holdsHistory(chatId, topic)
 
+    /**
+     * Stage 7.6: the last message content this conversation actually rendered, kept in the view
+     * model rather than only in the route's composition. The 7.3 guard remembered it per
+     * composition, so a recreated composition of the same conversation (pane/tab return, a
+     * transition re-composing the destination) started with no memory and its enter gate /
+     * pending lookup could put the central spinner back over messages the user had already
+     * seen. The route seeds its guard from here and reports each rendered content back.
+     * Main thread only, like the route that writes it.
+     */
+    internal var renderedContent: ChatContent.Content? = null
+        private set
+
+    /** Notes [content] as rendered, for [renderedContent]. */
+    internal fun noteRendered(content: ChatContent.Content) {
+        renderedContent = content
+    }
+
     /** The replied messages fetched for messages whose replied message is not loaded ([RepliedMessages]). */
     private val replies = RepliedMessages(chatId, messageRepository, viewModelScope)
 
@@ -931,6 +948,16 @@ class ChatViewModel internal constructor(
                 noteSeen(ids)
                 views.setVisible(ids)
             },
+            // Stage 7.6: entry kind for OpenChatLog only (no ids), so a topic opening and its
+            // spinner sources are attributable in the exported log like a whole chat's.
+            topicKind =
+                when (topic) {
+                    null -> "chat"
+                    is MessageTopic.Forum -> "forum-topic"
+                    is MessageTopic.Thread -> "thread"
+                    is MessageTopic.SavedMessages -> "saved-topic"
+                    is MessageTopic.DirectMessages -> "direct-topic"
+                },
         )
 
     /** The bot's keyboard in the composer, and its field's hint. Kept out of [uiState]: only the composer shows it. */
@@ -1227,7 +1254,12 @@ class ChatViewModel internal constructor(
             is BotEvent -> bots.onEvent(event)
             is InlineBotEvent -> inlineBots.onEvent(event)
             is SecretChatEvent -> secret.onEvent(event)
-            is PinnedEvent -> pinned.onEvent(event)
+            is PinnedEvent -> {
+                // Stage 7.6: a drag makes near-end paging the user's own (its indicator may
+                // show); before it, opening auto paging is silent/deferred in ChatWindow.
+                if (event == PinnedEvent.ListDragged) window.onUserDragged()
+                pinned.onEvent(event)
+            }
             is BotButtonEvent -> botButtons.onEvent(event)
             is ChatSearchEvent -> search.onEvent(event)
             is BotKeyboardEvent -> botKeyboard.onEvent(event)

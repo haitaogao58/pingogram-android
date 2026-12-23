@@ -12,9 +12,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
@@ -35,6 +37,13 @@ import kotlinx.coroutines.launch
  * Show the steps with `steps.transition.AnimatedContent { key -> … }`, each screen with [SeekableSteps.stepOf]. Read
  * [SeekableSteps.transition] once per composition: two transitions cannot share its state, so a screen that animates
  * several places with it keeps the one it read.
+ *
+ * [specFor] names the clock a reported step animates in on, by the keys it goes from and to (stage 7.6: the chat
+ * pane's topic push/pop run on the one page clock, PageMotion.kt, instead of the seekable state's default spring,
+ * whose tail kept the page below composed beside the new one past the push's own duration). Without it the default
+ * stands, as every other flow has it. The child transitions inside the `AnimatedContent` are seeked by the
+ * fraction this clock drives, so a caller that names a clock gives its children linear specs of the same duration:
+ * the easing then applies once, and a back gesture's seek stays one-to-one with the finger.
  */
 @Composable
 fun <S : Any, K : Any> rememberSeekableSteps(
@@ -42,6 +51,7 @@ fun <S : Any, K : Any> rememberSeekableSteps(
     backTo: S?,
     key: (S) -> K,
     enabled: Boolean = backTo != null,
+    specFor: ((from: K, to: K) -> FiniteAnimationSpec<Float>)? = null,
     onBack: () -> Unit,
 ): SeekableSteps<S, K> {
     val steps = remember { SeekableSteps(current, key) }
@@ -53,8 +63,16 @@ fun <S : Any, K : Any> rememberSeekableSteps(
     val currentKey by rememberUpdatedState(key)
     val reducedMotion by rememberUpdatedState(isReducedMotion())
     val shownKey = key(current)
-    SideEffect { steps.shown(current) }
-    LaunchedEffect(shownKey) { if (!steps.isSeeking) steps.seekable.animateTo(shownKey) }
+    SideEffect {
+        steps.shown(current)
+        steps.specFor = specFor
+    }
+    LaunchedEffect(shownKey) {
+        if (!steps.isSeeking) {
+            val spec = specFor?.invoke(steps.seekable.currentState, shownKey)
+            if (spec != null) steps.seekable.animateTo(shownKey, spec) else steps.seekable.animateTo(shownKey)
+        }
+    }
     PredictiveBackHandler(enabled = enabled) { events ->
         // A return from a cancelled gesture still running: this gesture takes over from where it is.
         steps.cancelReturn()
@@ -92,9 +110,29 @@ class SeekableSteps<S : Any, K : Any> internal constructor(
     val transition: Transition<K>
         @Composable get() = rememberTransition(seekable, label = "SeekableSteps")
 
-    /** Whether a back gesture drives [seekable]; steps reported meanwhile wait for its end. */
-    var isSeeking = false
+    /**
+     * Whether a back gesture drives [seekable]; steps reported meanwhile wait for its end. Snapshot state (stage
+     * 7.6), so a page below the gesture can read it in the draw phase for its dimming scrim and in composition
+     * for whether it is the page being uncovered.
+     */
+    var isSeeking by mutableStateOf(false)
         internal set
+
+    /** The clock a reported step animates in on (`specFor`), kept for a cancelled gesture's end. */
+    internal var specFor: ((from: K, to: K) -> FiniteAnimationSpec<Float>)? = null
+
+    /** How far the transition has travelled from its starting key to its target (0 to 1), read in the draw phase. */
+    val fraction: Float get() = seekable.fraction
+
+    /** The transition is over: settled on its target key, no gesture seeking it. */
+    fun isFinished(): Boolean = !isSeeking && seekable.currentState == seekable.targetState
+
+    /**
+     * Settled enough for heavy content to compose (stage 7.6): finished, or on the slow tail of its way in
+     * (fraction past [SETTLED_FRACTION], the cover slide's own threshold in CoveringPanes). Never while a back
+     * gesture seeks, however far the finger has taken it: composing then drops the gesture's frames.
+     */
+    fun isSettled(): Boolean = isFinished() || (!isSeeking && seekable.fraction >= SETTLED_FRACTION)
 
     /** The return after a cancelled gesture, while it runs. */
     internal var returning: Job? = null
@@ -143,6 +181,12 @@ class SeekableSteps<S : Any, K : Any> internal constructor(
         seekable.snapTo(from)
         isSeeking = false
         val key = currentKey()
-        if (key != from) seekable.animateTo(key)
+        if (key != from) {
+            val spec = specFor?.invoke(from, key)
+            if (spec != null) seekable.animateTo(key, spec) else seekable.animateTo(key)
+        }
     }
 }
+
+/** The fraction of its way in at which a transition counts as settled for heavy content ([SeekableSteps.isSettled]). */
+private const val SETTLED_FRACTION = 0.92f

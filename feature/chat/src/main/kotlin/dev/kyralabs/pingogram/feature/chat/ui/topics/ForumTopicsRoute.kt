@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.common.ErrorToastGuard
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import dev.kyralabs.pingogram.core.ui.sticker.LocalCustomEmoji
 import dev.kyralabs.pingogram.core.ui.sticker.rememberCustomEmojiRenderer
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -43,7 +44,24 @@ internal fun ForumTopicsRoute(
     val snackbarHostState = remember { SnackbarHostState() }
     val resources = LocalResources.current
     val showDetails = isDebuggable()
-    val currentOnOpenTopic by rememberUpdatedState(onOpenTopic)
+    // Stage 7.6: a rapid second tap on a topic row while the first tap's page is still sliding
+    // in pushed a second conversation instance over the first — a fresh view model whose
+    // central spinner then appeared over the messages the first instance had just rendered
+    // (owner recording). One open per tap burst; a later deliberate open is unaffected.
+    val lastOpenAt = remember { longArrayOf(0L) }
+    val openTopicOnce: (Int) -> Unit =
+        remember(onOpenTopic) {
+            { topicId ->
+                val now = System.currentTimeMillis()
+                if (now - lastOpenAt[0] >= TOPIC_OPEN_DEBOUNCE_MILLIS) {
+                    lastOpenAt[0] = now
+                    onOpenTopic(topicId)
+                } else {
+                    OpenChatLog.log("topic-open kind=forum-topic source=rapid-tap-debounced")
+                }
+            }
+        }
+    val currentOnOpenTopic by rememberUpdatedState(openTopicOnce)
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { effect ->
             when (effect) {
@@ -74,7 +92,7 @@ internal fun ForumTopicsRoute(
         ForumTopicsScreen(
             state = state,
             onEvent = viewModel::onEvent,
-            onOpenTopic = onOpenTopic,
+            onOpenTopic = openTopicOnce,
             onBack = onBack,
             modifier = modifier,
             onTopicEvent = viewModel::onTopicEvent,
@@ -82,3 +100,6 @@ internal fun ForumTopicsRoute(
         )
     }
 }
+
+/** Stage 7.6: taps closer than this are one tap burst opening one topic conversation. */
+private const val TOPIC_OPEN_DEBOUNCE_MILLIS = 500L
