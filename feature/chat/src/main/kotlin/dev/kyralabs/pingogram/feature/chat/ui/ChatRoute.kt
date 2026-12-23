@@ -15,10 +15,13 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -248,12 +251,27 @@ internal fun ConversationRoute(
     val listens by listenViewModel.enabled.collectAsStateWithLifecycle()
     // The open-chat trace below ends when the messages show, so OpenChatBenchmark still measures until they are drawn.
     val showsMessages = rememberShowsMessages(viewModel.opensWithMessages)
-    val state =
+    val rawState =
         remember(conversation, localName, topic, mutedFilter, listens, showsMessages) {
             mutedMessages
                 .apply(conversation.withLocalName(localName, topic != null), mutedFilter)
                 .withListen(listens)
                 .untilMessagesShow(showsMessages)
+        }
+    // Stage 7.3 hard rule (owner: 消息已加载也会转，转圈铺满屏幕盖住消息): once this
+    // conversation has rendered messages, no state combination may replace them with the
+    // full-screen Loading spinner again — not the enter gate re-closing, not the chat
+    // lookup going pending, not a window load or a sync. Whatever is loading behind keeps
+    // loading; its result replaces the kept content when it lands. The central spinner is
+    // only for a conversation that has never shown a message in this composition.
+    var lastContent by remember(chatId, topic) { mutableStateOf<ChatContent.Content?>(null) }
+    SideEffect { (rawState.content as? ChatContent.Content)?.let { lastContent = it } }
+    val keptContent = lastContent
+    val state =
+        if (rawState.content == ChatContent.Loading && keptContent != null) {
+            rawState.copy(content = keptContent)
+        } else {
+            rawState
         }
     // The sheets and dialogs most conversations never open make their view models when first asked for, not in the
     // conversation's first frame (docs/audit/smoothness-audit-2026-12.md, F4).

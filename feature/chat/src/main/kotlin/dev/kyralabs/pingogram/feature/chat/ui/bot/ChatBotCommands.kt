@@ -283,6 +283,11 @@ internal class ChatBotCommands(
                 bots.commands.isNotEmpty() -> {
                     sheetOpen.value = true
                 }
+
+                // Stage 7.3: never silent — the button was shown, so a tap with nothing behind it says so.
+                else -> {
+                    onEffect(ChatEffect.MiniAppsUnsupported)
+                }
             }
         }
     }

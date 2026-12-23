@@ -84,6 +84,11 @@ internal class HistoryLoads(
             // silently (background work nobody waits for); cancelling the running fetch
             // frees the lock at once (TDLib's request itself cannot be cancelled, its late
             // answer is simply dropped by the cancelled continuation).
+            // Stage 7.3: the local opening read is superseded too. It used to be exempt,
+            // so on a cold start — where that read queues inside a TDLib still opening
+            // its database and syncing — the opening's own exact-page load (and any jump)
+            // queued behind it on this lock, and the spinner waited for both. A newer
+            // intent owns the window; the local page it replaces would only land stale.
             if (key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer) {
                 supersedeOthers(key.history, running)
             }
@@ -127,7 +132,7 @@ internal class HistoryLoads(
         keep: Running,
     ) {
         for (other in loads.values) {
-            if (other === keep || other.key.history != history || other.key.kind == LoadKind.Local) continue
+            if (other === keep || other.key.history != history) continue
             other.superseded = true
             other.load.cancel()
         }
@@ -223,6 +228,12 @@ internal data class LoadKey(
  * (`getForumTopicHistory`) and a message thread's (`getMessageThreadHistory`), which TDLib cannot answer locally only,
  * as TDLib answers them. Whether a page reaches the newest message comes from the last message of the chat (`getChat`,
  * which TDLib answers from memory), of the topic (`getForumTopic`) or of the thread (`getMessageThread`).
+ *
+ * Stage 7.3: every request here is [requestWhenReady]. A plain request sent before TDLib's parameters — a cold
+ * start that composes the chat list and the conversation from the sign-in hint while the database is still
+ * opening — is refused, so the local opening read answered "nothing local" for a chat whose history was on the
+ * device, and the opening fell into the server path and spun. Waiting for the database to open is local; the
+ * connection and the sync behind it never gate a page.
  */
 internal class HistoryPages(
     private val client: TdlibClient,
@@ -283,7 +294,7 @@ internal class HistoryPages(
         offset: Int,
     ): Outcome<List<Message>> =
         client
-            .request(TdApi.GetChatHistory(key.chatId, fromMessageId, offset, PAGE_SIZE, true))
+            .requestWhenReady(TdApi.GetChatHistory(key.chatId, fromMessageId, offset, PAGE_SIZE, true))
             .map { history ->
                 history.messages
                     .filterNotNull()
@@ -434,7 +445,7 @@ internal class HistoryPages(
                     TdApi.GetDirectMessagesChatTopicHistory(key.chatId, topic.topicId, fromMessageId, offset, PAGE_SIZE)
                 }
             }
-        return client.request(request).map { messages ->
+        return client.requestWhenReady(request).map { messages ->
             messages.messages
                 .filterNotNull()
                 .map { it.toMessage() }
@@ -451,29 +462,29 @@ internal class HistoryPages(
         val lastId =
             when (val topic = key.topic) {
                 null -> {
-                    client.request(TdApi.GetChat(key.chatId)).map { it.lastMessage?.id ?: 0 }
+                    client.requestWhenReady(TdApi.GetChat(key.chatId)).map { it.lastMessage?.id ?: 0 }
                 }
 
                 is MessageTopic.Forum -> {
-                    client.request(TdApi.GetForumTopic(key.chatId, topic.topicId)).map { it.lastMessage?.id ?: 0 }
+                    client.requestWhenReady(TdApi.GetForumTopic(key.chatId, topic.topicId)).map { it.lastMessage?.id ?: 0 }
                 }
 
                 is MessageTopic.Thread -> {
                     client
-                        .request(TdApi.GetMessageThread(key.chatId, topic.threadId))
+                        .requestWhenReady(TdApi.GetMessageThread(key.chatId, topic.threadId))
                         .map { it.replyInfo?.lastMessageId ?: 0 }
                 }
 
                 // td_api.tl has no getSavedMessagesTopic: the newest message of its history.
                 is MessageTopic.SavedMessages -> {
                     client
-                        .request(TdApi.GetSavedMessagesTopicHistory(topic.topicId, 0, 0, 1))
+                        .requestWhenReady(TdApi.GetSavedMessagesTopicHistory(topic.topicId, 0, 0, 1))
                         .map { it.messages.firstOrNull()?.id ?: 0 }
                 }
 
                 is MessageTopic.DirectMessages -> {
                     client
-                        .request(TdApi.GetDirectMessagesChatTopic(key.chatId, topic.topicId))
+                        .requestWhenReady(TdApi.GetDirectMessagesChatTopic(key.chatId, topic.topicId))
                         .map { it.lastMessage?.id ?: 0 }
                 }
             }

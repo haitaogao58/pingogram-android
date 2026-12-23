@@ -245,7 +245,12 @@ internal class ChatBotKeyboard(
         target: Asking,
         url: String,
     ) {
-        val botUserId = (target.message.sender as? MessageSender.User)?.userId ?: return
+        // Stage 7.3: never silent — a button whose bot cannot be named says so instead of doing nothing.
+        val botUserId = (target.message.sender as? MessageSender.User)?.userId
+        if (botUserId == null) {
+            onEffect(ChatEffect.MiniAppsUnsupported)
+            return
+        }
         scope.launch { onEffect(miniApps.open(botUserId, MiniAppRoute.SOURCE_KEYBOARD, url, target.button.text)) }
     }
 

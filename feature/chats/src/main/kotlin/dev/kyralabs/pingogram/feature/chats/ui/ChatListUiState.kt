@@ -43,6 +43,8 @@ data class ChatListUiState(
     val hiddenArchive: ArchiveEntry? = null,
     val selection: ChatSelection? = null,
     val deleteDialog: DeleteDialog? = null,
+    /** The add-to-folder sheet for the selected chats (stage 7.3); null while it is closed. */
+    val addToFolder: AddToFolderSheetState? = null,
 )
 
 /**
@@ -395,6 +397,33 @@ data class ArchiveEntry(
     val isCompact: Boolean = false,
 ) {
     override fun toString() = "ArchiveEntry(chatCount=$chatCount, unreadCount=$unreadCount, isCompact=$isCompact, …)"
+}
+
+/**
+ * The add-to-folder sheet (stage 7.3), opened from the selection toolbar's [ChatRowAction.AddToFolder]: one row per
+ * folder of the user's, in their order. [busyFolderId] is the folder whose toggle is waiting for Telegram; its row
+ * and the others wait with it, so two edits of one folder never race.
+ */
+@Immutable
+data class AddToFolderSheetState(
+    val folders: ImmutableList<FolderChoice>,
+    val busyFolderId: Int? = null,
+) {
+    override fun toString() = "AddToFolderSheetState(folders=${folders.size}, busyFolderId=$busyFolderId)"
+}
+
+/**
+ * One folder in the add-to-folder sheet: [checked] while every chat the sheet was opened for belongs to it (by its
+ * included chats or its kinds of chats alike); tapping an unchecked folder adds them all, a checked one removes
+ * them all.
+ */
+@Immutable
+data class FolderChoice(
+    val id: Int,
+    val title: String,
+    val checked: Boolean,
+) {
+    override fun toString() = "FolderChoice(id=$id, checked=$checked, …)"
 }
 
 /**

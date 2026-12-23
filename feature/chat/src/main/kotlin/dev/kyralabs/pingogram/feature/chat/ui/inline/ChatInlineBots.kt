@@ -312,7 +312,11 @@ internal class ChatInlineBots(
         val state = state.value
         val button = state?.content?.button
         val bot = state?.let { found[it.username.lowercase()] }
-        if (button == null || bot == null) return
+        // Stage 7.3: never silent — a tapped button with nothing behind it says so.
+        if (button == null || bot == null) {
+            onEffect(ChatEffect.MiniAppsUnsupported)
+            return
+        }
         when (val type = button.type) {
             is InlineResultsButtonType.StartBot -> {
                 repositories.starts.deliver(bot.chatId, type.parameter)

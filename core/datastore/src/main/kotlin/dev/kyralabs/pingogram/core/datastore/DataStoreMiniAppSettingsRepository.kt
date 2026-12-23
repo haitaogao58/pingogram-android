@@ -18,7 +18,8 @@ import javax.inject.Singleton
 
 /**
  * [MiniAppSettingsRepository] in the app's settings, a Preferences DataStore ([SettingsDataStore]). A file that
- * cannot be read and a missing key read as off.
+ * cannot be read and a missing key read as on (Stage 7.3: Mini Apps open by default, as in Telegram's apps, with
+ * the first open of each bot still asked; only an explicit off stays off).
  */
 @Singleton
 class DataStoreMiniAppSettingsRepository
@@ -29,7 +30,7 @@ class DataStoreMiniAppSettingsRepository
         override val enabled: Flow<Boolean> =
             dataStore.data
                 .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-                .map { it[MINI_APPS] ?: false }
+                .map { it[MINI_APPS] ?: true }
                 .distinctUntilChanged()
 
         override suspend fun setEnabled(enabled: Boolean): Outcome<Unit> =

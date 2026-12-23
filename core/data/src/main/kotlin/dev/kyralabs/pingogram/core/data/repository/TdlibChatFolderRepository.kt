@@ -37,7 +37,14 @@ class TdlibChatFolderRepository
             if (!settings.includesAnything) {
                 Outcome.Failure(DomainError.ChatFolderEmpty)
             } else {
-                client.request(TdApi.CreateChatFolder(settings.toTdChatFolder())).map { it.id }
+                when (val outcome = client.request(TdApi.CreateChatFolder(settings.toTdChatFolder()))) {
+                    is Outcome.Success -> {
+                        loadFolderChats(outcome.value.id)
+                        Outcome.Success(outcome.value.id)
+                    }
+
+                    is Outcome.Failure -> outcome
+                }
             }
 
         override suspend fun editFolder(
@@ -47,8 +54,32 @@ class TdlibChatFolderRepository
             if (!settings.includesAnything) {
                 Outcome.Failure(DomainError.ChatFolderEmpty)
             } else {
-                client.request(TdApi.EditChatFolder(id, settings.toTdChatFolder())).map {}
+                when (val outcome = client.request(TdApi.EditChatFolder(id, settings.toTdChatFolder()))) {
+                    is Outcome.Success -> {
+                        loadFolderChats(id)
+                        Outcome.Success(Unit)
+                    }
+
+                    is Outcome.Failure -> outcome
+                }
             }
+
+        /**
+         * Loads folder [id]'s chats into TDLib's loaded set (stage 7.3). Editing a folder announces the folder and
+         * which lists its chats belong to, but a chat newly added to it has no position in the folder's list until
+         * that list loads it (`chatPosition` order 0 = not loaded there), and the chat list sorts by position — so
+         * without this, a channel or chat just added to a folder the user had already opened (its list fully loaded,
+         * nothing left to page in) never appeared in it. `loadChats` pages in the chats of the list that are not
+         * loaded yet, the newly added one among them, and TDLib then reports its position; it answers 404 once the
+         * whole list is loaded, which ends the loop. The result is not the edit's: a load that fails leaves the
+         * folder edited, and the chat list pages the folder in again when its tab is shown.
+         */
+        private suspend fun loadFolderChats(id: Int) {
+            repeat(MAX_LOAD_PAGES) {
+                val outcome = client.request(TdApi.LoadChats(TdApi.ChatListFolder(id), LOAD_PAGE_SIZE))
+                if (outcome is Outcome.Failure) return
+            }
+        }
 
         override suspend fun chatsToLeave(id: Int): Outcome<List<Long>> =
             client.request(TdApi.GetChatFolderChatsToLeave(id)).map { it.chatIds.toList() }
@@ -96,4 +127,11 @@ class TdlibChatFolderRepository
             link: String,
             chatIds: List<Long>,
         ): Outcome<Unit> = client.request(TdApi.AddChatFolderByInviteLink(link, chatIds.toLongArray())).map {}
+        private companion object {
+            /** Chats per `loadChats` page while [loadFolderChats] pulls a folder's list in. */
+            const val LOAD_PAGE_SIZE = 100
+
+            /** Pages [loadFolderChats] loads at most: a folder past 2 000 chats pages in from its tab as before. */
+            const val MAX_LOAD_PAGES = 20
+        }
     }

@@ -12,7 +12,7 @@ sealed interface MiniAppCheck {
     /** Why it does not open, which a snackbar says; nothing opens. */
     sealed interface Refusal : MiniAppCheck
 
-    /** Settings' "Mini Apps" is off, as it is by default. */
+    /** Settings' "Mini Apps" was turned off (on by default since Stage 7.3). */
     data object MiniAppsOff : Refusal
 
     /** Android System WebView is too old to run Mini Apps (`docs/adr/0044-mini-apps.md` point 5). */

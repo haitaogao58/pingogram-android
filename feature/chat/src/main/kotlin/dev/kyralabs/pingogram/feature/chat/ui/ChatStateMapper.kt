@@ -4,7 +4,10 @@ import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.time.WallClock
 import dev.kyralabs.pingogram.core.domain.model.AppInfo
 import dev.kyralabs.pingogram.core.domain.model.Chat
+import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.model.ChatType
+import dev.kyralabs.pingogram.core.domain.model.Message
+import dev.kyralabs.pingogram.core.domain.model.MessageContent
 import dev.kyralabs.pingogram.core.ui.time.TimePatterns
 import dev.kyralabs.pingogram.feature.chat.ui.attach.AttachOption
 import dev.kyralabs.pingogram.feature.chat.ui.attach.AttachPreview
@@ -83,8 +86,16 @@ internal class ChatStateMapper(
         return ChatUiState(
             header = header,
             content = mapper.content(chat, messages, people, unreadAfterId, now, formatter),
-            unreadCount = chat.unreadCount,
-            unreadMentionCount = chat.unreadMentionCount,
+            // Stage 7.3: optimistic badges — seen messages stop counting now,
+            // not when the read receipt returns (see unreadBadge).
+            unreadCount =
+                unreadBadge(chat.unreadCount, chat, history, chatSources.seenUpToId) {
+                    !it.isOutgoing && it.content !is MessageContent.Service
+                },
+            unreadMentionCount =
+                unreadBadge(chat.unreadMentionCount, chat, history, chatSources.seenUpToId) {
+                    it.containsUnreadMention
+                },
             showsUpdateLink = !appInfo.isFromAppStore,
             typing = if (chat.isGroup) typingBubble(chatSources.actions, people, header) else null,
             composer = if (canWrite) composer.withBar(bar, options, premium) else composer,
@@ -174,3 +185,37 @@ private fun DomainError?.toContent(): ChatContent =
         DomainError.NotFound -> ChatContent.NotFound
         else -> ChatContent.Error(this)
     }
+
+/**
+ * Stage 7.3: the jump button's badge for the messages [counts] picks out
+ * (unread, or unread mentions), optimistic over what the screen has shown
+ * ([seenUpToId]) instead of gated on the read receipt.
+ *
+ * [serverCount] with [Chat.lastReadInboxMessageId] is TDLib's word, and for a
+ * thread only the snapshot from when it was asked for; it calibrates, it does
+ * not gate the display. Seen up to the newest loaded message of a window that
+ * reaches the end is 0 at once (the receipt for that view advances the read
+ * point past everything below it anyway). Where the window covers the read
+ * point, the loaded messages past it are the whole count — which also lets a
+ * thread's badge rise for new messages its stale snapshot never counted.
+ * Elsewhere (a gap of unloaded unread below the window) the server count
+ * stands, less the loaded ones already seen.
+ */
+private fun unreadBadge(
+    serverCount: Int,
+    chat: Chat,
+    history: ChatHistory,
+    seenUpToId: Long,
+    counts: (Message) -> Boolean,
+): Int {
+    val messages = history.messages
+    val newestLoadedId = messages.firstOrNull()?.id
+    if (history.reachedEnd && newestLoadedId != null && seenUpToId >= newestLoadedId) return 0
+    val readUpToId = maxOf(chat.lastReadInboxMessageId, seenUpToId)
+    val loadedUnread = messages.count { it.id > readUpToId && counts(it) }
+    val coversReadPoint = history.reachedStart || (messages.lastOrNull()?.id ?: Long.MAX_VALUE) <= readUpToId
+    if (coversReadPoint) return loadedUnread
+    val seenLoaded =
+        messages.count { it.id > chat.lastReadInboxMessageId && it.id <= seenUpToId && counts(it) }
+    return maxOf(loadedUnread, serverCount - seenLoaded).coerceAtLeast(0)
+}

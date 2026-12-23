@@ -89,15 +89,24 @@ class ChatFolderEditViewModel internal constructor(
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, ChatFolderEditUiState.Loading)
 
-    /** The picker sheet while it shows; null otherwise. */
+    /**
+     * The picker sheet while it shows; null otherwise. Its chats are the main list's and the archive's together
+     * (stage 7.3): a channel the user archived, or one below the main list's loaded pages, is still theirs to put
+     * in a folder, and offering only the loaded main list made such chats impossible to add.
+     */
     val picker: StateFlow<FolderPickerUiState?> =
         pickerSide
             .flatMapLatest { side ->
                 if (side == null) {
                     flowOf(null)
                 } else {
-                    combine(chatRepository.chatList(ChatListType.Main), pickerQuery, draft) { chats, query, draft ->
-                        pickerState(side, query, chats, draft)
+                    combine(
+                        chatRepository.chatList(ChatListType.Main),
+                        chatRepository.chatList(ChatListType.Archive),
+                        pickerQuery,
+                        draft,
+                    ) { main, archive, query, draft ->
+                        pickerState(side, query, (main + archive).distinctBy { it.id }, draft)
                     }
                 }
             }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MILLIS), null)
@@ -227,13 +236,30 @@ class ChatFolderEditViewModel internal constructor(
         pickerSide.value = side
         savedStateHandle[KEY_PICKER] = side?.name
         setPickerQuery("")
-        // The chat list shows the chats TDLib loaded; the picker asks for its first page itself.
-        if (side != null) viewModelScope.launch { chatRepository.loadChats(ChatListType.Main) }
+        // The chat list shows the chats TDLib loaded; the picker pages the main list and the archive in itself,
+        // all of them (stage 7.3), so every chat and channel can be found and added, not only the first page of
+        // the main list. Rows appear as pages land; a failure stops that list's paging and keeps what loaded.
+        if (side != null) {
+            viewModelScope.launch {
+                loadAllChats(ChatListType.Main)
+                loadAllChats(ChatListType.Archive)
+            }
+        }
     }
 
     private fun setPickerQuery(query: String) {
         pickerQuery.value = query
         savedStateHandle[KEY_QUERY] = query
+    }
+
+    /** Pages [list] in until TDLib has no more of it, [MAX_PICKER_PAGES] pages at most. */
+    private suspend fun loadAllChats(list: ChatListType) {
+        repeat(MAX_PICKER_PAGES) {
+            when (val outcome = chatRepository.loadChats(list)) {
+                is Outcome.Success -> if (!outcome.value) return
+                is Outcome.Failure -> return
+            }
+        }
     }
 
     private fun togglePicked(chat: FolderChatItem) {
@@ -299,6 +325,9 @@ class ChatFolderEditViewModel internal constructor(
         const val KEY_QUERY = "pickerQuery"
         const val MAX_NAME = ChatFolderSettings.MAX_TITLE_LENGTH
         const val STOP_TIMEOUT_MILLIS = 5_000L
+
+        /** Pages of a list the picker loads: at [ChatRepository.PAGE_SIZE] a page, 2 000 chats of each list. */
+        const val MAX_PICKER_PAGES = 40
     }
 }
 

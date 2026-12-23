@@ -59,6 +59,18 @@ sealed interface ChatListEvent {
         val action: ChatRowAction,
     ) : ChatListEvent
 
+    /**
+     * A folder row of the add-to-folder sheet was tapped (stage 7.3): puts the sheet's chats in folder [folderId],
+     * or takes them out of it with [inFolder] false.
+     */
+    data class ToggleChatFolder(
+        val folderId: Int,
+        val inFolder: Boolean,
+    ) : ChatListEvent
+
+    /** The add-to-folder sheet was dismissed (stage 7.3); what was toggled in it stays. */
+    data object CloseAddToFolder : ChatListEvent
+
     /** "Undo" on the snackbar of [ChatListEffect.ChatsArchived]: moves [chatIds] back to the main list. */
     data class UndoArchive(
         val chatIds: ImmutableList<Long>,

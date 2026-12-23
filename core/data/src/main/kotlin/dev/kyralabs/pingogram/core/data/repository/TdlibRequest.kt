@@ -32,12 +32,20 @@ internal suspend fun <T : TdApi.Object> TdlibClient.request(
  * Sends [function] once TDLib has opened its database, if the account is signed in; otherwise sends nothing and fails
  * with [DomainError.Unauthorized]. For the main screens' first requests, which compose before TDLib has opened when the
  * app starts from the last known sign-in state (`docs/adr/0050-start-from-the-last-known-sign-in-state.md`): TDLib
- * refuses a request that comes before its parameters. [timeout] counts from the moment it is sent.
+ * refuses a request that comes before its parameters. Opening the database is local disk work: this waits for it,
+ * never for the connection or the server, so a cold start renders local history while sync runs behind it
+ * (stage 7.3). The wait itself is bounded by [timeout] too, so a database that never opens ends in a failure the
+ * screen can retry instead of a spinner without a terminal state; [timeout] then counts again from the send.
  */
 internal suspend fun <T : TdApi.Object> TdlibClient.requestWhenReady(
     function: TdApi.Function<T>,
     timeout: Duration = REQUEST_TIMEOUT,
-): Outcome<T> = if (awaitReady()) request(function, timeout) else Outcome.Failure(DomainError.Unauthorized)
+): Outcome<T> =
+    if (withTimeoutOrNull(timeout) { awaitReady() } == true) {
+        request(function, timeout)
+    } else {
+        Outcome.Failure(DomainError.Unauthorized)
+    }
 
 /**
  * Whether this client's account is signed in, as `AuthRepository.awaitLoggedIn` answers for the app. Once TDLib has

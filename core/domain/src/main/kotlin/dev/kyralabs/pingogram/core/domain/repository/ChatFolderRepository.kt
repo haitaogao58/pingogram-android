@@ -5,6 +5,7 @@ import dev.kyralabs.pingogram.core.domain.model.ChatFolderInvite
 import dev.kyralabs.pingogram.core.domain.model.ChatFolderInviteLink
 import dev.kyralabs.pingogram.core.domain.model.ChatFolderSettings
 import dev.kyralabs.pingogram.core.domain.model.RecommendedChatFolder
+import kotlinx.collections.immutable.toImmutableList
 
 /**
  * Creating and editing chat folders (`REQUIREMENTS.md` FR-L3, Settings → Chat folders). The folders themselves, their
@@ -26,6 +27,48 @@ interface ChatFolderRepository {
         id: Int,
         settings: ChatFolderSettings,
     ): Outcome<Unit>
+
+    /**
+     * Puts chats [chatIds] in folder [id], or takes them out of it with [inFolder] false: the one way a chat is added
+     * to or removed from a folder outside the folder editor (stage 7.3, the chat list's long-press toolbar), and it
+     * goes through the same [folder] + [editFolder] the editor saves with, so both entries share one implementation.
+     * Adding lists the chats among the folder's included chats (a pinned chat stays pinned only) and un-excludes
+     * them; removing unlists and unpins them and excludes them, so a chat the folder's kinds of chats would pull
+     * back in stays out. Removing the folder's last chat is refused as `DomainError.ChatFolderEmpty` by [editFolder]
+     * (stage 7.3: TDLib refuses an empty folder), which the caller shows.
+     */
+    suspend fun setChatsInFolder(
+        id: Int,
+        chatIds: List<Long>,
+        inFolder: Boolean,
+    ): Outcome<Unit> {
+        if (chatIds.isEmpty()) return Outcome.Success(Unit)
+        val settings =
+            when (val outcome = folder(id)) {
+                is Outcome.Success -> outcome.value
+                is Outcome.Failure -> return outcome
+            }
+        val ids = chatIds.toSet()
+        val edited =
+            if (inFolder) {
+                settings.copy(
+                    includedChatIds =
+                        (
+                            settings.includedChatIds +
+                                ids.filter { it !in settings.includedChatIds && it !in settings.pinnedChatIds }
+                            ).toImmutableList(),
+                    excludedChatIds = settings.excludedChatIds.filterNot { it in ids }.toImmutableList(),
+                )
+            } else {
+                settings.copy(
+                    pinnedChatIds = settings.pinnedChatIds.filterNot { it in ids }.toImmutableList(),
+                    includedChatIds = settings.includedChatIds.filterNot { it in ids }.toImmutableList(),
+                    excludedChatIds =
+                        (settings.excludedChatIds + ids.filter { it !in settings.excludedChatIds }).toImmutableList(),
+                )
+            }
+        return if (edited == settings) Outcome.Success(Unit) else editFolder(id, edited)
+    }
 
     /**
      * The chats the user could leave with shared folder [id] (`getChatFolderChatsToLeave`): those joined through its

@@ -603,6 +603,23 @@ class ChatViewModel internal constructor(
     /** The messages the list shows now ([ChatEvent.MessagesVisible]): the player pill gives way to its own message. */
     val visibleMessageIds: StateFlow<Set<Long>> = shownMessages.asStateFlow()
 
+    /**
+     * Stage 7.3: the newest message shown this session, for the jump badge's
+     * optimistic clear. The badge used to read [Chat.unreadCount] alone, so
+     * after scrolling to the bottom it stood until viewMessages had gone to
+     * TDLib and the read-inbox update had come back — seconds on a slow proxy,
+     * and in a thread never (its unread count is the snapshot from when the
+     * thread was asked for). Seen is seen locally at once; the receipt only
+     * calibrates the count afterwards.
+     */
+    private val seenUpToId = MutableStateFlow(0L)
+
+    /** Notes [messageIds] as seen, for [seenUpToId]. */
+    private fun noteSeen(messageIds: Set<Long>) {
+        val newest = messageIds.maxOrNull() ?: return
+        seenUpToId.update { maxOf(it, newest) }
+    }
+
     private val nextChannels =
         ChatNextChannel(chatId, topic, threadRepositories, viewModelScope) { effectChannel.trySend(it) }
 
@@ -907,7 +924,11 @@ class ChatViewModel internal constructor(
             place = places.place(chatId, topic, savedStateHandle),
             onEffect = { effectChannel.trySend(it) },
             // Stage 6.7: first screenful reported read as soon as the opening decides it.
-            onFirstShown = views::setVisible,
+            // Stage 7.3: and noted seen, so the badge clears with the first frame too.
+            onFirstShown = { ids ->
+                noteSeen(ids)
+                views.setVisible(ids)
+            },
         )
 
     /** The bot's keyboard in the composer, and its field's hint. Kept out of [uiState]: only the composer shows it. */
@@ -952,7 +973,9 @@ class ChatViewModel internal constructor(
             savedStateHandle.getStateFlow<Long?>(ChatWindow.KEY_UNREAD_AFTER, null),
             thread.state,
             ::ChatSources,
-        )
+        ).combine(seenUpToId) { sources, seen ->
+            ChatSources(sources.chat, sources.group, sources.actions, sources.unreadAfterId, sources.thread, seen)
+        }
 
     /** What was tapped in the bubbles: the messages whose spoilers show, and those whose time shows. */
     private val tapped: Flow<Pair<Set<Long>, Set<Long>>> = combine(revealedSpoilers, shownTimes, ::Pair)
@@ -1254,6 +1277,7 @@ class ChatViewModel internal constructor(
      */
     private fun onMessagesVisible(messageIds: Set<Long>) {
         shownMessages.value = messageIds
+        noteSeen(messageIds)
         views.setVisible(messageIds)
         pinned.setVisible(messageIds)
         translation.setVisible(messageIds)
@@ -1338,11 +1362,16 @@ internal fun ChatItemMapper.content(
             ChatContent.Content(
                 items = items,
                 reachedStart = history.reachedStart,
-                isLoadingOlder = load.isLoading || load.isFindingMessage,
-                olderError = error,
+                // Stage 7.3: once the window reaches an end, that end's page
+                // indicator/error is gone even if its load flag has not cleared
+                // yet (a page that timed out here may still land behind and
+                // prove the end). A jump's indicator is not gated: it loads a
+                // different window, not the next page of this one.
+                isLoadingOlder = load.isFindingMessage || (load.isLoading && !history.reachedStart),
+                olderError = error.takeUnless { history.reachedStart },
                 reachedEnd = history.reachedEnd,
-                isLoadingNewer = load.isLoadingNewer || load.isFindingNewest,
-                newerError = load.newerError,
+                isLoadingNewer = load.isFindingNewest || (load.isLoadingNewer && !history.reachedEnd),
+                newerError = load.newerError.takeUnless { history.reachedEnd },
                 anchor = shown.anchor,
                 isSyncing = load.isSyncing,
             )

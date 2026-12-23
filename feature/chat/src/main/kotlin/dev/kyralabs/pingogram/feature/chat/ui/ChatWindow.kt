@@ -9,9 +9,11 @@ import dev.kyralabs.pingogram.core.domain.model.Chat
 import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -110,25 +112,14 @@ internal class ChatWindow(
                 // full-screen spinner up over messages that were already here, while typing indicators
                 // kept updating behind it. Now the spinner is only for a truly empty local history, and
                 // every wait below has a terminal timeout.
-                var cached = repository.history(chatId).first()
-                if (cached.messages.isEmpty()) {
-                    // Stage 6.8: memory empty is not "nothing local". 6.7 only looked in memory,
-                    // so after process death / window eviction / a thread (never prefetched) it
-                    // fell through to the server load and spun for the whole round trip (owner:
-                    // 他肯定又在检测有没有消息, 3-4s). Read TDLib's local database first —
-                    // no server question — and render that; the exact page fills in behind.
-                    val localCount =
-                        withTimeoutOrNull(LOCAL_OPEN_TIMEOUT_MILLIS) { repository.loadLocalOpening(chatId) } ?: 0
-                    OpenChatLog.log(
-                        "local-open count=$localCount elapsed=${System.currentTimeMillis() - startedAt}ms",
-                    )
-                    if (localCount > 0) cached = repository.history(chatId).first()
-                }
                 val restored = savedState.get<Long>(KEY_SHOWN_MESSAGE)?.takeIf { KEY_ANCHOR in savedState }
                 var provisional: AnchorTarget? = null
-                if (cached.messages.isNotEmpty() && mutableState.value.shown == null) {
+                // Shows [history] at a guessed anchor before the chat/target are known; the real
+                // target re-anchors below. No-op once anything is shown, so the watcher below and
+                // this opening can race on the main thread and only the first one lands.
+                suspend fun showProvisional(history: ChatHistory) {
+                    if (history.messages.isEmpty() || mutableState.value.shown != null) return
                     // Anchor guess without the chat: a known message if there is one, else the newest.
-                    // The real target re-anchors below once the chat is known.
                     val leftGuess = place.left
                     val guess =
                         when {
@@ -138,20 +129,59 @@ internal class ChatWindow(
                             else -> AnchorTarget.Newest
                         }
                     provisional = guess
-                    showLoaded(guess, unavailable = false)
+                    showLoaded(guess, unavailable = false, snapshot = history)
                     // Only a known-message guess reports read early: a newest guess could over-read
                     // past an unread divider the chat has not told us about yet.
-                    if (guess is AnchorTarget.Message) reportFirstShown(guess, NO_UNREAD_DIVIDER, cached)
+                    if (guess is AnchorTarget.Message) reportFirstShown(guess, NO_UNREAD_DIVIDER, history)
                     Log.i(
                         "BGlass",
-                        "open history-first cache=${cached.messages.size} " +
+                        "open history-first cache=${history.messages.size} " +
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                     OpenChatLog.log(
-                        "history-first shown=${cached.messages.size} " +
+                        "history-first shown=${history.messages.size} " +
                             "elapsed=${System.currentTimeMillis() - startedAt}ms",
                     )
                 }
+                var cached = repository.history(chatId).first()
+                if (cached.messages.isEmpty()) {
+                    // Stage 7.3 cold start (owner: 杀一下后台进去又要转半天): render the moment
+                    // any history reaches the window — the local read below, or a sync update
+                    // landing meanwhile — instead of only checking once after the local read.
+                    // The old check had a 2s cap: on a cold start that read queues inside a
+                    // TDLib still opening its database and syncing, so it timed out, the opening
+                    // fell into the cold server path, and its load queued behind the still-running
+                    // local read on the history lock — the big spinner, over history that was on
+                    // the device the whole time. Bounded, so the watcher never outlives the opening
+                    // by much; showLoaded clears any open error it overtakes.
+                    val watcher =
+                        scope.launch {
+                            withTimeoutOrNull(PROVISIONAL_WATCH_MILLIS) {
+                                repository.history(chatId).first { it.messages.isNotEmpty() }
+                            }?.let { showProvisional(it) }
+                        }
+                    // Stage 6.8: memory empty is not "nothing local". 6.7 only looked in memory,
+                    // so after process death / window eviction / a thread (never prefetched) it
+                    // fell through to the server load and spun for the whole round trip (owner:
+                    // 他肯定又在检测有没有消息, 3-4s). Read TDLib's local database first —
+                    // no server question — and render that; the exact page fills in behind.
+                    // Stage 7.3: no short cap abandoning it (see above); the wait ends when the
+                    // local read answers, when history arrives by another path (the watcher has
+                    // already rendered it), or at the opening timeout, which is terminal below.
+                    val local = scope.async { repository.loadLocalOpening(chatId) }
+                    val localCount =
+                        withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                            select {
+                                local.onAwait { it }
+                                watcher.onJoin { repository.history(chatId).first().messages.size }
+                            }
+                        } ?: 0
+                    OpenChatLog.log(
+                        "local-open count=$localCount elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
+                    if (localCount > 0) cached = repository.history(chatId).first()
+                }
+                showProvisional(cached)
                 val chat = withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { chat.first() }
                 if (chat == null) {
                     Log.i("BGlass", "open chat timeout provisional=${provisional != null}")
@@ -302,11 +332,15 @@ internal class ChatWindow(
         scope.launch {
             var attempt = 0
             while (true) {
-                val result = repository.loadFor(chatId, target, unreadAfter)
+                // Stage 7.3: bounded like the opening waits; a hung fill must not
+                // pin this retry loop (and the history lock behind it) forever.
+                val result = withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
                 if (result is Outcome.Success || attempt >= BACKGROUND_RETRIES) {
-                    if (result is Outcome.Failure) {
+                    if (result !is Outcome.Success) {
                         OpenChatLog.error(
-                            "background-sync failed type=${result.error::class.simpleName} attempts=${attempt + 1}",
+                            "background-sync failed type=" +
+                                ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout") +
+                                " attempts=${attempt + 1}",
                         )
                     }
                     break
@@ -372,10 +406,15 @@ internal class ChatWindow(
                     val newestId = window.messages.firstOrNull()?.id ?: break
                     if (window.reachedEnd || newestId >= lastId) break
                     if (window.messages.size > LIVE_CATCH_UP_MAX_WINDOW) break
-                    val result = repository.loadNewer(chatId)
+                    // Stage 7.3: bounded, so a hung page cannot pin catchUp active
+                    // and block every later live catch-up for this conversation.
+                    val result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
                     pages++
-                    if (result is Outcome.Failure) {
-                        OpenChatLog.error("live-catch-up failed type=${result.error::class.simpleName}")
+                    if (result !is Outcome.Success) {
+                        OpenChatLog.error(
+                            "live-catch-up failed type=" +
+                                ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout"),
+                        )
                         break
                     }
                     val after = repository.history(chatId).first()
@@ -426,18 +465,22 @@ internal class ChatWindow(
                     mutableState.update { it.copy(isFindingMessage = true) }
                     val result =
                         try {
-                            var loaded = repository.loadAround(chatId, messageId)
-                            // Stage 7.1: a queued around-load superseded by a newer jump skips
-                            // its fetch and still answers success; if this jump is still the
-                            // current one and its message is not in the window, load once more
-                            // (now the newest intent) instead of anchoring to a missing message.
-                            if (
-                                loaded is Outcome.Success && jump === job &&
-                                repository.history(chatId).first().messages.findById(messageId) == null
-                            ) {
-                                loaded = repository.loadAround(chatId, messageId)
-                            }
-                            loaded
+                            // Stage 7.3: the jump indicator is bounded; past the
+                            // timeout it ends as an error, never a resident spinner.
+                            withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                                var loaded = repository.loadAround(chatId, messageId)
+                                // Stage 7.1: a queued around-load superseded by a newer jump skips
+                                // its fetch and still answers success; if this jump is still the
+                                // current one and its message is not in the window, load once more
+                                // (now the newest intent) instead of anchoring to a missing message.
+                                if (
+                                    loaded is Outcome.Success && jump === job &&
+                                    repository.history(chatId).first().messages.findById(messageId) == null
+                                ) {
+                                    loaded = repository.loadAround(chatId, messageId)
+                                }
+                                loaded
+                            } ?: Outcome.Failure(DomainError.Network)
                         } finally {
                             if (jump === job) mutableState.update { it.copy(isFindingMessage = false) }
                         }
@@ -472,7 +515,8 @@ internal class ChatWindow(
             mutableState.update { it.copy(isFindingNewest = true) }
             val result =
                 try {
-                    repository.loadNewest(chatId)
+                    withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadNewest(chatId) }
+                        ?: Outcome.Failure(DomainError.Network)
                 } finally {
                     if (jump === job) mutableState.update { it.copy(isFindingNewest = false) }
                 }
@@ -509,8 +553,13 @@ internal class ChatWindow(
     private suspend fun showLoaded(
         target: AnchorTarget,
         unavailable: Boolean = false,
+        snapshot: ChatHistory? = null,
     ) {
-        val loaded = repository.history(chatId).first()
+        // Stage 7.3: a caller that already holds the history it shows (the provisional
+        // first frame) passes it as [snapshot], so showing it does not suspend: on the
+        // main thread the shown==null guard and this update are then one step, and a
+        // racing opening target cannot be overwritten by the provisional guess.
+        val loaded = snapshot ?: repository.history(chatId).first()
         val anchor = ListAnchor(id = (savedState.get<Int>(KEY_ANCHOR) ?: 0) + 1, target = target)
         savedState[KEY_ANCHOR] = anchor.id
         mutableState.update { it.copy(shown = ShownWindow(anchor, loaded), openError = null) }
@@ -541,20 +590,42 @@ internal class ChatWindow(
         if (state.isLoading) return
         mutableState.value = state.copy(isLoading = true, error = null)
         scope.launch {
+            val edgeBefore = repository.history(chatId).first().messages.lastOrNull()?.id
             // Stage 6.9: a failed page retries quietly with backoff while the edge stays near;
             // the inline error (with its retry) is only for a failure that outlasts the retries.
-            var result = repository.loadOlder(chatId)
+            // Stage 7.3: each attempt is bounded and a timeout is terminal (no quiet
+            // retry rejoining the same hung load), ending in the inline error.
+            var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
             var attempt = 0
             while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearOldest) {
                 OpenChatLog.error("older-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
                 attempt++
                 delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
-                result = repository.loadOlder(chatId)
+                result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
             }
             // The repository has applied the page by now; a fresh look tells whether it reached the start.
-            val reachedStart = result is Outcome.Success && repository.history(chatId).first().reachedStart
-            mutableState.update { it.copy(isLoading = false, error = (result as? Outcome.Failure)?.error) }
-            if (result is Outcome.Success && !reachedStart && isNearOldest) loadOlderPage()
+            val history = repository.history(chatId).first()
+            // Stage 7.3 root cause of the two resident spinners: a newer page (or a
+            // jump) supersedes this older load, which then answers silent Success
+            // with no page applied (HistoryLoads, stage 7.2). The old code read
+            // that as a loaded page and, the edge still near (a short thread is
+            // near both ends at once), loaded older again — which the next newer
+            // page superseded again, ping-ponging both indicators forever over
+            // already-rendered messages. Only a page that moved the edge may
+            // chain into the next one; no progress stops here, flag cleared.
+            val progressed =
+                edgeBefore != null && (history.messages.lastOrNull()?.id ?: Long.MAX_VALUE) < edgeBefore
+            if (result is Outcome.Success && !progressed && !history.reachedStart) {
+                OpenChatLog.log("older-page no-progress (superseded or empty), indicator off")
+            }
+            val pageError =
+                when (result) {
+                    null -> DomainError.Network
+                    is Outcome.Failure -> result.error
+                    is Outcome.Success -> null
+                }
+            mutableState.update { it.copy(isLoading = false, error = pageError) }
+            if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) loadOlderPage()
         }
     }
 
@@ -564,17 +635,32 @@ internal class ChatWindow(
         if (state.isLoadingNewer) return
         mutableState.value = state.copy(isLoadingNewer = true, newerError = null)
         scope.launch {
-            var result = repository.loadNewer(chatId)
+            val edgeBefore = repository.history(chatId).first().messages.firstOrNull()?.id
+            // Stage 7.3: bounded attempts, terminal timeout, and only an
+            // edge-moving page chains onward — see loadOlderPage for the
+            // superseded-success ping-pong this stops.
+            var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
             var attempt = 0
             while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearNewest) {
                 OpenChatLog.error("newer-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
                 attempt++
                 delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
-                result = repository.loadNewer(chatId)
+                result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
             }
-            val reachedEnd = result is Outcome.Success && repository.history(chatId).first().reachedEnd
-            mutableState.update { it.copy(isLoadingNewer = false, newerError = (result as? Outcome.Failure)?.error) }
-            if (result is Outcome.Success && !reachedEnd && isNearNewest) loadNewerPage()
+            val history = repository.history(chatId).first()
+            val progressed =
+                edgeBefore != null && (history.messages.firstOrNull()?.id ?: Long.MIN_VALUE) > edgeBefore
+            if (result is Outcome.Success && !progressed && !history.reachedEnd) {
+                OpenChatLog.log("newer-page no-progress (superseded or empty), indicator off")
+            }
+            val pageError =
+                when (result) {
+                    null -> DomainError.Network
+                    is Outcome.Failure -> result.error
+                    is Outcome.Success -> null
+                }
+            mutableState.update { it.copy(isLoadingNewer = false, newerError = pageError) }
+            if (result is Outcome.Success && progressed && !history.reachedEnd && isNearNewest) loadNewerPage()
         }
     }
 
@@ -678,8 +764,20 @@ private suspend fun MessageRepository.loadFor(
  */
 private const val OPEN_TIMEOUT_MILLIS = 10_000L
 
-/** Stage 6.8: bound on the local-database opening read; it is disk, not network, so this is generous. */
-private const val LOCAL_OPEN_TIMEOUT_MILLIS = 2_000L
+/**
+ * Stage 7.3: bound on one older/newer page (and one live catch-up page). Past it the
+ * page indicator ends in the inline error with its retry, instead of a resident
+ * spinner over messages that are already rendered; the load itself may still land
+ * in the window behind, which the reached-start/end gating then reflects.
+ */
+private const val PAGE_LOAD_TIMEOUT_MILLIS = 12_000L
+
+/**
+ * Stage 7.3: how long the opening watches for history reaching the window by any path (the local
+ * read, a sync update) and renders it provisionally. Past the opening and cold-load timeouts, so a
+ * late local page still replaces the spinner/error instead of waiting for a retry.
+ */
+private const val PROVISIONAL_WATCH_MILLIS = 30_000L
 
 /** Stage 6.7: about one screenful, for the opening's early read report ([ChatWindow.reportFirstShown]). */
 private const val FIRST_SCREENFUL = 20

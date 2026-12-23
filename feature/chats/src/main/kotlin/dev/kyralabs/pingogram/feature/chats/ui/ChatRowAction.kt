@@ -30,6 +30,12 @@ enum class ChatRowAction(
     Mute(UiR.drawable.ic_notifications_off, R.string.chat_list_action_mute),
     Unmute(UiR.drawable.ic_notifications, R.string.chat_list_action_unmute),
 
+    /**
+     * Opens the add-to-folder sheet for the selected chats (stage 7.3); selection toolbar only, never a row's swipe
+     * or screen-reader action, and not run through [perform]: the sheet toggles folders one by one.
+     */
+    AddToFolder(UiR.drawable.ic_folder, R.string.chat_list_action_add_to_folder),
+
     /** Asks first ([ChatListUiState.deleteDialog]). */
     Delete(UiR.drawable.ic_delete, R.string.chat_list_action_delete),
 }
@@ -68,12 +74,13 @@ internal val ChatListItemModel.endSwipeAction: ChatRowAction
 
 /**
  * The selection toolbar's actions for the selected [rows], in its order: pin or unpin, mute or unmute, mark as read or
- * unread, archive or unarchive, delete. Each pair turns to its second action only when it applies to every selected
+ * unread, archive or unarchive, add to folder, delete. Each pair turns to its second action only when it applies to every selected
  * chat: unpin when all are pinned, unmute when all are muted, mark as unread when none has anything unread, unarchive
  * when all are archived. Mute is missing when no selected chat can be muted.
  */
 internal fun selectionActions(rows: List<ChatListItemModel>): ImmutableList<ChatRowAction> =
-    (SelectionToggles.mapNotNull { it.actionFor(rows) } + ChatRowAction.Delete).toImmutableList()
+    (SelectionToggles.mapNotNull { it.actionFor(rows) } + ChatRowAction.AddToFolder + ChatRowAction.Delete)
+        .toImmutableList()
 
 /** The chats among [rows] that [action] applies to: e.g. pinning leaves the chats that are pinned already alone. */
 internal fun targetsOf(
@@ -146,4 +153,6 @@ private suspend fun ChatRepository.performOne(
         ChatRowAction.Mute -> setMuted(chatId, isMuted = true)
         ChatRowAction.Unmute -> setMuted(chatId, isMuted = false)
         ChatRowAction.Delete -> deleteChat(chatId, forEveryone = false)
+        // Never performed: the selection toolbar opens the add-to-folder sheet instead (stage 7.3).
+        ChatRowAction.AddToFolder -> Outcome.Failure(DomainError.Silent)
     }

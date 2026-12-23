@@ -29,6 +29,9 @@
     <string name="settings_profile_saved">Profile saved</string>
 
     <!-- Settings home -->
+    <string name="settings_general">General settings</string>
+    <string name="settings_general_summary">Chats, notifications, automatic download, language and Mini Apps</string>
+    <string name="settings_general_section_bots">Bots</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_appearance_summary">Theme, colors and contrast</string>
     <string name="settings_chats">Chats</string>

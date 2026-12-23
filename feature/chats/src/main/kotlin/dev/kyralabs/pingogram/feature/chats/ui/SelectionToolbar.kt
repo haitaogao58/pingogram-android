@@ -43,7 +43,7 @@ import kotlinx.collections.immutable.persistentListOf
  * The selection toolbar (`REQUIREMENTS.md` FR-L8, `docs/DESIGN_SYSTEM.md` §6): a liquid-glass pill
  * ([glassToolbarPill], stage 4.1 — it refracts the chat rows behind it, where the vibrant opaque
  * container read as a mask) with one icon button per action on the selected chats, named by its
- * label for screen readers and in a [PlainTooltip] on a long press or hover. Five buttons fit the
+ * label for screen readers and in a [PlainTooltip] on a long press or hover. Six buttons (stage 7.3 added add-to-folder) fit the
  * narrowest phones at any font scale, as icons do not grow with it. Delete keeps its `error` colour.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -132,6 +132,7 @@ private fun SelectionToolbarPreview() {
                     ChatRowAction.Mute,
                     ChatRowAction.MarkAsRead,
                     ChatRowAction.Archive,
+                    ChatRowAction.AddToFolder,
                     ChatRowAction.Delete,
                 ),
             onAction = {},

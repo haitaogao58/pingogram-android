@@ -151,8 +151,10 @@ enum class DeleteScope {
  *   in the conversation was the choice to see it.
  * @property senderAvatarFileId the sender's avatar file (Stage 7.0, the Douyin-style rail's top button); null where
  *   the sender has no photo or is not known yet.
- * @property senderChatId the chat tapping the avatar opens: the sending channel's or group's, or the sender's
- *   private chat (whose id is the user's); null where the sender is not known.
+ * @property senderChatId the sender tapping the avatar opens the page of: the sending channel's or group's chat,
+ *   or the sender user (whose private chat id is the user's); null where the sender is not known.
+ * @property senderIsChat the sender is a chat (a channel, or a group's anonymous admins), so the avatar opens
+ *   that chat's info page; a user's avatar opens their profile.
  * @property viewCount how often the message was viewed; null where Telegram does not count views for it.
  * @property forwardCount how often it was forwarded; null on the same terms as [viewCount].
  * @property replyCount its comments or replies; null where it has no thread (a channel without a discussion group,
@@ -172,6 +174,7 @@ data class MediaItem(
     val isHidden: Boolean,
     val senderAvatarFileId: Int? = null,
     val senderChatId: Long? = null,
+    val senderIsChat: Boolean = false,
     val viewCount: Int? = null,
     val forwardCount: Int? = null,
     val replyCount: Int? = null,
@@ -213,8 +216,22 @@ sealed interface MediaCommentsState {
     /** It is open and its comments are loading. */
     data object Loading : MediaCommentsState
 
-    /** The message has no comments to open: the author did not open them, or the thread is gone. */
+    /**
+     * The message truly has no comments to open (Stage 7.3): no reply count was
+     * known and TDLib has no thread for it — the author did not open comments.
+     * A load failure is [Failed], never this.
+     */
     data object Unavailable : MediaCommentsState
+
+    /**
+     * Loading the comments failed with [error] (Stage 7.3): shown as an error
+     * with a retry in the drawer, not as "comments are not open" and not as a
+     * toast on top of it. A known reply count that could not be loaded lands
+     * here too.
+     */
+    data class Failed(
+        val error: DomainError,
+    ) : MediaCommentsState
 
     /** Comments are open and nobody has written one yet: the first is there for the taking. */
     data object Empty : MediaCommentsState
@@ -420,6 +437,9 @@ sealed interface MediaViewerEvent {
 
     /** The comment drawer was closed. */
     data object CloseComments : MediaViewerEvent
+
+    /** "Try again" in the comment drawer's error state ([MediaCommentsState.Failed]). */
+    data object RetryComments : MediaViewerEvent
 
     /** A comment of [text] was sent from the drawer: it goes into the current item's thread, which then reloads. */
     data class SendComment(

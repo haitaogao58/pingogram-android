@@ -137,7 +137,10 @@ class TdlibChatRepository
             val cached = store.state.value.chats[id]
             if (cached != null) return Outcome.Success(cached.chat)
             // The answer is not stored: TDLib sends updateNewChat before it, and a later update may overtake it here.
-            return when (val result = client.request(TdApi.GetChat(id))) {
+            // Stage 7.3: requestWhenReady, as getChat is an offline request TDLib answers from its database once
+            // open; sent before its parameters on a cold start it was refused, and the conversation's mapper
+            // turned already-loaded local history back into Loading/Error while the chat was "not found".
+            return when (val result = client.requestWhenReady(TdApi.GetChat(id))) {
                 is Outcome.Success -> {
                     val chat = result.value.toChat(store.state.value.mutedScopes)
                     if (chat != null) Outcome.Success(chat) else Outcome.Failure(DomainError.NotFound)

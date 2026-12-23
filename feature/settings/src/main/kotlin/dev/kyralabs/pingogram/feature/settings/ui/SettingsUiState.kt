@@ -69,6 +69,9 @@ data class OtherAccountUiModel(
 /** The pages Settings opens, each pushed above the Settings tab, or beside Settings home on expanded windows. */
 enum class SettingsPage {
     EditProfile,
+
+    /** General settings (Stage 7.3): the existing everyday pages gathered under one clear entry. */
+    General,
     Appearance,
 
     /** How chats behave: sending, voice messages and the chat list's gestures (owner decision 2026-11-19). */

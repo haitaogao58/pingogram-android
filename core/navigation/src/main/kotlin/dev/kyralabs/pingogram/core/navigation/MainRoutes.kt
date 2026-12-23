@@ -133,6 +133,14 @@ data object AppearanceRoute
 data object SettingsChatsRoute
 
 /**
+ * General settings (Stage 7.3): one clear entry gathering the existing Chats, Notifications, Data and storage
+ * (automatic download), Language, Appearance and Power saving pages, plus the bots' Mini Apps switch,
+ * `:feature:settings`, pushed above the Settings tab.
+ */
+@Serializable
+data object GeneralSettingsRoute
+
+/**
  * The color theme (`REQUIREMENTS.md` FR-S2, `docs/adr/0016-color-themes.md`): the wallpaper's colors or one of the
  * generated themes, `:feature:settings`, pushed above Appearance.
  */

@@ -268,6 +268,10 @@ internal fun ChatListScreen(
             onDismiss = { onEvent(ChatListEvent.DismissDelete) },
         )
     }
+    // Stage 7.3: the add-to-folder sheet of the selection toolbar, over selection mode.
+    state.addToFolder?.let { sheet ->
+        AddToFolderSheet(state = sheet, onEvent = onEvent)
+    }
 }
 
 /**

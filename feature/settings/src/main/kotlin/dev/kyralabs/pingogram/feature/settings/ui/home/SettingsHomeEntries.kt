@@ -127,6 +127,15 @@ internal val HomeGroups: List<HomeGroup> =
         HomeGroup(
             R.string.settings_home_make_it_yours,
             listOf(
+                // Stage 7.3: one clear "General settings" entry first, gathering the everyday
+                // pages below (Chats, Notifications, Data and storage, Language) that users
+                // look for under that name; the pages keep their own rows here too.
+                page(
+                    SettingsPage.General,
+                    R.string.settings_general,
+                    R.string.settings_general_summary,
+                    UiR.drawable.ic_settings_filled,
+                ),
                 page(
                     SettingsPage.Appearance,
                     R.string.settings_appearance,

@@ -121,6 +121,8 @@
     <string name="chat_list_action_mute">Mute</string>
     <string name="chat_list_action_unmute">Unmute</string>
     <string name="chat_list_action_delete">Delete</string>
+    <string name="chat_list_action_add_to_folder">Add to folder</string>
+    <string name="chat_list_add_to_folder_empty">No folders yet. Create one in Settings, under Chat folders.</string>
     <!-- Revealed behind a row while it is swiped to mark it as read or unread. -->
     <string name="chat_list_swipe_read">Read</string>
     <string name="chat_list_swipe_unread">Unread</string>

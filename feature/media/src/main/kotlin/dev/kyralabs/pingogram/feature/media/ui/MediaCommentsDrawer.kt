@@ -7,6 +7,7 @@ import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,10 +63,12 @@ import kotlinx.coroutines.launch
  * 「发条评论，说说你的感受」+ 发送。打开时视频继续播、不缩画面（本层只是盖在 pager 上的
  * overlay，不发暂停事件）；下拉标题区或点抽屉外关闭，且手势被本层吞掉、不误触竖滑翻页。
  *
- * 状态来自 [MediaViewerUiState.Content.comments]：[MediaCommentsState.Unavailable] 显示
- * 「作者未开启评论」且不可发；[MediaCommentsState.Empty] 显示「抢个首评」可发；
+ * 状态来自 [MediaViewerUiState.Content.comments]，三态严格分开（Stage 7.3）：
+ * [MediaCommentsState.Unavailable]（真无评论功能）显示「作者未开启评论」且不可发；
+ * [MediaCommentsState.Empty]（已开启、0 条）显示「抢个首评」可发；
+ * [MediaCommentsState.Failed]（加载失败）显示错误+重试，不冒充未开启、不另弹吐司；
  * [MediaCommentsState.Loading] 小圈。关闭发 [MediaViewerEvent.CloseComments]，
- * 发送发 [MediaViewerEvent.SendComment]。
+ * 重试发 [MediaViewerEvent.RetryComments]，发送发 [MediaViewerEvent.SendComment]。
  */
 @Composable
 internal fun MediaCommentsDrawer(
@@ -168,6 +171,11 @@ internal fun MediaCommentsDrawer(
                     )
 
                     MediaCommentsState.Unavailable -> DrawerHint("作者未开启评论")
+
+                    is MediaCommentsState.Failed -> DrawerError(
+                        onRetry = { onEvent(MediaViewerEvent.RetryComments) },
+                    )
+
                     MediaCommentsState.Empty -> DrawerHint("抢个首评")
                     is MediaCommentsState.Loaded -> {
                         if (state.comments.isEmpty()) {
@@ -184,9 +192,35 @@ internal fun MediaCommentsDrawer(
                     MediaCommentsState.Closed -> Unit
                 }
             }
-            if (state !is MediaCommentsState.Unavailable) {
+            // Stage 7.3: the input only where sending can actually land — an
+            // open thread with its comments (or none yet). Unavailable, Failed
+            // and Loading have no thread to send into; showing it there ate
+            // the typed text silently.
+            if (state is MediaCommentsState.Empty || state is MediaCommentsState.Loaded) {
                 CommentInput(onSend = { text -> onEvent(MediaViewerEvent.SendComment(text)) })
             }
+        }
+    }
+}
+
+/** 加载失败态（Stage 7.3）：错误文案+重试钮，区别于「作者未开启评论」。 */
+@Composable
+private fun DrawerError(onRetry: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text = "评论加载失败", color = Color(0xFF8A8B91), fontSize = 15.sp)
+        Box(
+            Modifier
+                .padding(top = 12.dp)
+                .clip(RoundedCornerShape(50))
+                .background(Color(0xFFFE2C55))
+                .clickable(role = Role.Button, onClickLabel = "重试加载评论") { onRetry() }
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+        ) {
+            Text(text = "重试", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         }
     }
 }

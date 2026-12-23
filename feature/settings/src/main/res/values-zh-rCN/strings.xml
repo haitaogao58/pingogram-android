@@ -19,6 +19,9 @@
     <string name="settings_edit_profile_button">编辑个人资料</string>
     <string name="settings_profile_saved">个人资料已保存</string>
 
+    <string name="settings_general">通用设置</string>
+    <string name="settings_general_summary">对话、通知、自动下载、语言和机器人 Mini App</string>
+    <string name="settings_general_section_bots">机器人</string>
     <string name="settings_appearance">外观</string>
     <string name="settings_appearance_summary">主题、颜色和对比度</string>
     <string name="settings_chats">对话</string>

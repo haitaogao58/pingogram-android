@@ -30,6 +30,7 @@ import dev.kyralabs.pingogram.core.navigation.DeleteAccountRoute
 import dev.kyralabs.pingogram.core.navigation.EditProfileRoute
 import dev.kyralabs.pingogram.core.navigation.EditProxyRoute
 import dev.kyralabs.pingogram.core.navigation.FocusRoute
+import dev.kyralabs.pingogram.core.navigation.GeneralSettingsRoute
 import dev.kyralabs.pingogram.core.navigation.KeywordAlertsRoute
 import dev.kyralabs.pingogram.core.navigation.LanguageRoute
 import dev.kyralabs.pingogram.core.navigation.MutedWordsRoute
@@ -79,6 +80,7 @@ import dev.kyralabs.pingogram.feature.settings.ui.AutoDownloadRoute as AutoDownl
 import dev.kyralabs.pingogram.feature.settings.ui.ChatAppearanceRoute as ChatAppearanceScreenRoute
 import dev.kyralabs.pingogram.feature.settings.ui.ColorThemeRoute as ColorThemeScreenRoute
 import dev.kyralabs.pingogram.feature.settings.ui.DataStorageRoute as DataStorageScreenRoute
+import dev.kyralabs.pingogram.feature.settings.ui.GeneralSettingsRoute as GeneralSettingsScreenRoute
 import dev.kyralabs.pingogram.feature.settings.ui.LanguageRoute as LanguageScreenRoute
 import dev.kyralabs.pingogram.feature.settings.ui.NotificationExceptionsRoute as NotificationExceptionsScreenRoute
 import dev.kyralabs.pingogram.feature.settings.ui.NotificationSettingsRoute as NotificationSettingsScreenRoute
@@ -209,6 +211,10 @@ fun NavGraphBuilder.settingsPages(
     onScanQrCode: (forDeviceLogin: Boolean) -> Unit,
 ) {
     accountPages(onOpen, onBack, onProfileSaved)
+    // Stage 7.3: General settings gathers the existing pages; its rows push them above it.
+    settingsPage<GeneralSettingsRoute> {
+        GeneralSettingsScreenRoute(onOpen = onOpen, onBack = onBack)
+    }
     appearanceAndChatPages(onOpen, onBack)
     folderPages(onOpen, onBack)
     stickerPages(onOpen, onBack)
@@ -361,6 +367,7 @@ internal val SettingsPage.route: Any
     get() =
         when (this) {
             SettingsPage.EditProfile -> EditProfileRoute
+            SettingsPage.General -> GeneralSettingsRoute
             SettingsPage.Appearance -> AppearanceRoute
             SettingsPage.Chats -> SettingsChatsRoute
             SettingsPage.ChatFolders -> ChatFoldersRoute

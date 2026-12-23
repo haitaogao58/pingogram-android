@@ -464,7 +464,12 @@ internal class ChatBotButtons(
         message: Message,
         url: String,
     ) {
-        val botUserId = message.botUserId ?: return
+        // Stage 7.3: never silent — a button whose bot cannot be named says so instead of doing nothing.
+        val botUserId = message.botUserId
+        if (botUserId == null) {
+            onEffect(ChatEffect.MiniAppsUnsupported)
+            return
+        }
         scope.launch { onEffect(miniApps.open(botUserId, MiniAppRoute.SOURCE_BUTTON, url)) }
     }
 

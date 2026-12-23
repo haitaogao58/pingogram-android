@@ -40,7 +40,7 @@ sealed interface ChatsPageUiState {
      * ([transcribeAutomatically]; null where the phone cannot transcribe), whether the chat list is compact
      * ([compactChatList], FR-X19), whether the user's notes and names for chats show ([notesAndNames], FR-X20),
      * whether the header offers Unanswered and after how many days ([unanswered], FR-X22), whether messages can be
-     * listened to ([listens], FR-X26), and whether bots' Mini Apps open ([miniApps], FR-X30, off by default).
+     * listened to ([listens], FR-X26), and whether bots' Mini Apps open ([miniApps], FR-X30, on by default).
      */
     data class Content(
         val sendKeys: SendKeys = SendKeys(),

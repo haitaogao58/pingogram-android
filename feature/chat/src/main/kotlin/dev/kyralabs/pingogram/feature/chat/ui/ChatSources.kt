@@ -11,4 +11,11 @@ internal class ChatSources(
     /** Null until the chat was first shown. */
     val unreadAfterId: Long?,
     val thread: ThreadState,
+    /**
+     * Stage 7.3: the newest message the screen has shown this session (0 for
+     * none), for the jump badge's optimistic count ([ChatStateMapper]): what
+     * the user has seen stops counting at once, without waiting for TDLib's
+     * read-inbox receipt to come back through the chat.
+     */
+    val seenUpToId: Long = 0,
 )

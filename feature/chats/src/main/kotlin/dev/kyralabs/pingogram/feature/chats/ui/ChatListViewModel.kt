@@ -25,6 +25,7 @@ import dev.kyralabs.pingogram.core.domain.repository.ArchiveRowRepository
 import dev.kyralabs.pingogram.core.domain.repository.ArchiveSettingsRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatActionRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatCountRepository
+import dev.kyralabs.pingogram.core.domain.repository.ChatFolderRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatLockRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
 import dev.kyralabs.pingogram.core.domain.repository.CommunityRepository
@@ -150,6 +151,8 @@ class ChatListViewModel internal constructor(
     private val locale: () -> Locale,
     // Stage 5.3: warms the shown chats' histories; null in tests that do not care.
     private val messageRepository: MessageRepository? = null,
+    // Stage 7.3: the add-to-folder sheet's edits; null in tests that do not care.
+    private val folderRepository: ChatFolderRepository? = null,
 ) : ViewModel() {
     @AssistedInject
     constructor(
@@ -178,6 +181,7 @@ class ChatListViewModel internal constructor(
         timePatterns: TimePatterns,
         @Dispatcher(Default) dispatcher: CoroutineDispatcher,
         messageRepository: MessageRepository,
+        folderRepository: ChatFolderRepository,
     ) : this(
         kind,
         savedStateHandle,
@@ -205,6 +209,7 @@ class ChatListViewModel internal constructor(
         dispatcher,
         Locale::getDefault,
         messageRepository,
+        folderRepository,
     )
 
     /** Creates the view model of the Chats tab or of the archive. */
@@ -241,6 +246,12 @@ class ChatListViewModel internal constructor(
     val taps =
         ChatTaps(selection, shownChatIds = { uiState.value.shownChatIds }, keywordMessages = { shownKeywordMessages })
     private val deleteDialog = MutableStateFlow<DeleteDialog?>(null)
+
+    /** The chats the add-to-folder sheet (stage 7.3) acts on; null while it is closed. */
+    private val folderSheetChats = MutableStateFlow<List<Long>?>(null)
+
+    /** The folder whose add-to-folder toggle waits for Telegram (stage 7.3); null while none does. */
+    private val folderSheetBusy = MutableStateFlow<Int?>(null)
 
     /** Reads what deleting a chat allows, before its dialog shows; one at a time. */
     private var deleteRequest: Job? = null
@@ -407,9 +418,49 @@ class ChatListViewModel internal constructor(
                 .sharedIn(viewModelScope, dispatcher)
         }
 
+    /**
+     * The add-to-folder sheet (stage 7.3) while it shows: the user's folders, each checked while every chat the
+     * sheet was opened for belongs to it. Belonging is TDLib's own word for it ([Chat.lists]), so a chat a folder
+     * holds by its kinds of chats reads checked too, and unchecking it excludes it (see
+     * [ChatFolderRepository.setChatsInFolder]).
+     */
+    private val addToFolderSheet: Flow<AddToFolderSheetState?> =
+        folderSheetChats.flatMapLatest { chatIds ->
+            if (chatIds == null) {
+                flowOf(null)
+            } else {
+                combine(chatRepository.folders, chatRepository.chats(chatIds.toSet()), folderSheetBusy) {
+                    folders,
+                    chats,
+                    busy,
+                    ->
+                    AddToFolderSheetState(
+                        folders =
+                            folders
+                                .map { folder ->
+                                    FolderChoice(
+                                        id = folder.id,
+                                        title = folder.title.text,
+                                        checked =
+                                            chatIds.all { chatId ->
+                                                chats[chatId]?.lists?.contains(ChatListType.Folder(folder.id)) == true
+                                            },
+                                    )
+                                }.toImmutableList(),
+                        busyFolderId = busy,
+                    )
+                }
+            }
+        }
+
     private val overlays: Flow<Overlays> =
-        combine(selection.ids, deleteDialog, sources.lockedChatIds) { ids, dialog, locked ->
-            Overlays(ids, dialog, hasLockedChats = kind == ChatListKind.Chats && locked.isNotEmpty())
+        combine(selection.ids, deleteDialog, sources.lockedChatIds, addToFolderSheet) { ids, dialog, locked, sheet ->
+            Overlays(
+                ids,
+                dialog,
+                hasLockedChats = kind == ChatListKind.Chats && locked.isNotEmpty(),
+                addToFolder = sheet,
+            )
         }.sharedIn(viewModelScope, dispatcher)
 
     /** The lists of the folder tabs beside the selected one, if any; none in the archive. */
@@ -448,6 +499,7 @@ class ChatListViewModel internal constructor(
                 hiddenArchive = archive.hidden.takeIf { list.list == ChatListType.Main },
                 selection = selectionOf(list.content, overlays.selectedIds),
                 deleteDialog = overlays.deleteDialog,
+                addToFolder = overlays.addToFolder,
             )
         }.flowOn(dispatcher)
             .tracedUntilFirstValue(CloseChatTrace.LIST_RECOMPUTE)
@@ -562,6 +614,25 @@ class ChatListViewModel internal constructor(
                 listOfNotNull(types.previous, types.next).forEach { if (loads.value[it] == null) loadPage(it) }
             }
         }
+        // Stage 7.3: a folder edited anywhere (the editor, the add-to-folder sheet, another device) may hold chats
+        // its list has not loaded, and a list already paged to its end would never ask for them again — the added
+        // chat simply never showed. Forget that folder lists are complete whenever the folders change, and page
+        // the shown folder in again at once; a list with nothing new answers 404 and is complete again.
+        viewModelScope.launch {
+            chatRepository.folders.collect { folders ->
+                val folderLists: Set<ChatListType> = folders.mapTo(HashSet()) { ChatListType.Folder(it.id) }
+                loads.update { current ->
+                    current.entries.fold(current) { acc, (list, load) ->
+                        if (list in folderLists && load.isComplete) {
+                            acc.putting(list, load.copy(isComplete = false))
+                        } else {
+                            acc
+                        }
+                    }
+                }
+                if (currentList in folderLists) loadPage(currentList)
+            }
+        }
     }
 
     fun onEvent(event: ChatListEvent) {
@@ -602,6 +673,14 @@ class ChatListViewModel internal constructor(
                         ?.chatIds
                         .orEmpty()
                 runAction(event.action, uiState.value.rows.filter { it.id in selected }, endsSelection = true)
+            }
+
+            is ChatListEvent.ToggleChatFolder -> {
+                toggleChatFolder(event.folderId, event.inFolder)
+            }
+
+            ChatListEvent.CloseAddToFolder -> {
+                folderSheetChats.value = null
             }
 
             is ChatListEvent.UndoArchive -> {
@@ -706,11 +785,37 @@ class ChatListViewModel internal constructor(
         rows: List<ChatListItemModel>,
         endsSelection: Boolean,
     ) {
-        if (action == ChatRowAction.Delete) {
+        if (action == ChatRowAction.AddToFolder) {
+            // Stage 7.3: the sheet acts on the selected chats; selection mode stays under it, so closing the
+            // sheet returns to it and folders can be toggled one after another.
+            folderSheetChats.value = rows.map { it.id }
+        } else if (action == ChatRowAction.Delete) {
             requestDelete(rows)
         } else {
             if (endsSelection) selection.clear()
             launchAction(action, targetsOf(action, rows))
+        }
+    }
+
+    /**
+     * Puts the add-to-folder sheet's chats in folder [folderId], or takes them out (stage 7.3), through the same
+     * repository edit the folder editor saves with. One toggle at a time; the sheet's check marks follow TDLib's
+     * updates, and a failure shows its error and leaves them as they were.
+     */
+    private fun toggleChatFolder(
+        folderId: Int,
+        inFolder: Boolean,
+    ) {
+        val chatIds = folderSheetChats.value ?: return
+        val repository = folderRepository ?: return
+        if (folderSheetBusy.value != null) return
+        folderSheetBusy.value = folderId
+        viewModelScope.launch {
+            val outcome = repository.setChatsInFolder(folderId, chatIds, inFolder)
+            folderSheetBusy.value = null
+            if (outcome is Outcome.Failure && outcome.error != DomainError.Silent) {
+                effectChannel.trySend(ChatListEffect.ShowError(outcome.error))
+            }
         }
     }
 
@@ -903,11 +1008,12 @@ class ChatListViewModel internal constructor(
         }
     }
 
-    /** What shows over the rows: which of them are selected, and the delete dialog. */
+    /** What shows over the rows: which of them are selected, the delete dialog and the add-to-folder sheet. */
     private class Overlays(
         val selectedIds: Set<Long>,
         val deleteDialog: DeleteDialog?,
         val hasLockedChats: Boolean,
+        val addToFolder: AddToFolderSheetState?,
     )
 
     internal companion object {

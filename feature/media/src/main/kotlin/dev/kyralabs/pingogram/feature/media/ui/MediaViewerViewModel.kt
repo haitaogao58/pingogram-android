@@ -85,6 +85,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.Locale
 import javax.inject.Inject
 
@@ -565,6 +566,10 @@ class MediaViewerViewModel internal constructor(
                 closeComments()
             }
 
+            MediaViewerEvent.RetryComments -> {
+                openComments(force = true)
+            }
+
             is MediaViewerEvent.SendComment -> {
                 sendComment(event.text)
             }
@@ -736,32 +741,51 @@ class MediaViewerViewModel internal constructor(
     }
 
     /**
-     * The comment drawer opens for the current item (Stage 7.0): no thread (a null reply count) is
-     * [MediaCommentsState.Unavailable] at once; else the thread loads, and a thread TDLib does not know is
-     * unavailable too.
+     * The comment drawer opens for the current item (Stage 7.0; three states kept
+     * apart in Stage 7.3). The thread is always asked for — channel post and
+     * group message alike go through `getMessageThread(chatId, messageId)`,
+     * which answers with the discussion group / the group itself and the thread
+     * id the history is then read by — because a null reply count alone does
+     * not prove comments are off (a group message nobody replied to yet has
+     * none, and is exactly the "first comment" case). Only no known count plus
+     * TDLib having no thread is [MediaCommentsState.Unavailable]; a known count
+     * (the drawer's title already shows it) or any other failure is
+     * [MediaCommentsState.Failed] with a retry, and no toast duplicates it.
+     * [force] reloads the same item from the error state's retry.
      */
-    private fun openComments() {
+    private fun openComments(force: Boolean = false) {
         val message = currentMessage() ?: return
-        if (commentsForId == message.id && commentsState.value != MediaCommentsState.Closed) return
+        if (!force && commentsForId == message.id && commentsState.value != MediaCommentsState.Closed) return
         commentsForId = message.id
         commentsThread = null
-        if (message.interactionInfo?.replyCount == null) {
-            commentsState.value = MediaCommentsState.Unavailable
-            return
-        }
+        val knownCount = replyCountOverrides.value[message.id] ?: message.interactionInfo?.replyCount
         commentsState.value = MediaCommentsState.Loading
         commentsJob?.cancel()
         commentsJob =
             viewModelScope.launch {
-                when (val result = messageThreadRepository.thread(chatId, messageIdOf(message.id))) {
+                val result =
+                    withTimeoutOrNull(COMMENTS_LOAD_TIMEOUT_MILLIS) {
+                        messageThreadRepository.thread(chatId, messageIdOf(message.id))
+                    } ?: Outcome.Failure(DomainError.Network)
+                when (result) {
                     is Outcome.Success -> {
                         commentsThread = result.value
-                        refreshComments(message.id, result.value)
+                        refreshComments(
+                            message.id,
+                            result.value,
+                            expectedCount = maxOf(result.value.replyCount, knownCount ?: 0),
+                        )
                     }
 
                     is Outcome.Failure -> {
-                        if (result.error != DomainError.NotFound) effectChannel.showError(result.error)
-                        if (commentsForId == message.id) commentsState.value = MediaCommentsState.Unavailable
+                        if (commentsForId == message.id) {
+                            commentsState.value =
+                                if (result.error == DomainError.NotFound && knownCount == null) {
+                                    MediaCommentsState.Unavailable
+                                } else {
+                                    MediaCommentsState.Failed(result.error)
+                                }
+                        }
                     }
                 }
             }
@@ -779,22 +803,56 @@ class MediaViewerViewModel internal constructor(
     /**
      * The newest page of [thread]'s comments into the drawer of item [itemId], oldest first: the history's newest
      * page ([MessageRepository.loadNewest], a page of fifty), reversed from the history's newest-first order.
+     * [expectedCount] is how many replies the thread is known to have: an empty
+     * page against a positive count is a failed load (a superseded load answers
+     * silent success with nothing applied, stage 7.2), retried once and then
+     * [MediaCommentsState.Failed] — never "first comment" and never
+     * "comments are not open". [MediaCommentsState.Empty] is only a thread
+     * known to have none. Failures show in the drawer alone, no toast.
      */
     private suspend fun refreshComments(
         itemId: Long,
         thread: MessageThread,
+        expectedCount: Int,
     ) {
-        val loaded = messageRepository.loadNewest(thread.chatId, thread.topic)
-        if (loaded is Outcome.Failure) {
-            effectChannel.showError(loaded.error)
-            if (commentsForId == itemId) commentsState.value = MediaCommentsState.Unavailable
+        var messages = loadCommentMessages(itemId, thread) ?: return
+        if (messages.isEmpty() && expectedCount > 0) {
+            messages = loadCommentMessages(itemId, thread) ?: return
+        }
+        if (commentsForId != itemId) return
+        if (messages.isEmpty() && expectedCount > 0) {
+            commentsState.value = MediaCommentsState.Failed(DomainError.Network)
             return
         }
-        val history = messageRepository.history(thread.chatId, thread.topic).first()
-        val comments = mapComments(history.messages.take(COMMENTS_PAGE).reversed())
+        val comments = mapComments(messages.take(COMMENTS_PAGE).reversed())
         if (commentsForId != itemId) return
+        // The title count follows what the thread actually holds.
+        val count = maxOf(expectedCount, comments.size)
+        if (count > 0 && replyCountOverrides.value[itemId] != count) {
+            replyCountOverrides.update { it.putting(itemId, count) }
+        }
         commentsState.value =
             if (comments.isEmpty()) MediaCommentsState.Empty else MediaCommentsState.Loaded(comments)
+    }
+
+    /**
+     * One bounded newest-page load of [thread]'s history, its messages newest
+     * first; null when it failed (the drawer then shows
+     * [MediaCommentsState.Failed], unless it has moved on) or timed out.
+     */
+    private suspend fun loadCommentMessages(
+        itemId: Long,
+        thread: MessageThread,
+    ): List<Message>? {
+        val loaded =
+            withTimeoutOrNull(COMMENTS_LOAD_TIMEOUT_MILLIS) {
+                messageRepository.loadNewest(thread.chatId, thread.topic)
+            } ?: Outcome.Failure(DomainError.Network)
+        if (loaded is Outcome.Failure) {
+            if (commentsForId == itemId) commentsState.value = MediaCommentsState.Failed(loaded.error)
+            return null
+        }
+        return messageRepository.history(thread.chatId, thread.topic).first().messages
     }
 
     /** The drawer's items for [messages]: names and avatars looked up, text and picture from the content. */
@@ -861,7 +919,7 @@ class MediaViewerViewModel internal constructor(
                             ?: currentMessage()?.takeIf { it.id == itemId }?.interactionInfo?.replyCount
                             ?: 0
                     replyCountOverrides.update { it.putting(itemId, base + 1) }
-                    if (commentsForId == itemId) refreshComments(itemId, thread)
+                    if (commentsForId == itemId) refreshComments(itemId, thread, expectedCount = base + 1)
                 }
             }
         }
@@ -1192,6 +1250,12 @@ class MediaViewerViewModel internal constructor(
 
         /** How many comments the drawer loads at once: the history's page, its newest fifty. */
         const val COMMENTS_PAGE = 50
+
+        /**
+         * Stage 7.3: bound on asking for the thread and on loading its page;
+         * past it the drawer shows its error state.
+         */
+        const val COMMENTS_LOAD_TIMEOUT_MILLIS = 15_000L
 
         private const val STOP_TIMEOUT_MILLIS = 5_000L
     }
