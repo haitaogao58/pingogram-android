@@ -11,6 +11,7 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialTextButton as TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -56,7 +57,9 @@ internal fun ArchiveSettingsRoute(
         viewModel.effects.collect { effect ->
             when (effect) {
                 is ArchiveSettingsEffect.ShowError -> {
-                    snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                    if (ErrorToastGuard.mayShow("user:archive-settings", effect.error)) {
+                        snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                    }
                 }
             }
         }

@@ -98,7 +98,7 @@ internal class ChatSendAs(
 
                     is Outcome.Failure -> {
                         openSheet.value = null
-                        onEffect(ChatEffect.ShowError(found.error))
+                        onEffect(ChatEffect.ShowError(found.error, source = "user:send-as"))
                     }
                 }
             }
@@ -128,7 +128,7 @@ internal class ChatSendAs(
                         is Outcome.Failure -> {
                             // Unless dismissed meanwhile: as it was before the tap.
                             openSheet.update { open -> if (open == null) null else sheet }
-                            onEffect(ChatEffect.ShowError(changed.error))
+                            onEffect(ChatEffect.ShowError(changed.error, source = "user:send-as"))
                         }
                     }
                 }

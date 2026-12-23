@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chats.ui.downloads
 
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.DownloadCounts
@@ -81,6 +82,8 @@ internal class DownloadsPager(
                 }
 
                 is Outcome.Failure -> {
+                    // Stage 7.5: paging is automatic; the list shows the failure inline, no toast.
+                    ErrorToastGuard.silent("downloads-page", page.error)
                     setPart(filter) { (it ?: LoadedDownloads()).copy(status = LoadStatus.Failed, error = page.error) }
                 }
             }

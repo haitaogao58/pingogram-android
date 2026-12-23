@@ -123,7 +123,7 @@ internal class ChatForwarding(
                         }.awaitAll()
                 val failure = answers.firstNotNullOfOrNull { it as? Outcome.Failure }
                 if (failure != null) {
-                    onEffect(ChatEffect.ShowError(failure.error))
+                    onEffect(ChatEffect.ShowError(failure.error, source = "user:forward"))
                     return@launch
                 }
                 val allowed =

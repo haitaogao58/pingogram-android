@@ -11,6 +11,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.feature.chat.R
@@ -66,7 +67,13 @@ internal fun ForwardResultNotices(
         viewModel.effects.collect { effect ->
             val message =
                 when (effect) {
-                    is ChatEffect.ShowError -> errorMessage(resources, effect.error, showErrorDetails)
+                    is ChatEffect.ShowError -> {
+                        if (ErrorToastGuard.mayShow(effect.source, effect.error)) {
+                            errorMessage(resources, effect.error, showErrorDetails)
+                        } else {
+                            ""
+                        }
+                    }
                     ChatEffect.ActionUnavailable -> resources.getString(R.string.message_action_unavailable)
                     else -> forwardNotice(resources, effect, showErrorDetails)
                 }

@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.sticker.LocalCustomEmoji
 import dev.kyralabs.pingogram.core.ui.sticker.rememberCustomEmojiRenderer
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -59,7 +60,11 @@ internal fun ForumTopicsRoute(
 
                 is ForumTopicsEffect.Failed -> {
                     launch {
-                        snackbarHostState.showError(errorMessage(resources, effect.error, showDetails), effect.error)
+                        snackbarHostState.showError(
+                            errorMessage(resources, effect.error, showDetails),
+                            effect.error,
+                            source = "user:topic",
+                        )
                     }
                 }
             }

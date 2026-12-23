@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalResources
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.domain.usecase.MiniAppCheck
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -60,6 +61,8 @@ internal suspend fun SnackbarHostState.showMiniAppRefusal(
             }
 
             is MiniAppCheck.Failed -> {
+                // Stage 7.5: the user tapped "Open"; the guard de-duplicates the error toast.
+                if (!ErrorToastGuard.mayShow("user:mini-app", refusal.error)) return
                 Triple(errorMessage(resources, refusal.error, showDetails), null, null)
             }
         }

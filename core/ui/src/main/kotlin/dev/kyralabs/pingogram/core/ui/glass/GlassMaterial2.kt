@@ -1,11 +1,17 @@
 package dev.kyralabs.pingogram.core.ui.glass
 
+import android.os.SystemClock
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.Alignment
@@ -24,12 +30,15 @@ import androidx.compose.material3.DatePickerColors
 import androidx.compose.material3.DatePickerDialog as MaterialDatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SecureTextField as MaterialSecureTextField
-import androidx.compose.material3.Snackbar as MaterialSnackbar
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHost as MaterialSnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TextFieldLabelPosition
@@ -44,17 +53,32 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.material3.TwoRowsTopAppBar as MaterialTwoRowsTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import dev.kyralabs.pingogram.core.ui.R
+import kotlinx.coroutines.delay
 
 /**
  * Stage 3.1 second wave: dialogs, snackbars, top bars, toggle buttons and
@@ -135,20 +159,33 @@ fun GlassMaterialBasicAlertDialog(
 }
 
 /**
- * Stage 6.3: every snackbar/toast in the app is the same small centred
- * liquid-glass pill. The host default (stage 5.3) already was; the two
- * [GlassMaterialSnackbar] overloads still defaulted to the full-width
- * Inverse bar (alpha 0.82 inverseSurface) — the "big black egg" — and
- * AppLinks rendered through one of them. All three entry points now share
- * this pill: hugs its text (max 420dp), floats clear of the edges, sits
- * above content without covering it, and dismisses itself on the
- * snackbar's own duration. Bot callback answers reach the chat
- * SnackbarHost, so they get the pill too.
+ * Stage 6.3: every snackbar/toast in the app is the same liquid-glass pill,
+ * through this host or the two [GlassMaterialSnackbar] overloads; bot
+ * callback answers reach the chat host, so they get the pill too.
+ *
+ * Stage 7.5 (owner: error toast is a big capsule covering the composer and
+ * the newest message for seconds): the pill is small now. It hugs a single
+ * ellipsised line (max 320dp wide, 36dp tall, tight padding) instead of
+ * Material's 48dp-minimum multi-line bar (max 420dp), floats centred with an
+ * 8dp gap above whatever sits below it (the composer in a chat, the
+ * floating bar in the shell), and the host caps how long any toast stays:
+ * 2s with no action, 5s with one (retry/undo/open), whatever duration the
+ * caller asked for — Short was 4s, Long 10s, and an action with no duration
+ * was Indefinite (forwarded/open, permission settings), which is how a
+ * toast could hang over the newest message indefinitely. The one
+ * deliberate Indefinite (link resolving, with Cancel) also caps at 5s: the
+ * cancel affordance goes, the resolve itself continues and its result
+ * toast follows. The host also drops a repeat of the same message+action
+ * that becomes current within 2.5s of the previous one ending, so queued
+ * duplicates never flash the pill again back to back (stage 6.9 dedupes
+ * chat errors by source; this is the UI-layer backstop for every page).
+ * Glass is unchanged: canonicalGlass, GlassTint.Surface, Half sampling,
+ * no border (stage 4.2b iron rule).
  */
 @Composable
 private fun GlassToastPill(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Box(
-        modifier.fillMaxWidth().padding(horizontal = 24.dp),
+        modifier.fillMaxWidth().padding(start = 32.dp, end = 32.dp, bottom = 8.dp),
         contentAlignment = Alignment.Center,
     ) { content() }
 }
@@ -156,33 +193,146 @@ private fun GlassToastPill(modifier: Modifier = Modifier, content: @Composable (
 private val ToastPillShape = RoundedCornerShape(50)
 
 @Composable
-private fun Modifier.toastPillGlass(): Modifier =
-    widthIn(max = 420.dp)
+private fun Modifier.toastPillGlass(shape: Shape = ToastPillShape): Modifier =
+    widthIn(max = 320.dp)
         .wrapContentWidth()
-        .clip(ToastPillShape)
+        .clip(shape)
         .canonicalGlass(
-            shape = ToastPillShape,
+            shape = shape,
             tint = GlassTint.Surface,
             sampling = GlassSampling.Half,
         )
+
+/** How long a toast with no action stays, whatever duration was asked for. */
+private const val TOAST_PLAIN_MS = 2_000L
+
+/** How long a toast with an action (retry/undo/open/cancel) stays at most. */
+private const val TOAST_ACTION_MS = 5_000L
+
+/** A repeat of the same message+action ending this recently is dropped. */
+private const val TOAST_DEDUP_MS = 2_500L
 
 @Composable
 fun GlassMaterialSnackbarHost(
     hostState: SnackbarHostState,
     modifier: Modifier = Modifier,
     snackbar: @Composable (SnackbarData) -> Unit = { data ->
-        GlassToastPill {
-            MaterialSnackbar(
-                snackbarData = data,
-                modifier = Modifier.toastPillGlass(),
-                containerColor = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-                actionContentColor = MaterialTheme.colorScheme.primary,
-                shape = ToastPillShape,
-            )
-        }
+        GlassMaterialSnackbar(snackbarData = data)
     },
-) = MaterialSnackbarHost(hostState = hostState, modifier = modifier, snackbar = snackbar)
+) {
+    // Stage 7.5: duration cap + same-message dedup, for every caller of
+    // every host (see the section comment). Dismissing here completes the
+    // caller's showSnackbar as Dismissed, exactly as a timeout would.
+    val current = hostState.currentSnackbarData
+    var lastKey by remember { mutableStateOf<String?>(null) }
+    var lastEndedAt by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(current) {
+        val data = current ?: return@LaunchedEffect
+        val key = data.visuals.message + "\u0000" + (data.visuals.actionLabel ?: "")
+        if (key == lastKey && SystemClock.elapsedRealtime() - lastEndedAt < TOAST_DEDUP_MS) {
+            data.dismiss()
+            return@LaunchedEffect
+        }
+        try {
+            delay(if (data.visuals.actionLabel == null) TOAST_PLAIN_MS else TOAST_ACTION_MS)
+            if (hostState.currentSnackbarData === data) data.dismiss()
+        } finally {
+            lastKey = key
+            lastEndedAt = SystemClock.elapsedRealtime()
+        }
+    }
+    MaterialSnackbarHost(hostState = hostState, modifier = modifier, snackbar = snackbar)
+}
+
+/**
+ * The compact pill itself: one ellipsised line, the action and dismiss as
+ * tight inline targets the pill's own height. [actionOnNewLine] keeps its
+ * Material meaning for a caller that asks (none does today); the default
+ * inline layout is the small capsule.
+ */
+@Composable
+private fun CompactToast(
+    shape: Shape,
+    contentColor: Color,
+    actionOnNewLine: Boolean,
+    action: (@Composable () -> Unit)?,
+    dismissAction: (@Composable () -> Unit)?,
+    content: @Composable RowScope.() -> Unit,
+) {
+    val trailing = action != null || dismissAction != null
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalContentColor provides contentColor,
+        LocalTextStyle provides MaterialTheme.typography.bodyMedium,
+    ) {
+        Box(
+            Modifier
+                .toastPillGlass(shape)
+                .semantics { liveRegion = LiveRegionMode.Polite },
+        ) {
+            if (actionOnNewLine && trailing) {
+                Column(Modifier.padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 4.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) { content() }
+                    Row(
+                        Modifier.align(Alignment.End),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        action?.invoke()
+                        dismissAction?.invoke()
+                    }
+                }
+            } else {
+                Row(
+                    Modifier
+                        .heightIn(min = 36.dp)
+                        .padding(start = 14.dp, end = if (trailing) 6.dp else 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    content()
+                    action?.invoke()
+                    dismissAction?.invoke()
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToastAction(label: String, color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .heightIn(min = 36.dp)
+            .clip(ToastPillShape)
+            .clickable(role = Role.Button) { onClick() }
+            .padding(horizontal = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = color,
+            style = MaterialTheme.typography.labelLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+@Composable
+private fun ToastDismiss(color: Color, onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(36.dp)
+            .clip(ToastPillShape)
+            .clickable(role = Role.Button) { onClick() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.toast_dismiss),
+            tint = color,
+            modifier = Modifier.size(16.dp),
+        )
+    }
+}
 
 @Composable
 fun GlassMaterialSnackbar(
@@ -197,23 +347,20 @@ fun GlassMaterialSnackbar(
     dismissActionContentColor: Color = Color.Unspecified,
     content: @Composable () -> Unit,
 ) {
+    // containerColor/action colours: the glass pill is the only container
+    // (stage 4.2b); caller action/dismiss slots keep their own colours.
     GlassToastPill(modifier) {
-        MaterialSnackbar(
-            modifier = Modifier.toastPillGlass(),
-            action = action,
-            dismissAction = dismissAction,
-            actionOnNewLine = actionOnNewLine,
+        CompactToast(
             shape = shape,
-            containerColor = Color.Transparent,
             contentColor =
                 if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface
                 else contentColor,
-            actionContentColor =
-                if (actionContentColor == Color.Unspecified) MaterialTheme.colorScheme.primary
-                else actionContentColor,
-            dismissActionContentColor = dismissActionContentColor,
-            content = content,
-        )
+            actionOnNewLine = actionOnNewLine,
+            action = action,
+            dismissAction = dismissAction,
+        ) {
+            Box(Modifier.weight(1f, fill = false)) { content() }
+        }
     }
 }
 
@@ -548,20 +695,51 @@ fun GlassMaterialSnackbar(
     actionContentColor: Color = Color.Unspecified,
     dismissActionContentColor: Color = Color.Unspecified,
 ) {
+    val visuals = snackbarData.visuals
     GlassToastPill(modifier) {
-        MaterialSnackbar(
-            snackbarData = snackbarData,
-            modifier = Modifier.toastPillGlass(),
-            actionOnNewLine = actionOnNewLine,
+        CompactToast(
             shape = shape,
-            containerColor = Color.Transparent,
             contentColor =
                 if (contentColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface
                 else contentColor,
-            actionContentColor =
-                if (actionContentColor == Color.Unspecified) MaterialTheme.colorScheme.primary
-                else actionContentColor,
-            dismissActionContentColor = dismissActionContentColor,
-        )
+            actionOnNewLine = actionOnNewLine,
+            action = visuals.actionLabel?.let { label ->
+                {
+                    ToastAction(
+                        label = label,
+                        color =
+                            if (actionContentColor == Color.Unspecified) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                actionContentColor
+                            },
+                        onClick = { snackbarData.performAction() },
+                    )
+                }
+            },
+            dismissAction = if (visuals.withDismissAction) {
+                {
+                    ToastDismiss(
+                        color =
+                            if (dismissActionContentColor == Color.Unspecified) {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            } else {
+                                dismissActionContentColor
+                            },
+                        onClick = { snackbarData.dismiss() },
+                    )
+                }
+            } else {
+                null
+            },
+        ) {
+            Text(
+                text = visuals.message,
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }

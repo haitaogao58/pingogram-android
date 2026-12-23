@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.component.SecureWindow
 import dev.kyralabs.pingogram.core.ui.file.ExternalFileResult
 import dev.kyralabs.pingogram.core.ui.file.mimeTypeOfFile
@@ -197,6 +198,7 @@ private fun MediaViewerEffects(
             if (currentExits.follow(effect)) return@collect
             when (effect) {
                 is MediaViewerEffect.ShowError -> {
+                    if (!ErrorToastGuard.mayShow(effect.source, effect.error)) return@collect
                     snackbars.show(
                         message = errorMessage(resources, effect.error, showErrorDetails),
                         actionLabel = resources.getString(R.string.media_retry),

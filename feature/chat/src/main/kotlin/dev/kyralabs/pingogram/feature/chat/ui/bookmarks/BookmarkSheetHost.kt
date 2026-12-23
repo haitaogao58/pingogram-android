@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.feature.chat.R
@@ -32,9 +33,15 @@ internal fun BookmarkSheetHost(
                     when (effect) {
                         BookmarkEffect.Saved -> resources.getString(R.string.bookmark_saved)
                         BookmarkEffect.Removed -> resources.getString(R.string.bookmark_removed)
-                        is BookmarkEffect.ShowError -> errorMessage(resources, effect.error, details)
+                        is BookmarkEffect.ShowError -> {
+                            if (ErrorToastGuard.mayShow("user:bookmark-save", effect.error)) {
+                                errorMessage(resources, effect.error, details)
+                            } else {
+                                ""
+                            }
+                        }
                     }
-                snackbarHostState.showSnackbar(text)
+                if (text.isNotEmpty()) snackbarHostState.showSnackbar(text)
             }
         }
     }

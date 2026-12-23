@@ -217,7 +217,7 @@ internal class ChatBotButtons(
         whilePending(target) {
             when (val answer = repository.answer(chatId, target.message.id, CallbackPayload.Data(data))) {
                 is Outcome.Success -> show(answer.value)
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(answer.error))
+                is Outcome.Failure -> onEffect(ChatEffect.ShowError(answer.error, source = "user:bot-button"))
             }
         }
     }
@@ -301,7 +301,7 @@ internal class ChatBotButtons(
                 }
 
                 is Outcome.Failure -> {
-                    onEffect(ChatEffect.ShowError(info.error))
+                    onEffect(ChatEffect.ShowError(info.error, source = "user:bot-button"))
                 }
             }
         }
@@ -341,7 +341,7 @@ internal class ChatBotButtons(
 
                     is Outcome.Failure -> {
                         openDialog.update { (it as? BotButtonDialog.Login)?.copy(isLoggingIn = false) }
-                        onEffect(ChatEffect.ShowError(url.error))
+                        onEffect(ChatEffect.ShowError(url.error, source = "user:bot-button"))
                     }
                 }
             }

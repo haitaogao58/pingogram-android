@@ -303,6 +303,8 @@ internal class DemoMessages : DemoArea {
         canGetLink = chat.type is TdApi.ChatTypeSupergroup
         canReportChat = !message.isOutgoing
         canGetViewers = chat.id == DemoData.GROUP_CHAT && message.isOutgoing && message.schedulingState == null
+        // Stage 7.5: only a message that starts a thread (a post, its discussion copy) has one to get.
+        canGetMessageThread = message.interactionInfo?.replyInfo != null
         customEmojiIds = longArrayOf()
     }
 

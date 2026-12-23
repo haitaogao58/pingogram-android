@@ -16,6 +16,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -75,9 +76,15 @@ internal fun BookmarkTagsRoute(
             val message =
                 when (effect) {
                     is BookmarkTagsEffect.Deleted -> resources.getString(R.string.bookmark_tag_deleted, effect.name)
-                    is BookmarkTagsEffect.ShowError -> errorMessage(resources, effect.error, details)
+                    is BookmarkTagsEffect.ShowError -> {
+                        if (ErrorToastGuard.mayShow("user:bookmark-tag", effect.error)) {
+                            errorMessage(resources, effect.error, details)
+                        } else {
+                            ""
+                        }
+                    }
                 }
-            launch { snackbarHostState.showSnackbar(message) }
+            if (message.isNotEmpty()) launch { snackbarHostState.showSnackbar(message) }
         }
     }
     BackHandler(enabled = (state as? BookmarkTagsUiState.Content)?.draft != null) {

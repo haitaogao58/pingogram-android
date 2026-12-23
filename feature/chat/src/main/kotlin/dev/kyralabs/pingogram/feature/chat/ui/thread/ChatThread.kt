@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui.thread
 
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.Chat
@@ -32,6 +33,7 @@ import dev.kyralabs.pingogram.feature.chat.ui.ThreadRepositories
 import dev.kyralabs.pingogram.feature.chat.ui.composer.ComposerUiState
 import dev.kyralabs.pingogram.feature.chat.ui.pinned.ChatPinnedMessages
 import dev.kyralabs.pingogram.feature.chat.ui.pinned.PinnedFollowUp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -124,11 +126,36 @@ internal class ChatThread(
                 .map(Message::withoutThread)
         }
 
-    private suspend fun replies(threadId: Long): ThreadState =
-        when (val found = repositories.threads.thread(chatId, threadId)) {
-            is Outcome.Success -> ThreadState.Replies(found.value)
-            is Outcome.Failure -> ThreadState.Failed(found.error)
+    /** Stage 7.5: one thread request at a time, deterministic failures never retried, transient ones backed off. */
+    private val threadGate = ThreadRequestGate()
+
+    /**
+     * The thread's state, or [ThreadState.Degraded] where asking failed (stage 7.5): the owner's discussion
+     * group answered thread requests with a deterministic 400 again and again, and each failure used to
+     * become an error page/toast over messages that were already there. Degraded shows the conversation as
+     * the whole chat — no error page, no toast — and the gate caps retries: a 400-class failure is not
+     * asked again in this view model's life, a transient one only after a capped backoff.
+     */
+    private suspend fun replies(threadId: Long): ThreadState {
+        if (!threadGate.begin(threadId)) return ThreadState.Degraded
+        try {
+            return when (val found = repositories.threads.thread(chatId, threadId)) {
+                is Outcome.Success -> {
+                    threadGate.finish(threadId, error = null)
+                    ThreadState.Replies(found.value)
+                }
+
+                is Outcome.Failure -> {
+                    threadGate.finish(threadId, found.error)
+                    ErrorToastGuard.silent("thread-load", found.error)
+                    ThreadState.Degraded
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            threadGate.abandon(threadId)
+            throw cancelled
         }
+    }
 
     /**
      * The pinned messages of the conversation ([ChatPinnedMessages]): of the topic or thread, if any. [actions] unpin
@@ -144,12 +171,34 @@ internal class ChatThread(
     ): ChatPinnedMessages =
         ChatPinnedMessages(chatId, topic, repositories, actions, chat, people, scope, onShow, onEffect, followUp)
 
-    /** Opens the thread of message [messageId]: its comments or replies; a snackbar if it has none (any more). */
+    /**
+     * Opens the thread of message [messageId]: its comments or replies. Stage 7.5 (owner's exported log:
+     * repeated `thread-open Unknown 400` toasts over a discussion group in normal use): this request is
+     * background behaviour, never a toast — a failure is counted silently through [ErrorToastGuard] and
+     * the conversation simply stays where it is. The gate de-duplicates in-flight opens, stops retrying
+     * deterministic failures (400-class) for this view model's life, and backs transient ones off.
+     */
     fun open(messageId: Long) {
+        if (!threadGate.begin(messageId)) {
+            ErrorToastGuard.silent("thread-open-suppressed", "Gate")
+            return
+        }
         scope.launch {
-            when (val found = repositories.threads.thread(chatId, messageId)) {
-                is Outcome.Success -> onEffect(ChatEffect.OpenThread(found.value.chatId, found.value.topic))
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(found.error, source = "thread-open"))
+            try {
+                when (val found = repositories.threads.thread(chatId, messageId)) {
+                    is Outcome.Success -> {
+                        threadGate.finish(messageId, error = null)
+                        onEffect(ChatEffect.OpenThread(found.value.chatId, found.value.topic))
+                    }
+
+                    is Outcome.Failure -> {
+                        threadGate.finish(messageId, found.error)
+                        ErrorToastGuard.silent("thread-open", found.error)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                threadGate.abandon(messageId)
+                throw cancelled
             }
         }
     }
@@ -230,6 +279,13 @@ internal sealed interface ThreadState {
         val error: DomainError,
     ) : ThreadState
 
+    /**
+     * Stage 7.5: asking for the thread failed (or the retry gate is holding it off), so the conversation
+     * degrades to the whole chat: messages show as they are, no error page and no toast. Retries are
+     * capped by `ThreadRequestGate`; a deterministic failure is not asked again in this view model's life.
+     */
+    data object Degraded : ThreadState
+
     /** A tab of Saved Messages: [topic], null until TDLib announced it (or once it was emptied). */
     data class SavedTopic(
         val topic: SavedMessagesTopic?,
@@ -293,7 +349,8 @@ internal fun ThreadState.inThread(chat: Chat): Chat =
             } ?: chat.copy(draft = null)
         }
 
-        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed -> {
+        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed,
+        ThreadState.Degraded -> {
             chat
         }
     }
@@ -329,7 +386,8 @@ internal fun ThreadState.header(
         }
 
         // The tabs above say which topic shows: the top bar stays Saved Messages'.
-        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed, is ThreadState.SavedTopic -> {
+        ThreadState.WholeChat, ThreadState.Pending, ThreadState.Missing, is ThreadState.Failed,
+        ThreadState.Degraded, is ThreadState.SavedTopic -> {
             header
         }
     }
@@ -379,3 +437,61 @@ internal fun ThreadState.composer(
 
 /** A discussion group the user is not in, which lets anyone comment (td_api.tl `supergroup.join_to_send_messages`). */
 private fun Supergroup?.takesCommentsFromAnyone(): Boolean = this != null && !status.isMember && !joinToSendMessages
+
+/**
+ * Stage 7.5: caps thread requests by message/thread id. One in flight per id; a deterministic failure
+ * ([ErrorToastGuard.isDeterministic], e.g. TDLib 400) is never retried in this gate's life; a transient
+ * failure backs off 30s, doubling to a 5-minute cap. Main thread only, like its callers.
+ */
+internal class ThreadRequestGate(
+    private val nowMillis: () -> Long = System::currentTimeMillis,
+) {
+    private class Failure(
+        val count: Int,
+        val deterministic: Boolean,
+        val retryAtMillis: Long,
+    )
+
+    private val inFlight = mutableSetOf<Long>()
+    private val failures = mutableMapOf<Long, Failure>()
+
+    /** Whether a request for [id] may start now; marks it in flight where it may. */
+    fun begin(id: Long): Boolean {
+        if (id in inFlight) return false
+        val failure = failures[id]
+        if (failure != null && (failure.deterministic || nowMillis() < failure.retryAtMillis)) return false
+        inFlight += id
+        return true
+    }
+
+    /** The request for [id] ended: [error] null clears its failure history, else the backoff grows. */
+    fun finish(
+        id: Long,
+        error: DomainError?,
+    ) {
+        inFlight -= id
+        if (error == null) {
+            failures.remove(id)
+            return
+        }
+        val count = (failures[id]?.count ?: 0) + 1
+        val backoff = minOf(BASE_BACKOFF_MILLIS shl minOf(count - 1, MAX_BACKOFF_SHIFT), MAX_BACKOFF_MILLIS)
+        failures[id] =
+            Failure(
+                count = count,
+                deterministic = ErrorToastGuard.isDeterministic(error),
+                retryAtMillis = nowMillis() + backoff,
+            )
+    }
+
+    /** The request for [id] was cancelled: no failure recorded, a later attempt may start at once. */
+    fun abandon(id: Long) {
+        inFlight -= id
+    }
+
+    private companion object {
+        const val BASE_BACKOFF_MILLIS = 30_000L
+        const val MAX_BACKOFF_MILLIS = 300_000L
+        const val MAX_BACKOFF_SHIFT = 4
+    }
+}

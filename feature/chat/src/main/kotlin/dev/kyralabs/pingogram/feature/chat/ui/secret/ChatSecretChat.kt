@@ -139,7 +139,7 @@ internal class ChatSecretChat(
                 is Outcome.Failure -> {
                     // Unless dismissed meanwhile: as it was before the tap.
                     open.update { if (it is OpenSheet.Timer) OpenSheet.Timer(changingTo = null) else it }
-                    onEffect(ChatEffect.ShowError(set.error))
+                    onEffect(ChatEffect.ShowError(set.error, source = "user:secret-chat"))
                 }
             }
         }
@@ -151,7 +151,7 @@ internal class ChatSecretChat(
         scope.launch {
             val secret = secretChat.first() ?: return@launch
             val closed = repository.closeSecretChat(secret.id)
-            if (closed is Outcome.Failure) onEffect(ChatEffect.ShowError(closed.error))
+            if (closed is Outcome.Failure) onEffect(ChatEffect.ShowError(closed.error, source = "user:secret-chat"))
         }
     }
 

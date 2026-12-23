@@ -194,7 +194,7 @@ internal class ChatPolls(
             try {
                 when (val result = repository.vote(chatId, messageId, optionIndexes)) {
                     is Outcome.Failure -> {
-                        onEffect(ChatEffect.ShowError(result.error))
+                        onEffect(ChatEffect.ShowError(result.error, source = "user:poll"))
                     }
 
                     is Outcome.Success -> {
@@ -225,7 +225,7 @@ internal class ChatPolls(
         openDialog.value = null
         scope.launch {
             val result = repository.stop(chatId, dialog.messageId)
-            if (result is Outcome.Failure) onEffect(ChatEffect.ShowError(result.error))
+            if (result is Outcome.Failure) onEffect(ChatEffect.ShowError(result.error, source = "user:poll"))
         }
     }
 

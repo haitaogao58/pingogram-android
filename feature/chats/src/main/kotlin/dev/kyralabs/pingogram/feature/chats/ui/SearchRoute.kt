@@ -16,6 +16,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.component.rememberMiniAppRefusalSnackbar
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -104,6 +105,7 @@ internal fun SearchRoute(
                 }
 
                 is SearchEffect.ShowError -> {
+                    if (!ErrorToastGuard.mayShow("user:search-recents", effect.error)) return@collect
                     val message = errorMessage(resources, effect.error, showErrorDetails)
                     // Cancelling showSnackbar dismisses its snackbar.
                     snackbar?.cancel()

@@ -8,6 +8,7 @@ import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kyralabs.pingogram.core.common.Dispatcher
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.Default
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
@@ -762,6 +763,8 @@ class ChatListViewModel internal constructor(
         val limit = if (load.hasLoadedPage) ChatRepository.PAGE_SIZE else FIRST_PAGE_SIZE
         viewModelScope.launch {
             val result = chatRepository.loadChats(list, limit)
+            // Stage 7.5: list paging is automatic; the failure shows inline, counted silently, no toast.
+            if (result is Outcome.Failure) ErrorToastGuard.silent("chat-list-page", result.error)
             loads.update { loads ->
                 val current = loads[list] ?: ListLoad()
                 val loaded =

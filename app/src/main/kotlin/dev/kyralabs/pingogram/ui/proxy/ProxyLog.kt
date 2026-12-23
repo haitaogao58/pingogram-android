@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.ui.proxy
 
 import android.content.Context
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.OpenChatLog
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -88,6 +89,13 @@ internal object ProxyLog {
             if (openLines.isNotEmpty()) {
                 appendLine("---- 打开对话耗时 ----")
                 openLines.forEach { appendLine(it) }
+            }
+            // Stage 7.5: silent background errors by source and count (no content/ids/credentials),
+            // so a failure that no longer toasts is still visible in the export.
+            val silentLines = ErrorToastGuard.summary()
+            if (silentLines.isNotEmpty()) {
+                appendLine("---- 静默错误计数 ----")
+                silentLines.forEach { appendLine(it) }
             }
         }
         return redact(body, secrets)

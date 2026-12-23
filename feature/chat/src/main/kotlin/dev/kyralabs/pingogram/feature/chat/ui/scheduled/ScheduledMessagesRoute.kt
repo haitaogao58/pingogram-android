@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.feature.chat.R
@@ -126,7 +127,11 @@ private fun Context.noticeOf(
 ): String =
     when (effect) {
         is ScheduledEffect.ShowError -> {
-            errorMessage(resources, effect.error, showDetails)
+            if (ErrorToastGuard.mayShow("user:scheduled", effect.error)) {
+                errorMessage(resources, effect.error, showDetails)
+            } else {
+                ""
+            }
         }
 
         is ScheduledEffect.CopyText -> {

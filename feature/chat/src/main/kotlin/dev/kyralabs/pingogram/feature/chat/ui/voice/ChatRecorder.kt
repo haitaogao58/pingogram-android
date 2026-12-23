@@ -162,7 +162,7 @@ internal class ChatRecorder(
         val toVideo = !mode.value.video
         scope.launch {
             val saved = settings.setRecordsVideoMessages(toVideo)
-            if (saved is Outcome.Failure) onEffect(ChatEffect.ShowError(saved.error))
+            if (saved is Outcome.Failure) onEffect(ChatEffect.ShowError(saved.error, source = "user:voice-send"))
         }
     }
 
@@ -251,7 +251,7 @@ internal class ChatRecorder(
 
             is Outcome.Failure -> {
                 end()
-                onEffect(ChatEffect.ShowError(file.error))
+                onEffect(ChatEffect.ShowError(file.error, source = "user:voice-send"))
             }
         }
     }
@@ -284,7 +284,7 @@ internal class ChatRecorder(
 
                 is Outcome.Failure -> {
                     end()
-                    onEffect(ChatEffect.ShowError(made.error))
+                    onEffect(ChatEffect.ShowError(made.error, source = "user:voice-send"))
                     return
                 }
             }
@@ -452,7 +452,7 @@ internal class ChatRecorder(
                 // Never the whole recording, which would send what the user cut.
                 log.warn("Voice recording could not be trimmed")
                 repository.discardVoiceNote(path)
-                onEffect(ChatEffect.ShowError(cut.error))
+                onEffect(ChatEffect.ShowError(cut.error, source = "user:voice-send"))
             }
         }
     }
@@ -498,7 +498,7 @@ internal class ChatRecorder(
             val result = sending(replyTo)
             if (result is Outcome.Failure) {
                 replyTo?.let(replies::restoreReply)
-                onEffect(ChatEffect.ShowError(result.error))
+                onEffect(ChatEffect.ShowError(result.error, source = "user:voice-send"))
             }
         }
     }

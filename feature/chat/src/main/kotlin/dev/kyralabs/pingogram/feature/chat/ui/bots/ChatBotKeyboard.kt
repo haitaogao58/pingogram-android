@@ -304,7 +304,7 @@ internal class ChatBotKeyboard(
             val result = messages.sendText(chatId, text, replyTo = own ?: groupReplyTo(target.message))
             if (result is Outcome.Failure) {
                 own?.let(composer::restoreReply)
-                onEffect(ChatEffect.ShowError(result.error))
+                onEffect(ChatEffect.ShowError(result.error, source = "user:bot-keyboard"))
             }
         }
     }
@@ -342,7 +342,7 @@ internal class ChatBotKeyboard(
             closeDialog()
             when (result) {
                 null -> onEffect(ChatEffect.ActionUnavailable)
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error))
+                is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error, source = "user:bot-keyboard"))
                 is Outcome.Success -> Unit
             }
         }

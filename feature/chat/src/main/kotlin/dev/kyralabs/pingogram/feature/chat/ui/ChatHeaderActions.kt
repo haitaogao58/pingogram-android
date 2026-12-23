@@ -43,5 +43,5 @@ internal class ChatHeaderActions(
         }
     }
 
-    private fun showError(error: DomainError) = onEffect(ChatEffect.ShowError(error))
+    private fun showError(error: DomainError) = onEffect(ChatEffect.ShowError(error, source = "user:header-action"))
 }

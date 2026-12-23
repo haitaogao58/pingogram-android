@@ -29,7 +29,7 @@ import kotlinx.coroutines.launch
 internal class MediaDownloads(
     private val files: FileRepository,
     private val scope: CoroutineScope,
-    private val onError: (DomainError) -> Unit,
+    private val onError: (source: String, error: DomainError) -> Unit,
 ) {
     /** The files asked for, by id, at the priority they were last asked for at. */
     private val requested = mutableMapOf<Int, DownloadPriority>()
@@ -68,7 +68,18 @@ internal class MediaDownloads(
             if (!needsAsking(fileId, priority, streamed, states)) continue
             requested[fileId] = priority
             scope.launch {
-                files.download(fileId, priority).onFailure { if (priority == DownloadPriority.Visible) onError(it) }
+                files.download(fileId, priority).onFailure {
+                        // Stage 7.5: shown/prefetch downloads are automatic; only an explicit save
+                        // (requestForSave) may toast. The source says which, the guard decides.
+                        onError(
+                            if (priority == DownloadPriority.Visible) {
+                                "media-visible-download"
+                            } else {
+                                "media-prefetch-download"
+                            },
+                            it,
+                        )
+                    }
             }
         }
         val inReach = (currentIndex - KEEP_DISTANCE..currentIndex + KEEP_DISTANCE).mapNotNull(fileIds::getOrNull)
@@ -104,7 +115,9 @@ internal class MediaDownloads(
     ) {
         if (requested[fileId] == DownloadPriority.Requested || !states[fileId].needsDownload) return
         requested[fileId] = DownloadPriority.Requested
-        scope.launch { files.downloadFromMessage(fileId, chatId, messageId).onFailure(onError) }
+        scope.launch {
+            files.downloadFromMessage(fileId, chatId, messageId).onFailure { onError("user:media-save", it) }
+        }
     }
 
     /**

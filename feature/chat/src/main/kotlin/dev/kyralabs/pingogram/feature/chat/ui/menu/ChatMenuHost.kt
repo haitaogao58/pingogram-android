@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.component.ConfirmationDialog
 import dev.kyralabs.pingogram.core.ui.component.DeleteChatDialog
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -44,7 +45,11 @@ internal fun ChatMenuHost(
 
                 is ChatMenuEffect.Failed -> {
                     launch {
-                        snackbarHostState.showError(errorMessage(resources, effect.error, showDetails), effect.error)
+                        snackbarHostState.showError(
+                            errorMessage(resources, effect.error, showDetails),
+                            effect.error,
+                            source = "user:chat-menu",
+                        )
                     }
                 }
             }

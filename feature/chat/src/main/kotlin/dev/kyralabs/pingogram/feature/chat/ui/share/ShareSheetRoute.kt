@@ -11,6 +11,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.domain.model.ShareResult
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
@@ -59,6 +60,9 @@ internal fun ShareResultNotices(
     LaunchedEffect(viewModel, snackbarHostState) {
         var shown: Job? = null
         viewModel.results.collect { result ->
+            // Stage 7.5: sharing is the user's action; the guard only de-duplicates its error toast.
+            val error = result.error
+            if (error != null && !ErrorToastGuard.mayShow("user:share", error)) return@collect
             val message = shareNotice(resources, result, showErrorDetails)
             if (message.isNotEmpty()) {
                 // Cancelling showSnackbar dismisses its snackbar.

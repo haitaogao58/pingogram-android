@@ -362,7 +362,7 @@
             </intent-filter>
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="User-started VPN proxy from the Proxy page: forwards the traffic of all apps or of user-selected apps through the user's chosen proxy node over a TUN interface while connected, with an ongoing notification; restored after process restart only when the user left it connected." />
+                android:value="User-started VPN proxy from the Proxy page: forwards the traffic of all apps or of user-selected apps through the user's chosen proxy node over a TUN interface while connected, with an ongoing notification; restored after process restart only when the user explicitly enabled auto-restore." />
         </service>
 
         <!-- WorkManager starts when first used (PingogramApplication's Configuration.Provider, with Hilt's worker

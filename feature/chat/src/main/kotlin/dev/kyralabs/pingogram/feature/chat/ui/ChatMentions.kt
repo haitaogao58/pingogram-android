@@ -36,7 +36,7 @@ internal class ChatMentions(
             }
 
             is Outcome.Failure -> {
-                onEffect(ChatEffect.ShowError(owner.error))
+                onEffect(ChatEffect.ShowError(owner.error, source = "user:mention-open"))
             }
         }
     }

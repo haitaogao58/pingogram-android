@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.domain.model.PrivacyChoice
 import dev.kyralabs.pingogram.core.ui.component.BirthdaySuggestion
@@ -75,6 +76,8 @@ internal fun BirthdayErrorsEffect(
     val resources = LocalResources.current
     val showDetails = isDebuggable()
     LaunchedEffect(errors) {
-        errors.collect { error -> snackbarHostState.showError(errorMessage(resources, error, showDetails), error) }
+        errors.collect { error ->
+            snackbarHostState.showError(errorMessage(resources, error, showDetails), error, source = "user:birthday")
+        }
     }
 }

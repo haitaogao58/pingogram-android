@@ -50,17 +50,29 @@ class ProxyVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         instance = this
         revoked = false
+        // Foreground first even on the stop path: a startForegroundService
+        // that never goes foreground crashes the process on newer Android.
         startForegroundWithNotification()
         val callback = pendingStart
         pendingStart = null
-        if (callback != null) {
-            ProxyLog.log("vpn", "VPN 服务已前台运行，通知引擎启动核心")
-            runCatching { callback(this) }
-                .onFailure { ProxyLog.log("vpn", "引擎启动回调异常：${it.message ?: it.javaClass.simpleName}") }
-        } else {
-            ProxyLog.log("vpn", "VPN 服务收到启动命令（无待执行回调）")
+        if (callback == null) {
+            // Stage 7.5: nobody asked for this start — a sticky restart
+            // after the process was killed, or the system's always-on
+            // VPN. The user did not tap connect in this process, so the
+            // service must not sit in the foreground holding the VPN
+            // slot against their external proxy app. Stop at once;
+            // reconnecting is the proxy page's explicit button (or the
+            // opt-in auto-restore, which comes through the engine and
+            // therefore always carries a callback).
+            ProxyLog.log("vpn", "VPN 服务无引擎回调启动（非用户连接），立即停止，不抢 VPN 通道")
+            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopSelf()
+            return START_NOT_STICKY
         }
-        return START_STICKY
+        ProxyLog.log("vpn", "VPN 服务已前台运行，通知引擎启动核心")
+        runCatching { callback(this) }
+            .onFailure { ProxyLog.log("vpn", "引擎启动回调异常：${it.message ?: it.javaClass.simpleName}") }
+        return START_NOT_STICKY
     }
 
     override fun onRevoke() {

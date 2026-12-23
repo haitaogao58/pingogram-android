@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbar as Snackbar
 import androidx.compose.material3.SnackbarDuration
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
@@ -124,6 +125,9 @@ internal fun LinkEffects(
                 }
 
                 is LinkEffect.Notice -> {
+                    // Stage 7.5: a tapped link's failure may toast once; repeats are guard-suppressed.
+                    val failed = effect.notice as? LinkNotice.Failed
+                    if (failed != null && !ErrorToastGuard.mayShow("user:link", failed.error)) return@collect
                     val message = noticeText(resources, effect.notice, showDetails)
                     if (message.isNotEmpty()) {
                         launch { snackbars.showNotice(message, noticeAction(effect.notice), context, navController) }

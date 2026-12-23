@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.ui.component.GrowingVisibility
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -132,9 +133,15 @@ private fun TagEffects(
             val text =
                 when (effect) {
                     SavedTagsEffect.Renamed -> resources.getString(R.string.saved_tags_renamed)
-                    is SavedTagsEffect.ShowError -> errorMessage(resources, effect.error, showDetails = false)
+                    is SavedTagsEffect.ShowError -> {
+                        if (ErrorToastGuard.mayShow("user:saved-tag", effect.error)) {
+                            errorMessage(resources, effect.error, showDetails = false)
+                        } else {
+                            ""
+                        }
+                    }
                 }
-            snackbars.showSnackbar(text)
+            if (text.isNotEmpty()) snackbars.showSnackbar(text)
         }
     }
 }

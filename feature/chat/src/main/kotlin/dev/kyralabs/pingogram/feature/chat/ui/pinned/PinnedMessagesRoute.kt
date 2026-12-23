@@ -3,6 +3,7 @@ package dev.kyralabs.pingogram.feature.chat.ui.pinned
 import android.content.Context
 import android.view.Surface
 import androidx.annotation.StringRes
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -222,7 +223,11 @@ private fun PinnedEffects(
                     }
 
                     effect is PinnedPageEffect.ShowError -> {
-                        errorMessage(resources, effect.error, showDetails)
+                        if (ErrorToastGuard.mayShow("user:pinned-page", effect.error)) {
+                            errorMessage(resources, effect.error, showDetails)
+                        } else {
+                            ""
+                        }
                     }
 
                     else -> {

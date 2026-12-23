@@ -475,9 +475,14 @@ sealed interface MediaViewerEvent {
 
 /** One-off effects of [MediaViewerViewModel], handled by the screen once each. */
 sealed interface MediaViewerEffect {
-    /** Loading more media or downloading a file failed: a snackbar shows the error, none for `DomainError.Silent`. */
+    /**
+     * An explicit action failed (save, delete, favorite, comment): a snackbar shows the error. [source] is
+     * the stage 7.5 toast guard's classification; the unclassified default never shows, and paging/prefetch
+     * failures never emit this at all.
+     */
     data class ShowError(
         val error: DomainError,
+        val source: String = "unclassified",
     ) : MediaViewerEffect
 
     /** The video or GIF could not be played: a snackbar says so. */

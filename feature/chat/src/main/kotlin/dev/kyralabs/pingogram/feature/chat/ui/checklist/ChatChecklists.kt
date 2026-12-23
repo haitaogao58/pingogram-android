@@ -92,7 +92,7 @@ internal class ChatChecklists(
                 val doneIds = if (done) listOf(taskId) else emptyList()
                 val notDoneIds = if (done) emptyList() else listOf(taskId)
                 val result = repository.markTasks(chatId, messageId, doneIds, notDoneIds)
-                if (result is Outcome.Failure) onEffect(ChatEffect.ShowError(result.error))
+                if (result is Outcome.Failure) onEffect(ChatEffect.ShowError(result.error, source = "user:checklist"))
             } finally {
                 setPending(messageId, taskId, waiting = false)
             }
@@ -116,7 +116,7 @@ internal class ChatChecklists(
             try {
                 val id = (list.tasks.maxOfOrNull { it.id } ?: 0) + 1
                 when (val result = repository.addTasks(chatId, messageId, listOf(NewChecklistTask(id, task)))) {
-                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error))
+                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(result.error, source = "user:checklist"))
                     is Outcome.Success -> setAdding(messageId, open = false)
                 }
             } finally {

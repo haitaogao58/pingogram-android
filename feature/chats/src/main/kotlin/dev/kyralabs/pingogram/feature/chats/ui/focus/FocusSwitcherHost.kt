@@ -8,6 +8,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalResources
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import kotlinx.coroutines.flow.Flow
@@ -45,7 +46,11 @@ internal fun FocusSwitchEffects(
         effects.collect { effect ->
             when (effect) {
                 is FocusSwitchEffect.ShowError -> {
-                    launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails)) }
+                    if (ErrorToastGuard.mayShow("user:focus-switch", effect.error)) {
+                        launch {
+                            snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                        }
+                    }
                 }
             }
         }

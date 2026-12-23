@@ -8,6 +8,7 @@ import androidx.navigation.toRoute
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kyralabs.pingogram.core.common.ApplicationScope
 import dev.kyralabs.pingogram.core.common.Dispatcher
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.Default
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
@@ -97,8 +98,9 @@ import javax.inject.Inject
  *   at once and the photo grows into it), then older and newer pages while the current item is within
  *   [PREFETCH_DISTANCE] of either end of what is loaded, one at a time on each side, until each end ([MediaWindow]).
  *   A failed first page shows [MediaViewerUiState.Error] until [MediaViewerEvent.Retry]; a deleted or unshowable
- *   message [MediaViewerUiState.Unavailable]. A failed page on a side is a snackbar ([MediaViewerEffect.ShowError])
- *   and is not retried by itself: turning the page, or [MediaViewerEvent.Retry], tries again.
+ *   message [MediaViewerUiState.Unavailable]. A failed page on a side is silent (stage 7.5: paging is
+ *   automatic, never a toast) and is not retried by itself: turning the page, or [MediaViewerEvent.Retry],
+ *   tries again.
  * - **The current item** is the page the pager settled on ([MediaViewerEvent.PageSettled]), kept in the
  *   [SavedStateHandle]: after process death the viewer opens on it again.
  * - **Position**: "N of total" ([MediaCount]) from TDLib's position of the opened message and its counts, or from the
@@ -265,7 +267,7 @@ class MediaViewerViewModel internal constructor(
             properties = { id -> messageActions.properties(chatId, messageIdOf(id)).map { it.forItem(id) } },
             delete = { messageId, forEveryone -> messageActions.delete(chatId, listOf(messageId), forEveryone) },
             scope = viewModelScope,
-            onFailure = effectChannel::showError,
+            onFailure = { error -> effectChannel.showError(error, "user:media-delete") },
             // Deleting the last item closes the viewer; TDLib's report of the deletion may come before or after.
             onDeleted = { messageId ->
                 if (viewer.value.showsNothingBut(messageId)) effectChannel.trySend(MediaViewerEffect.Close)
@@ -273,9 +275,14 @@ class MediaViewerViewModel internal constructor(
         )
 
     private val downloads =
-        MediaDownloads(fileRepository, viewModelScope) { error ->
+        MediaDownloads(fileRepository, viewModelScope) { source, error ->
             sharing.onDownloadFailed()
-            effectChannel.showError(error)
+            // Stage 7.5: only the user's explicit save may toast; shown/prefetch downloads are silent.
+            if (source.startsWith(ErrorToastGuard.USER_PREFIX)) {
+                effectChannel.showError(error, source)
+            } else {
+                ErrorToastGuard.silent(source, error)
+            }
         }
 
     /**
@@ -691,7 +698,7 @@ class MediaViewerViewModel internal constructor(
         val savedChat =
             when (val result = chatRepository.privateChat(myId)) {
                 is Outcome.Success -> result.value
-                is Outcome.Failure -> return effectChannel.showError(result.error)
+                is Outcome.Failure -> return effectChannel.showError(result.error, "user:media-favorite")
             }
         val copies =
             when (
@@ -699,11 +706,11 @@ class MediaViewerViewModel internal constructor(
                     messageActions.forwardReturningIds(chatId, ids, savedChat.id, null, ForwardOptions())
             ) {
                 is Outcome.Success -> result.value
-                is Outcome.Failure -> return effectChannel.showError(result.error)
+                is Outcome.Failure -> return effectChannel.showError(result.error, "user:media-favorite")
             }
         if (copies.isEmpty()) {
             // Forwarded, but the copies cannot be named, so the favorite could never be undone: not kept.
-            effectChannel.showError(DomainError.SendingNotAllowed)
+            effectChannel.showError(DomainError.SendingNotAllowed, "user:media-favorite")
             return
         }
         var kept = true
@@ -716,7 +723,10 @@ class MediaViewerViewModel internal constructor(
             // does not know.
             messageActions.delete(savedChat.id, copies, forEveryone = false)
             mediaFavoriteRepository.removeBySaved(savedChat.id, copies)
-            effectChannel.showError(DomainError.Unknown(code = 0, message = "Favorite not saved"))
+            effectChannel.showError(
+                DomainError.Unknown(code = 0, message = "Favorite not saved"),
+                "user:media-favorite",
+            )
         }
     }
 
@@ -725,12 +735,12 @@ class MediaViewerViewModel internal constructor(
         val deleted = messageActions.delete(entry.savedChatId, entry.savedMessageIds, forEveryone = false)
         if (deleted is Outcome.Failure && deleted.error != DomainError.NotFound) {
             // The copies are still there: the star stays lit.
-            effectChannel.showError(deleted.error)
+            effectChannel.showError(deleted.error, "user:media-favorite")
             return
         }
         mediaFavoriteRepository
             .removeBySaved(entry.savedChatId, entry.savedMessageIds)
-            .onFailure(effectChannel::showError)
+            .onFailure { error -> effectChannel.showError(error, "user:media-favorite") }
     }
 
     /** The loaded messages of [message]'s album, itself among them; just it where it stands alone. */
@@ -778,6 +788,7 @@ class MediaViewerViewModel internal constructor(
                     }
 
                     is Outcome.Failure -> {
+                        ErrorToastGuard.silent("comment-load", result.error)
                         if (commentsForId == message.id) {
                             commentsState.value =
                                 if (result.error == DomainError.NotFound && knownCount == null) {
@@ -849,6 +860,7 @@ class MediaViewerViewModel internal constructor(
                 messageRepository.loadNewest(thread.chatId, thread.topic)
             } ?: Outcome.Failure(DomainError.Network)
         if (loaded is Outcome.Failure) {
+            ErrorToastGuard.silent("comment-load", loaded.error)
             if (commentsForId == itemId) commentsState.value = MediaCommentsState.Failed(loaded.error)
             return null
         }
@@ -910,7 +922,7 @@ class MediaViewerViewModel internal constructor(
                 )
             when (sent) {
                 is Outcome.Failure -> {
-                    effectChannel.showError(sent.error)
+                    effectChannel.showError(sent.error, "user:comment-send")
                 }
 
                 is Outcome.Success -> {
@@ -1165,7 +1177,9 @@ class MediaViewerViewModel internal constructor(
 
                 is Outcome.Failure -> {
                     failedEdges += edge
-                    effectChannel.showError(page.error)
+                    // Stage 7.5: paging is automatic — silent and counted; turning the page retries
+                    // (onPageSettled clears failedEdges), so no toast is needed to recover.
+                    ErrorToastGuard.silent("media-page", page.error)
                 }
             }
         }
@@ -1425,8 +1439,11 @@ private fun uiStateOf(
     }
 
 /** A snackbar for [error]; none for `DomainError.Silent`. */
-private fun SendChannel<MediaViewerEffect>.showError(error: DomainError) {
-    if (error != DomainError.Silent) trySend(MediaViewerEffect.ShowError(error))
+private fun SendChannel<MediaViewerEffect>.showError(
+    error: DomainError,
+    source: String,
+) {
+    if (error != DomainError.Silent) trySend(MediaViewerEffect.ShowError(error, source))
 }
 
 /** A live photo's motion once on the device, muted as a GIF plays. */

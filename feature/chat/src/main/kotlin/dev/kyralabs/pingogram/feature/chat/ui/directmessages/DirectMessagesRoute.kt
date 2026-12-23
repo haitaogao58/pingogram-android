@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.feature.chat.ui.topics.showError
@@ -36,7 +37,13 @@ internal fun DirectMessagesRoute(
     val showDetails = isDebuggable()
     LaunchedEffect(viewModel) {
         viewModel.effects.collect { error ->
-            launch { snackbarHostState.showError(errorMessage(resources, error, showDetails), error) }
+            launch {
+                snackbarHostState.showError(
+                    errorMessage(resources, error, showDetails),
+                    error,
+                    source = "user:direct-messages",
+                )
+            }
         }
     }
     DirectMessagesScreen(

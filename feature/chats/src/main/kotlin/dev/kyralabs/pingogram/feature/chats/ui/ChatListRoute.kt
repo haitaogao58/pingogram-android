@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.sticker.LocalCustomEmoji
 import dev.kyralabs.pingogram.core.ui.sticker.rememberCustomEmojiRenderer
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
@@ -334,7 +335,13 @@ private fun ChatListEffects(
                 }
 
                 is ChatListEffect.ShowError -> {
-                    message = errorMessage(resources, effect.error, showErrorDetails)
+                    // Stage 7.5: list actions are the user's; the guard de-duplicates and logs.
+                    message =
+                        if (ErrorToastGuard.mayShow("user:chat-list", effect.error)) {
+                            errorMessage(resources, effect.error, showErrorDetails)
+                        } else {
+                            ""
+                        }
                 }
 
                 is ChatListEffect.ArchiveRowHidden -> {

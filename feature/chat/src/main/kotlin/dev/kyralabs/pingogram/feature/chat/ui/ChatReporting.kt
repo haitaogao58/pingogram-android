@@ -139,7 +139,7 @@ internal class ChatReporting(
     }
 
     private fun onFailure(error: DomainError) {
-        onEffect(ChatEffect.ShowError(error))
+        onEffect(ChatEffect.ShowError(error, source = "user:report"))
         mutableSheet.update { sheet -> sheet?.takeIf { it.step != null }?.copy(isReporting = false) }
     }
 }

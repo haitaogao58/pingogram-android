@@ -12,12 +12,14 @@ import dev.kyralabs.pingogram.feature.chat.ui.interactions.MessageInteractionsVi
 sealed interface ChatEffect {
     /**
      * An action failed: a snackbar shows the error's text, none for [DomainError.Silent]. Errors are never dialogs.
-     * [source] names the path for the error log and toast de-duplication (stage 6.9); background loads must not
-     * use this at all — they retry silently and only log.
+     * [source] is the stage 7.5 toast guard's classification (`ErrorToastGuard`): only a `user:`-prefixed source —
+     * a direct tap/send/save/delete that just failed — may toast. The default is deliberately unclassified and
+     * therefore silent, so a new emission point cannot start toasting over the conversation by accident;
+     * background loads must not use this at all — they retry silently and only log through the guard.
      */
     data class ShowError(
         val error: DomainError,
-        val source: String = "user-action",
+        val source: String = "unclassified",
     ) : ChatEffect
 
     /**

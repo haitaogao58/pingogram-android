@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.feature.chats.R
@@ -55,8 +56,10 @@ internal fun DownloadsRoute(
                 }
 
                 is DownloadsEffect.Failed -> {
-                    val message = errorMessage(resources, effect.error, showErrorDetails)
-                    launch { snackbarHostState.showSnackbar(message) }
+                    if (ErrorToastGuard.mayShow("user:downloads", effect.error)) {
+                        val message = errorMessage(resources, effect.error, showErrorDetails)
+                        launch { snackbarHostState.showSnackbar(message) }
+                    }
                 }
             }
         }

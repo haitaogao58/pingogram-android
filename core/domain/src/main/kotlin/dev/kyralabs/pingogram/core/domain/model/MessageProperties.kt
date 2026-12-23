@@ -59,6 +59,12 @@ data class MessageProperties(
      * `ChatStatisticsRepository.pollVotes`), which Telegram gives a chat's administrators.
      */
     val canGetPollVoteStatistics: Boolean = false,
+    /**
+     * Its thread of comments or replies can be asked for (`MessageThreadRepository.thread`, td_api.tl
+     * `messageProperties.can_get_message_thread`): false inside the discussion group itself, where the replies
+     * are already in the chat and asking is refused with 400.
+     */
+    val canGetMessageThread: Boolean = false,
 )
 
 /**

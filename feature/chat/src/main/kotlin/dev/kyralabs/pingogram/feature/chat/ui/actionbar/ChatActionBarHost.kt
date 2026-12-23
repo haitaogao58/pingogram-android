@@ -4,6 +4,7 @@ package dev.kyralabs.pingogram.feature.chat.ui.actionbar
 
 import android.text.format.DateFormat
 import androidx.compose.foundation.layout.PaddingValues
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -93,7 +94,11 @@ private fun ActionBarEffects(
                 }
 
                 is ActionBarEffect.Failed -> {
-                    snackbarHostState.showError(errorMessage(resources, effect.error, showDetails), effect.error)
+                    snackbarHostState.showError(
+                        errorMessage(resources, effect.error, showDetails),
+                        effect.error,
+                        source = "user:action-bar",
+                    )
                 }
             }
         }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
@@ -71,7 +72,11 @@ internal fun CatchUpRoute(
 
                 // Snackbars queue up; later effects must not wait for them.
                 is CatchUpEffect.ShowError -> {
-                    launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails)) }
+                    if (ErrorToastGuard.mayShow("user:catch-up", effect.error)) {
+                        launch {
+                            snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                        }
+                    }
                 }
             }
         }

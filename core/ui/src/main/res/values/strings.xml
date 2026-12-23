@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- The toast pill's dismiss button (GlassMaterialSnackbar). -->
+    <string name="toast_dismiss">Dismiss</string>
     <!-- Errors (errorText); every DomainError has one. -->
     <string name="error_flood_wait">Too many attempts. Try again in %1$s.</string>
     <string name="error_network">No connection. Check your internet connection and try again.</string>

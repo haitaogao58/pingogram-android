@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.translation
 
 import androidx.lifecycle.SavedStateHandle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.Chat
@@ -77,7 +78,8 @@ import java.util.concurrent.ConcurrentHashMap
  *   asked for, at most [MAX_REQUESTS] at once, and a message that leaves the screen before its answer stops being
  *   waited for (TDLib cannot cancel a request; its late answer is dropped). The history around is never asked for. In
  *   that mode "Show original" keeps a message's own text. Closing the bar ([TranslationEvent.CloseBar]) turns it off
- *   and hides it for the chat. One snackbar at most tells of failures until the bar is turned on again.
+ *   and hides it for the chat. Failures in this mode are silent (stage 7.5: automatic translation never
+ *   toasts); only a message the user just chose to translate tells of its failure, once.
  * - **Kept**: the translations, in memory per message and language, for the view model's life; one whose message was
  *   edited meanwhile no longer shows, and a message the user chose is no longer translated once it is edited.
  *   Whether the bar is on, and the messages the user chose and those they keep in the original, survive process death
@@ -132,8 +134,12 @@ internal class ChatTranslation(
     /** What Telegram did not translate, not asked for again until the user asks; only on the main thread. */
     private val failed = mutableSetOf<TranslationKey>()
 
-    /** A failure of the chat's translation was told since the bar was turned on; only on the main thread. */
-    private var toldChatFailure = false
+    /**
+     * Stage 7.5: messages the user just tapped "Translate" on in this view model's life. Only their failure
+     * may toast; the chat-wide automatic translation and singles restored from saved state (re-asked as they
+     * show, long after the tap) fail silently through the guard. Only on the main thread.
+     */
+    private val freshSingles = mutableSetOf<Long>()
 
     /** The language detected for each message, with the text it was detected in. */
     private val detections = ConcurrentHashMap<Long, Detection>()
@@ -212,6 +218,7 @@ internal class ChatTranslation(
     }
 
     private fun translateOne(messageId: Long) {
+        freshSingles += messageId
         setOriginals(originals.value.toSet() - messageId)
         setSingles(singles.value.toSet() + messageId)
         scope.launch {
@@ -233,7 +240,6 @@ internal class ChatTranslation(
         if (on) {
             setOriginals(emptySet())
             failed.clear()
-            toldChatFailure = false
         }
         savedState[KEY_CHAT] = on
     }
@@ -243,7 +249,7 @@ internal class ChatTranslation(
         scope.launch {
             when (val hid = hiddenBars.hide(chatId)) {
                 is Outcome.Success -> onEffect(TranslationEffect.BarHidden)
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(hid.error))
+                is Outcome.Failure -> onEffect(ChatEffect.ShowError(hid.error, source = "user:translate-bar-close"))
             }
         }
     }
@@ -311,7 +317,7 @@ internal class ChatTranslation(
                         is Outcome.Failure -> {
                             failed += key
                             if (single) setSingles(singles.value.toSet() - messageId)
-                            tell(result.error, single)
+                            tell(result.error, messageId, single)
                         }
                     }
                 } finally {
@@ -331,14 +337,21 @@ internal class ChatTranslation(
         pending.update { it.removing(messageId) }
     }
 
-    /** A snackbar for [error]: every one of a message the user chose, the first of the chat's translation. */
+    /**
+     * Stage 7.5: a snackbar only for a message the user just asked to translate ([freshSingles]). The
+     * chat-wide translation asks again for every message that shows, and a restored single is re-asked on
+     * open — both are background behaviour, counted silently, never a capsule over the conversation.
+     */
     private fun tell(
         error: DomainError,
+        messageId: Long,
         single: Boolean,
     ) {
-        if (error == DomainError.Silent || (!single && toldChatFailure)) return
-        if (!single) toldChatFailure = true
-        onEffect(TranslationEffect.Failed(error))
+        if (single && freshSingles.remove(messageId)) {
+            onEffect(TranslationEffect.Failed(error, source = "user:translate"))
+        } else {
+            ErrorToastGuard.silent(if (single) "translation-restored" else "translation-auto", error)
+        }
     }
 
     /** The language of message [messageId], whose text is [text], detected on the device once per text. */

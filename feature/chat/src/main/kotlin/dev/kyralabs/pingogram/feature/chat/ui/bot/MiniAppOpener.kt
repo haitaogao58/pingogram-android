@@ -56,7 +56,7 @@ internal class MiniAppOpener(
             }
 
             is MiniAppCheck.Failed -> {
-                ChatEffect.ShowError(answer.error)
+                ChatEffect.ShowError(answer.error, source = "user:mini-app-open")
             }
         }
     }

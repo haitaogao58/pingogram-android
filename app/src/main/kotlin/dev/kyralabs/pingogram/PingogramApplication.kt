@@ -265,7 +265,8 @@ class PingogramApplication :
                 proxyMirror.get().start()
                 // Tries the user's other proxies once the one in use has been connecting for a while, if asked to.
                 proxyAutoSwitch.get().start()
-                // Stage 5.2: 恢复上次未断开的 BGlass 代理连接（核心/VPN/TDLib 代理），无待恢复时直接返回。
+                // Stage 7.5: only an explicit auto-restore opt-in reconnects the BGlass proxy on process
+                // start; otherwise this just clears any stale local TDLib proxy entry and starts nothing.
                 proxyEngine.get().restoreIfNeeded()
                 // Keeps the active account's chat wallpaper seeds, for the app's colors when they come from it.
                 chatWallpaperThemeSeeds.get().start()

@@ -10,6 +10,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.text.LinkInteractionListener
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.customEmojiIdOf
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
@@ -66,9 +67,11 @@ internal fun EmojiPackEffects(
                 }
 
                 is EmojiPackEffect.Failed -> {
-                    snackbarHostState.showSnackbar(
-                        errorMessage(resources, effect.error, showDetails),
-                    )
+                    if (ErrorToastGuard.mayShow("user:emoji-pack", effect.error)) {
+                        snackbarHostState.showSnackbar(
+                            errorMessage(resources, effect.error, showDetails),
+                        )
+                    }
                 }
             }
         }

@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.chat.ui.composer
 
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.common.result.onFailure
@@ -265,7 +266,7 @@ internal class ChatComposer(
                         text.setContent(content)
                         replyTo?.let { setMode(ComposerMode.Replying(it)) }
                     }
-                    onEffect(ChatEffect.ShowError(result.error))
+                    onEffect(ChatEffect.ShowError(result.error, source = "user:send"))
                 }
             }
         }
@@ -280,7 +281,7 @@ internal class ChatComposer(
         val message = messageOf(editing.messageId)
         val target = message?.editTarget
         if (message == null || target == null) {
-            onEffect(ChatEffect.ShowError(DomainError.NotFound))
+            onEffect(ChatEffect.ShowError(DomainError.NotFound, source = "user:edit"))
         } else if (target != EditTarget.Text || content.text.isNotBlank()) {
             val restored = restore(editing.stash)
             if (content != message.editableText) sendEdit(editing, message.id, target, content, restored)
@@ -306,7 +307,7 @@ internal class ChatComposer(
                     setMode(editing)
                     text.setContent(content)
                 }
-                onEffect(ChatEffect.ShowError(error))
+                onEffect(ChatEffect.ShowError(error, source = "user:edit"))
             }
         }
     }
@@ -371,7 +372,9 @@ internal class ChatComposer(
         chatDraft = draft
         remember(draft)
         repository.setDraft(chatId, draft.text, draft.replyTo).onFailure { error ->
+            // Stage 7.5: draft saving is automatic — silent, counted, never a toast.
             log.warn("setChatDraftMessage failed: ${error::class.simpleName}")
+            ErrorToastGuard.silent("draft-save", error)
         }
     }
 

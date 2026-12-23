@@ -65,7 +65,7 @@ internal class ChatMediaReplacement(
                 .editMedia(chatId, messageId, attachment, edit.caption, edit.showCaptionAboveMedia)
                 .onFailure { error ->
                     composer.restoreMediaEdit(edit)
-                    onEffect(ChatEffect.ShowError(error))
+                    onEffect(ChatEffect.ShowError(error, source = "user:media-replace"))
                 }
         }
     }

@@ -10,6 +10,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import kotlinx.coroutines.launch
@@ -39,7 +40,11 @@ internal fun UnansweredRoute(
                 }
 
                 is UnansweredEffect.ShowError -> {
-                    launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails)) }
+                    if (ErrorToastGuard.mayShow("user:unanswered", effect.error)) {
+                        launch {
+                            snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                        }
+                    }
                 }
             }
         }

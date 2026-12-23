@@ -171,11 +171,13 @@ internal class ChatPinnedMessages(
             val message = pins.firstOrNull { it.id == shownId } ?: newest
             if (canUnpin.first()) {
                 val unpinned = actions.unpin(chatId, message.id)
-                if (unpinned is Outcome.Failure) onEffect(ChatEffect.ShowError(unpinned.error))
+                if (unpinned is Outcome.Failure) {
+                    onEffect(ChatEffect.ShowError(unpinned.error, source = "user:pinned-bar"))
+                }
             } else {
                 when (val hid = hidden.hide(chatId, newest.id, topic)) {
                     is Outcome.Success -> onEffect(ChatEffect.PinnedHidden)
-                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(hid.error))
+                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(hid.error, source = "user:pinned-bar"))
                 }
             }
         }

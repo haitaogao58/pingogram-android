@@ -302,7 +302,7 @@ internal class ChatInlineBots(
                 is Outcome.Failure -> {
                     replyTo?.let(composer::restoreReply)
                     if (composer.text.isBlank) composer.text.setContent(FormattedText(typed, persistentListOf()))
-                    onEffect(ChatEffect.ShowError(sent.error))
+                    onEffect(ChatEffect.ShowError(sent.error, source = "user:inline-send"))
                 }
             }
         }

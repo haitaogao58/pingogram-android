@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kyralabs.pingogram.core.common.Dispatcher
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.Default
 import dev.kyralabs.pingogram.core.common.result.onFailure
 import dev.kyralabs.pingogram.core.common.time.WallClock
@@ -186,7 +187,8 @@ class CatchUpViewModel internal constructor(
     private fun replied(chatId: Long) {
         advance(chatId) { it.copy(replied = it.replied + chatId) }
         viewModelScope.launch {
-            sources.chatRepository.markAsRead(chatId).onFailure { effectChannel.trySend(CatchUpEffect.ShowError(it)) }
+            // Stage 7.5: this read report follows the reply by itself — silent, never a toast.
+            sources.chatRepository.markAsRead(chatId).onFailure { ErrorToastGuard.silent("read-report", it) }
         }
     }
 

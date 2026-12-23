@@ -29,8 +29,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.core.net.toUri
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import dev.kyralabs.pingogram.core.common.OpenChatLog
-import dev.kyralabs.pingogram.core.common.result.DomainError
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.domain.model.MessageTopic
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.component.LocalMiniAppSettingsLauncher
@@ -565,22 +564,21 @@ internal fun ChatEffects(
     val updateWebView by rememberUpdatedState(LocalWebViewUpdateLauncher.current)
     LaunchedEffect(effects) {
         var snackbar: Job? = null
-        // Stage 6.9: the same error toast again within the cooldown is suppressed (and logged with
-        // its source), so a failing background-adjacent path cannot刷屏 over the conversation.
-        var lastErrorKey: String? = null
-        var lastErrorAt = 0L
         effects.collect { effect ->
-            if (effect is ChatEffect.ShowError && effect.error != DomainError.Silent) {
-                val key = effect.source + ":" + effect.error
-                val now = System.currentTimeMillis()
-                val suppressed = key == lastErrorKey && now - lastErrorAt < ERROR_TOAST_COOLDOWN_MILLIS
-                OpenChatLog.error(
-                    "toast source=${effect.source} type=${effect.error::class.simpleName} " +
-                        "code=${(effect.error as? DomainError.Unknown)?.code ?: -1} suppressed=$suppressed",
-                )
-                if (suppressed) return@collect
-                lastErrorKey = key
-                lastErrorAt = now
+            // Stage 7.5 hard rule (ErrorToastGuard): only an explicit user action that just failed may
+            // toast. A background/unclassified source, a Silent error, or the same user-action error
+            // inside the cooldown is counted and logged by the guard and never reaches the snackbar —
+            // the discussion group's thread-open 400s popped through 6.9's cooldown alone.
+            val guardedError =
+                when (effect) {
+                    is ChatEffect.ShowError -> effect.source to effect.error
+                    is TranslationEffect.Failed -> effect.source to effect.error
+                    is TranslationEffect.SummaryFailed -> effect.source to effect.error
+                    is ChatEffect.ForwardFailed -> "user:forward" to effect.error
+                    else -> null
+                }
+            if (guardedError != null && !ErrorToastGuard.mayShow(guardedError.first, guardedError.second)) {
+                return@collect
             }
             val message =
                 when (effect) {
@@ -856,5 +854,3 @@ internal fun geoUri(location: ChatEffect.OpenLocation): String {
 /** [text] percent-encoded for a URI. `URLEncoder` writes spaces as "+", which maps apps would show as such. */
 private fun uriEncoded(text: String): String = URLEncoder.encode(text, Charsets.UTF_8.name()).replace("+", "%20")
 
-/** Stage 6.9: identical error toasts inside this window show once. */
-private const val ERROR_TOAST_COOLDOWN_MILLIS = 30_000L

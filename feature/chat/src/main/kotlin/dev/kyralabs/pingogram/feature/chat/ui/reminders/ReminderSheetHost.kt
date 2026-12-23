@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.core.ui.text.resolve
@@ -52,7 +53,9 @@ internal fun ReminderSheetHost(
                     }
 
                     is ReminderEffect.ShowError -> {
-                        snackbarHostState.showSnackbar(errorMessage(resources, effect.error, details))
+                        if (ErrorToastGuard.mayShow("user:reminder", effect.error)) {
+                            snackbarHostState.showSnackbar(errorMessage(resources, effect.error, details))
+                        }
                     }
                 }
             }

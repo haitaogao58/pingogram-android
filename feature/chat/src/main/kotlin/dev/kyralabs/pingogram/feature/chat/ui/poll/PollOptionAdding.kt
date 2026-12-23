@@ -83,7 +83,7 @@ internal class PollOptionAdding(
 
                 is Outcome.Failure -> {
                     set(messageId, PollAdding.Open)
-                    onEffect(ChatEffect.ShowError(result.error))
+                    onEffect(ChatEffect.ShowError(result.error, source = "user:poll-option"))
                 }
             }
         }

@@ -129,7 +129,7 @@ class ForwardViewModel internal constructor(
             val found = answers.awaitAll()
             val failure = found.firstNotNullOfOrNull { it as? Outcome.Failure }
             if (failure != null) {
-                onEffect(ChatEffect.ShowError(failure.error))
+                onEffect(ChatEffect.ShowError(failure.error, source = "user:forward"))
             } else {
                 forwarding.open(found.map { (it as Outcome.Success<Message>).value })
             }

@@ -44,7 +44,7 @@ internal class ChatJoining(
                 }
 
                 is Outcome.Failure -> {
-                    onEffect(ChatEffect.ShowError(joined.error))
+                    onEffect(ChatEffect.ShowError(joined.error, source = "user:join"))
                 }
             }
             joining.value = false

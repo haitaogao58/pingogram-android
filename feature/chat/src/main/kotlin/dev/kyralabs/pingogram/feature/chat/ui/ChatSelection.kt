@@ -205,7 +205,7 @@ internal class ChatSelection(
             }
         val failure = answers.firstNotNullOfOrNull { it as? Outcome.Failure }
         if (failure != null) {
-            if (reportsFailure) onEffect(ChatEffect.ShowError(failure.error))
+            if (reportsFailure) onEffect(ChatEffect.ShowError(failure.error, source = "user:selection-action"))
             return null
         }
         val properties = answers.map { (it as Outcome.Success<MessageProperties>).value }

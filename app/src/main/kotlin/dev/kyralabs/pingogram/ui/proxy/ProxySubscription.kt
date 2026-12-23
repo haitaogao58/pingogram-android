@@ -537,16 +537,22 @@ internal class ProxySubscriptionStore(context: Context) {
         val selectedName: String?,
         val mode: ProxyMode = ProxyMode.APP_ONLY,
         val customApps: Set<String> = emptySet(),
-        /** True when the user left the proxy connected: restore on process start (stage 5.2). */
+        /** True when the user left the proxy connected (stage 5.2). */
         val connected: Boolean = false,
+        /**
+         * Stage 7.5: the user's explicit opt-in to reconnecting that left-on connection on process start.
+         * Default off — without it a process start (app launch, keep-connected wake) never starts the core,
+         * never takes the VPN slot from an external proxy app, and clears any stale TDLib proxy entry instead.
+         */
+        val autoRestore: Boolean = false,
         /** Last measured latency per node name; null value = timed out. Drives auto-sort. */
         val latencies: Map<String, Int?> = emptyMap(),
     )
 
     /**
      * Saves the whole proxy state. Null [mode]/[customApps]/[connected]/
-     * [latencies] keep the previously saved values, so callers that only
-     * touch the subscription cannot wipe the connection state.
+     * [autoRestore]/[latencies] keep the previously saved values, so callers
+     * that only touch the subscription cannot wipe the connection state.
      */
     fun save(
         url: String,
@@ -555,6 +561,7 @@ internal class ProxySubscriptionStore(context: Context) {
         mode: ProxyMode? = null,
         customApps: Set<String>? = null,
         connected: Boolean? = null,
+        autoRestore: Boolean? = null,
         latencies: Map<String, Int?>? = null,
     ) {
         val previous = load()
@@ -580,6 +587,7 @@ internal class ProxySubscriptionStore(context: Context) {
                 JSONArray((customApps ?: previous?.customApps ?: emptySet()).toList()),
             )
             .put("connected", connected ?: previous?.connected ?: false)
+            .put("autoRestore", autoRestore ?: previous?.autoRestore ?: false)
             .put("latencies", latencyJson)
             .toString()
         prefs.edit().putString(KEY, encrypt(plain)).apply()
@@ -615,6 +623,7 @@ internal class ProxySubscriptionStore(context: Context) {
             customApps = (0 until apps.length()).mapNotNull { apps.optString(it).ifBlank { null } }
                 .toSet(),
             connected = root.optBoolean("connected"),
+            autoRestore = root.optBoolean("autoRestore"),
             latencies = latencies,
         )
     }

@@ -137,7 +137,7 @@ internal class ChatMessageActions(
                         reactions.cancel()
                         translate.cancel()
                         found.cancel()
-                        onEffect(ChatEffect.ShowError(properties.error))
+                        onEffect(ChatEffect.ShowError(properties.error, source = "user:message-action"))
                     }
 
                     is Outcome.Success -> {
@@ -312,7 +312,7 @@ internal class ChatMessageActions(
             scope.launch {
                 when (val link = repository.messageLink(chatId, messageId, message.mediaAlbumId != 0L, inThread)) {
                     is Outcome.Success -> onEffect(ReplyEffect.CopyLink(link.value.link))
-                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(link.error))
+                    is Outcome.Failure -> onEffect(ChatEffect.ShowError(link.error, source = "user:message-action"))
                 }
             }
         }
@@ -433,7 +433,9 @@ internal class ChatMessageActions(
         val type = label.reactionType ?: return
         scope.launch {
             val message = current()?.history?.messages?.findById(messageId) ?: return@launch
-            repository.toggleReaction(chatId, message, type).onFailure { onEffect(ChatEffect.ShowError(it)) }
+            repository.toggleReaction(chatId, message, type).onFailure {
+                onEffect(ChatEffect.ShowError(it, source = "user:message-action"))
+            }
         }
     }
 
@@ -451,7 +453,7 @@ internal class ChatMessageActions(
             val message = current()?.history?.messages?.findById(messageId) ?: return@launch
             when (val properties = repository.properties(chatId, messageId)) {
                 is Outcome.Failure -> {
-                    onEffect(ChatEffect.ShowError(properties.error))
+                    onEffect(ChatEffect.ShowError(properties.error, source = "user:message-action"))
                 }
 
                 is Outcome.Success -> {
@@ -468,7 +470,7 @@ internal class ChatMessageActions(
     }
 
     private fun request(call: suspend () -> Outcome<Unit>) {
-        scope.launch { call().onFailure { onEffect(ChatEffect.ShowError(it)) } }
+        scope.launch { call().onFailure { onEffect(ChatEffect.ShowError(it, source = "user:message-action")) } }
     }
 
     /**

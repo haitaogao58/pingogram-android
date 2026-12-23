@@ -117,7 +117,9 @@ internal class ChatRichMessages(
             scope.launch {
                 try {
                     val result = messages.loadFullRichMessage(chatId, messageId)
-                    if (result is Outcome.Failure) onEffect(ChatEffect.ShowError(result.error))
+                    if (result is Outcome.Failure) {
+                        onEffect(ChatEffect.ShowError(result.error, source = "user:rich-load-full"))
+                    }
                 } finally {
                     loading.update { it.removing(messageId) }
                     loads.remove(messageId)

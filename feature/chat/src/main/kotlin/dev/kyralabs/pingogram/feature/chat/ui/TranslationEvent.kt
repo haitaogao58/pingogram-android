@@ -23,17 +23,26 @@ sealed interface TranslationEvent : ChatEvent {
 
 /** One-off effects of message translation: snackbars. */
 sealed interface TranslationEffect : ChatEffect {
-    /** Telegram did not translate: the error's text, or that translation failed where Telegram gave no reason. */
+    /**
+     * Telegram did not translate: the error's text, or that translation failed where Telegram gave no reason.
+     * [source] is the toast guard's classification (stage 7.5): only the message the user just asked to
+     * translate carries `user:translate`; automatic translation never emits this at all.
+     */
     data class Failed(
         val error: DomainError,
+        val source: String = "unclassified",
     ) : TranslationEffect
 
     /** The translate bar was closed: a snackbar says single messages still translate from their actions. */
     data object BarHidden : TranslationEffect
 
-    /** Telegram did not summarize: the error's text, or that summarizing failed where Telegram gave no reason. */
+    /**
+     * Telegram did not summarize: the error's text, or that summarizing failed where Telegram gave no reason.
+     * [source] as [Failed.source]: only a summary the user just asked for may toast (stage 7.5).
+     */
     data class SummaryFailed(
         val error: DomainError,
+        val source: String = "unclassified",
     ) : TranslationEffect
 }
 

@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconButton as FilledTonalIconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilterChip as FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -117,7 +118,9 @@ internal fun BookmarksRoute(
                 }
 
                 is BookmarksEffect.ShowError -> {
-                    launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, details)) }
+                    if (ErrorToastGuard.mayShow("user:bookmark", effect.error)) {
+                        launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, details)) }
+                    }
                 }
             }
         }

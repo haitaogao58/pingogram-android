@@ -5,6 +5,7 @@ import android.util.LruCache
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.core.graphics.createBitmap
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.DownloadPriority
 import dev.kyralabs.pingogram.core.domain.model.FileState
@@ -235,7 +236,13 @@ class AnimatedStickers(
                             else -> {
                                 requested = true
                                 val result = files.download(fileId, DownloadPriority.Visible)
-                                if (result is Outcome.Failure) Download(path = null) else null
+                                if (result is Outcome.Failure) {
+                                    // Stage 7.5: sticker downloads are automatic — silent and counted.
+                                    ErrorToastGuard.silent("sticker-download", result.error)
+                                    Download(path = null)
+                                } else {
+                                    null
+                                }
                             }
                         }
                     }

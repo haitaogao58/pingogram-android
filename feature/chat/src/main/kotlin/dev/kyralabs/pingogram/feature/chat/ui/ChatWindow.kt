@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
 import android.util.Log
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.OpenChatLog
 import androidx.lifecycle.SavedStateHandle
 import dev.kyralabs.pingogram.core.common.result.DomainError
@@ -249,10 +250,11 @@ internal class ChatWindow(
                         } else {
                             // Stage 6.9: background fill failure is silent (never a toast over
                             // shown history), logged, and retried with backoff.
-                            OpenChatLog.error(
-                                "background-fill failed type=" +
-                                    ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout"),
-                            )
+                            // Stage 7.5: counted silently by the guard, never a toast.
+                            when (result) {
+                                is Outcome.Failure -> ErrorToastGuard.silent("background-fill", result.error)
+                                else -> ErrorToastGuard.silent("background-fill", "Timeout")
+                            }
                             syncInBackground(target, unreadAfter)
                         }
                     } finally {
@@ -337,11 +339,10 @@ internal class ChatWindow(
                 val result = withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
                 if (result is Outcome.Success || attempt >= BACKGROUND_RETRIES) {
                     if (result !is Outcome.Success) {
-                        OpenChatLog.error(
-                            "background-sync failed type=" +
-                                ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout") +
-                                " attempts=${attempt + 1}",
-                        )
+                        when (result) {
+                            is Outcome.Failure -> ErrorToastGuard.silent("background-sync", result.error)
+                            else -> ErrorToastGuard.silent("background-sync", "Timeout")
+                        }
                     }
                     break
                 }
@@ -411,10 +412,10 @@ internal class ChatWindow(
                     val result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
                     pages++
                     if (result !is Outcome.Success) {
-                        OpenChatLog.error(
-                            "live-catch-up failed type=" +
-                                ((result as? Outcome.Failure)?.error?.let { it::class.simpleName } ?: "timeout"),
-                        )
+                        when (result) {
+                            is Outcome.Failure -> ErrorToastGuard.silent("live-catch-up", result.error)
+                            else -> ErrorToastGuard.silent("live-catch-up", "Timeout")
+                        }
                         break
                     }
                     val after = repository.history(chatId).first()
@@ -489,9 +490,9 @@ internal class ChatWindow(
                         // its failure belongs to a request nobody is waiting for any more.
                         is Outcome.Failure -> {
                             if (jump === job) {
-                                onEffect(ChatEffect.ShowError(result.error, source = "jump-to-message"))
+                                onEffect(ChatEffect.ShowError(result.error, source = "user:jump-to-message"))
                             } else {
-                                OpenChatLog.error("jump superseded, failure not shown")
+                                ErrorToastGuard.silent("jump-superseded", result.error)
                             }
                         }
 
@@ -523,9 +524,9 @@ internal class ChatWindow(
             when (result) {
                 is Outcome.Failure -> {
                     if (jump === job) {
-                        onEffect(ChatEffect.ShowError(result.error, source = "jump-to-newest"))
+                        onEffect(ChatEffect.ShowError(result.error, source = "user:jump-to-newest"))
                     } else {
-                        OpenChatLog.error("jump-to-newest superseded, failure not shown")
+                        ErrorToastGuard.silent("jump-to-newest-superseded", result.error)
                     }
                 }
 
@@ -598,7 +599,7 @@ internal class ChatWindow(
             var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
             var attempt = 0
             while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearOldest) {
-                OpenChatLog.error("older-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
+                ErrorToastGuard.silent("history-older-page", result.error)
                 attempt++
                 delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
                 result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
@@ -624,6 +625,7 @@ internal class ChatWindow(
                     is Outcome.Failure -> result.error
                     is Outcome.Success -> null
                 }
+            if (result == null) ErrorToastGuard.silent("history-older-page", "Timeout")
             mutableState.update { it.copy(isLoading = false, error = pageError) }
             if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) loadOlderPage()
         }
@@ -642,7 +644,7 @@ internal class ChatWindow(
             var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
             var attempt = 0
             while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearNewest) {
-                OpenChatLog.error("newer-page failed type=${result.error::class.simpleName} retry=${attempt + 1}")
+                ErrorToastGuard.silent("history-newer-page", result.error)
                 attempt++
                 delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
                 result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
@@ -659,6 +661,7 @@ internal class ChatWindow(
                     is Outcome.Failure -> result.error
                     is Outcome.Success -> null
                 }
+            if (result == null) ErrorToastGuard.silent("history-newer-page", "Timeout")
             mutableState.update { it.copy(isLoadingNewer = false, newerError = pageError) }
             if (result is Outcome.Success && progressed && !history.reachedEnd && isNearNewest) loadNewerPage()
         }

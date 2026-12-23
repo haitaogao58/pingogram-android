@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.chat.ui.translation
 
 import androidx.lifecycle.SavedStateHandle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.model.FormattedText
@@ -80,6 +81,12 @@ internal class ChatSummaries(
     /** The request of each message in [pending], by message id; only on the main thread. */
     private val jobs = mutableMapOf<Long, Job>()
 
+    /**
+     * Stage 7.5: messages the user just chose "Summarize" on in this view model's life. Only their failure
+     * may toast; a choice restored from saved state is re-asked on open and fails silently through the guard.
+     */
+    private val fresh = mutableSetOf<Long>()
+
     /** What the bubbles show of the summaries, by message id: only the bubbles that show one, or wait for one. */
     val bubbles: Flow<ImmutableMap<Long, BubbleTranslation>> =
         combine(history, chosen, summaries, pending) { history, chosen, summaries, pending ->
@@ -124,6 +131,7 @@ internal class ChatSummaries(
 
     /** Chooses the message; [start]'s collection asks for its summary, once, as for every chosen message. */
     private fun summarize(messageId: Long) {
+        fresh += messageId
         setChosen(chosen.value.toSet() + messageId)
     }
 
@@ -152,7 +160,11 @@ internal class ChatSummaries(
 
                         is Outcome.Failure -> {
                             setChosen(chosen.value.toSet() - id)
-                            onEffect(TranslationEffect.SummaryFailed(result.error))
+                            if (fresh.remove(id)) {
+                                onEffect(TranslationEffect.SummaryFailed(result.error, source = "user:summarize"))
+                            } else {
+                                ErrorToastGuard.silent("summary-restored", result.error)
+                            }
                         }
                     }
                 } finally {

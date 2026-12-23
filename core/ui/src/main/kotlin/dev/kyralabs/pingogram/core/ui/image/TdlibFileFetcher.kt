@@ -7,6 +7,7 @@ import coil3.fetch.FetchResult
 import coil3.fetch.Fetcher
 import coil3.fetch.SourceFetchResult
 import coil3.request.Options
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.onFailure
 import dev.kyralabs.pingogram.core.domain.model.DownloadPriority
 import dev.kyralabs.pingogram.core.domain.model.FileState
@@ -111,7 +112,11 @@ class TdlibFileFetcher internal constructor(
                     if (image.cancelsWhenGone && !active) shown.started(image.fileId)
                     fileRepository
                         .download(image.fileId, DownloadPriority.Visible)
-                        .onFailure { error -> fail("the download was refused ($error)") }
+                        .onFailure { error ->
+                            // Stage 7.5: image downloads are automatic — silent, counted, never a toast.
+                            ErrorToastGuard.silent("image-download", error)
+                            fail("the download was refused ($error)")
+                        }
                 }
             }
             return null

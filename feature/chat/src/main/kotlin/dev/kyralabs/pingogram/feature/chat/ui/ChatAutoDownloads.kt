@@ -1,6 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
-import dev.kyralabs.pingogram.core.common.OpenChatLog
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.AutoDownloadRules
 import dev.kyralabs.pingogram.core.domain.model.DownloadPriority
@@ -57,13 +57,11 @@ internal class ChatAutoDownloads(
                     for (file in files) {
                         if (started.add(file.id)) {
                             launch {
-                                // Stage 6.9: an automatic download failing is background noise:
-                                // log it, never toast over the conversation.
+                                // Stage 6.9/7.5: an automatic download failing is background noise:
+                                // counted silently by the guard, never a toast over the conversation.
                                 val result = repository.download(file.id, DownloadPriority.Prefetch)
                                 if (result is Outcome.Failure) {
-                                    OpenChatLog.error(
-                                        "auto-download failed type=${result.error::class.simpleName}",
-                                    )
+                                    ErrorToastGuard.silent("auto-download", result.error)
                                 }
                             }
                         }

@@ -70,10 +70,16 @@ internal fun threadAction(bubble: ChatItem.Bubble): ContentAction? =
 
 /**
  * The link to this message's thread: a channel post's comments, even before the first (TDLib gives a channel post a
- * reply count only where the channel has a discussion group), or the replies to a group's message once there are any.
+ * reply count only where the channel has a discussion group).
+ *
+ * Stage 7.5: no link inside a group. A reply count there means the discussion group itself — the forwarded post
+ * and comments other comments replied to — whose replies are already in this chat, and `getMessageThread` on such
+ * a message is refused with a deterministic 400 (`can_get_message_thread` is false for it; the owner's discussion
+ * group answered 28 thread-open 400s in half a minute). Showing the button only offered a request that could not
+ * succeed, so a group message reads as having no separate thread to open.
  */
 internal fun Message.threadLink(kind: ChatKind): ThreadLink? {
+    if (kind != ChatKind.Channel) return null
     val count = interactionInfo?.replyCount ?: return null
-    val isComments = kind == ChatKind.Channel
-    return ThreadLink(id, count, isComments).takeIf { isComments || count > 0 }
+    return ThreadLink(id, count, isComments = true)
 }

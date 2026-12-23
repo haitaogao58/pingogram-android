@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
@@ -78,7 +79,13 @@ internal fun TopicEffects(
     LaunchedEffect(effects) {
         effects.collect { effect ->
             if (effect is TopicEffect.Failed) {
-                launch { snackbarHostState.showError(errorMessage(resources, effect.error, showDetails), effect.error) }
+                launch {
+                    snackbarHostState.showError(
+                        errorMessage(resources, effect.error, showDetails),
+                        effect.error,
+                        source = "user:topic",
+                    )
+                }
             } else {
                 currentOnEffect(effect)
             }
@@ -86,12 +93,16 @@ internal fun TopicEffects(
     }
 }
 
-/** Shows [message] for [error], replacing the snackbar shown; nothing for TDLib's silent errors. */
+/**
+ * Shows [message] for [error], replacing the snackbar shown. Stage 7.5: the toast guard decides —
+ * [source] must claim a direct user action (`user:` prefix); the unclassified default never shows.
+ */
 internal suspend fun SnackbarHostState.showError(
     message: String,
     error: DomainError,
+    source: String = "unclassified",
 ) {
-    if (error == DomainError.Silent) return
+    if (!ErrorToastGuard.mayShow(source, error)) return
     currentSnackbarData?.dismiss()
     showSnackbar(message)
 }

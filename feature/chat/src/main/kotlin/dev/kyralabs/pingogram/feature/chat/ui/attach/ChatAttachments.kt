@@ -161,7 +161,7 @@ internal class ChatAttachments(
                 }
 
                 is Outcome.Failure -> {
-                    onEffect(ChatEffect.ShowError(file.error))
+                    onEffect(ChatEffect.ShowError(file.error, source = "user:attach-send"))
                 }
             }
         }
@@ -280,7 +280,7 @@ internal class ChatAttachments(
                 }
 
                 is Outcome.Failure -> {
-                    onEffect(ChatEffect.ShowError(contact.error))
+                    onEffect(ChatEffect.ShowError(contact.error, source = "user:attach-send"))
                 }
             }
         }
@@ -403,7 +403,7 @@ internal class ChatAttachments(
                 }
 
                 null -> {
-                    onEffect(ChatEffect.ShowError((result as Outcome.Failure).error))
+                    onEffect(ChatEffect.ShowError((result as Outcome.Failure).error, source = "user:attach-send"))
                 }
 
                 else -> {
@@ -468,7 +468,9 @@ internal class ChatAttachments(
     fun cancelUpload(messageIds: List<Long>) {
         if (messageIds.isEmpty()) return
         scope.launch {
-            repository.cancelUpload(chatId, messageIds).onFailure { onEffect(ChatEffect.ShowError(it)) }
+            repository.cancelUpload(chatId, messageIds).onFailure {
+                onEffect(ChatEffect.ShowError(it, source = "user:attach-send"))
+            }
         }
     }
 
@@ -533,7 +535,7 @@ internal class ChatAttachments(
         val index = draft?.items?.indexOfFirst { it.key == key } ?: -1
         when {
             result is Outcome.Failure -> {
-                onEffect(ChatEffect.ShowError(result.error))
+                onEffect(ChatEffect.ShowError(result.error, source = "user:attach-send"))
                 if (draft != null && index >= 0) remove(key)
             }
 
@@ -576,7 +578,7 @@ internal class ChatAttachments(
 
             is Outcome.Failure -> {
                 replyTo?.let(replies::restoreReply)
-                onEffect(ChatEffect.ShowError(result.error))
+                onEffect(ChatEffect.ShowError(result.error, source = "user:attach-send"))
             }
         }
     }

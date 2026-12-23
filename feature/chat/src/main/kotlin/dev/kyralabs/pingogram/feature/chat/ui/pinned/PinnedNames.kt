@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui.pinned
 
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.repository.MessageThreadRepository
 import dev.kyralabs.pingogram.core.domain.repository.SearchRepository
@@ -8,6 +9,8 @@ import dev.kyralabs.pingogram.feature.chat.ui.ChatEffect
 import dev.kyralabs.pingogram.feature.chat.ui.ChatMentions
 import dev.kyralabs.pingogram.feature.chat.ui.ForwardSource
 import dev.kyralabs.pingogram.feature.chat.ui.open
+import dev.kyralabs.pingogram.feature.chat.ui.thread.ThreadRequestGate
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -35,12 +38,34 @@ internal class PinnedNames(
 
     fun openForwardSource(source: ForwardSource) = source.open(chatId, jump, ::send)
 
-    /** Opens the thread of message [messageId]: its comments or replies; a snackbar if it has none (any more). */
+    /** Stage 7.5: thread requests are gated and silent, as in the conversation (`ChatThread.open`). */
+    private val threadGate = ThreadRequestGate()
+
+    /**
+     * Opens the thread of message [messageId]: its comments or replies. A failure never toasts (stage 7.5:
+     * thread-open is background behaviour); it is counted silently and retries are capped by the gate.
+     */
     fun openThread(messageId: Long) {
+        if (!threadGate.begin(messageId)) {
+            ErrorToastGuard.silent("thread-open-suppressed", "Gate")
+            return
+        }
         scope.launch {
-            when (val found = threads.thread(chatId, messageId)) {
-                is Outcome.Success -> onEffect(PinnedPageEffect.OpenThread(found.value.chatId, found.value.topic))
-                is Outcome.Failure -> onEffect(PinnedPageEffect.ShowError(found.error))
+            try {
+                when (val found = threads.thread(chatId, messageId)) {
+                    is Outcome.Success -> {
+                        threadGate.finish(messageId, error = null)
+                        onEffect(PinnedPageEffect.OpenThread(found.value.chatId, found.value.topic))
+                    }
+
+                    is Outcome.Failure -> {
+                        threadGate.finish(messageId, found.error)
+                        ErrorToastGuard.silent("thread-open", found.error)
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                threadGate.abandon(messageId)
+                throw cancelled
             }
         }
     }

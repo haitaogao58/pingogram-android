@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.common.result.onFailure
 import dev.kyralabs.pingogram.core.domain.model.Chat
@@ -130,6 +131,7 @@ internal class ChatSponsoredMessages(
                     is Outcome.Failure -> {
                         failed = true
                         log.warn("getChatSponsoredMessages failed: ${result.error::class.simpleName}")
+                        ErrorToastGuard.silent("sponsored-load", result.error)
                     }
                 }
             }
@@ -147,6 +149,7 @@ internal class ChatSponsoredMessages(
         scope.launch(start = CoroutineStart.UNDISPATCHED) {
             repository.click(chatId, id, isMediaClick).onFailure { error ->
                 log.warn("clickChatSponsoredMessage failed: ${error::class.simpleName}")
+                ErrorToastGuard.silent("sponsored-click", error)
             }
         }
         (url ?: ad.sponsor.url).takeIf(String::isNotBlank)?.let { onEffect(ChatEffect.OpenUrl(it, sponsored = true)) }
@@ -187,7 +190,8 @@ internal class ChatSponsoredMessages(
             scope.launch {
                 when (val result = repository.report(chatId, id, option)) {
                     is Outcome.Success -> onReported(id, result.value)
-                    is Outcome.Failure -> stopReporting(id, ChatEffect.ShowError(result.error))
+                    is Outcome.Failure ->
+                        stopReporting(id, ChatEffect.ShowError(result.error, source = "user:sponsored-report"))
                 }
             }
     }

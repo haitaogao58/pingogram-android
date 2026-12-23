@@ -301,7 +301,7 @@ internal class ChatBotCommands(
             val command = FormattedText(text, persistentListOf())
             messages.sendText(chatId, command, SendOptions(), replyTo).onFailure { error ->
                 replyTo?.let(composer::restoreReply)
-                onEffect(ChatEffect.ShowError(error))
+                onEffect(ChatEffect.ShowError(error, source = "user:bot-command"))
             }
         }
     }
@@ -356,7 +356,7 @@ internal class ChatBotCommands(
             }
             when (val started = sources.bots.sendStartMessage(bot.botUserId, chatId, startParameter.value.orEmpty())) {
                 is Outcome.Success -> savedState[KEY_START_PARAMETER] = null
-                is Outcome.Failure -> onEffect(ChatEffect.ShowError(started.error))
+                is Outcome.Failure -> onEffect(ChatEffect.ShowError(started.error, source = "user:bot-command"))
             }
             starting.value = false
         }

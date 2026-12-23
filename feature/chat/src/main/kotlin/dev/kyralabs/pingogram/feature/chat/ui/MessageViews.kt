@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chat.ui
 
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.onFailure
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +61,9 @@ internal class MessageViews(
         pending.value = emptySet()
         viewed += ids
         repository.viewMessages(chatId, ids.sorted()).onFailure { error ->
+            // Stage 7.5: a read report is background behaviour — silent, counted, never a toast.
             log.warn("viewMessages failed: ${error::class.simpleName}")
+            ErrorToastGuard.silent("read-report", error)
         }
     }
 

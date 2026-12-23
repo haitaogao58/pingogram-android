@@ -13,8 +13,10 @@ import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kyralabs.pingogram.core.common.ApplicationScope
 import dev.kyralabs.pingogram.core.common.Dispatcher
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.Default
 import dev.kyralabs.pingogram.core.common.result.DomainError
+import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.common.time.WallClock
 import dev.kyralabs.pingogram.core.domain.model.AppInfo
 import dev.kyralabs.pingogram.core.domain.model.BasicGroup
@@ -585,7 +587,7 @@ class ChatViewModel internal constructor(
         )
 
     private val files = ChatFiles(fileRepository, viewModelScope) {
-        effectChannel.trySend(ChatEffect.ShowError(it, source = "file-download"))
+        effectChannel.trySend(ChatEffect.ShowError(it, source = "user:file-download"))
     }
 
     private val autoDownloads = ChatAutoDownloads(fileRepository, files, autoDownloadPolicy.rules, viewModelScope)
@@ -649,7 +651,7 @@ class ChatViewModel internal constructor(
             chatId = chatId,
             topic = topic,
             loaded = ::currentHistory,
-            showError = { effectChannel.trySend(ChatEffect.ShowError(it, source = "playback")) },
+            showError = { effectChannel.trySend(ChatEffect.ShowError(it, source = "user:playback")) },
             showPlaybackFailed = { effectChannel.trySend(ChatEffect.PlaybackFailed) },
         )
 
@@ -1104,7 +1106,11 @@ class ChatViewModel internal constructor(
             enabled = sendsTypingStatus.stateIn(viewModelScope, SharingStarted.Eagerly, false),
             scope = viewModelScope,
             now = recordingClock,
-        ) { action -> chatActionRepository.send(chatId, topic, action) }
+        ) { action ->
+            // Stage 7.5: typing/uploading status is automatic — a failure is silent and counted, never a toast.
+            val result = chatActionRepository.send(chatId, topic, action)
+            if (result is Outcome.Failure) ErrorToastGuard.silent("typing", result.error)
+        }
 
     val uiState: StateFlow<ChatUiState> =
         combine(chatSources, messageSources, people, clock.minutes, overlays, stateMapper::state)

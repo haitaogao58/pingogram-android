@@ -232,6 +232,40 @@ internal fun ProxyScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.onSurfaceVariant,
                 )
+                Spacer(Modifier.height(spacing.small))
+                // Stage 7.5: auto-restore is an explicit opt-in, default
+                // off. Without it the core/VPN never start by themselves
+                // and never fight an external proxy app for the VPN slot.
+                Row(
+                    Modifier.fillMaxWidth()
+                        .canonicalGlassInteractive(
+                            shape = RoundedCornerShape(28.dp),
+                            tint = GlassTint.Surface,
+                            sampling = GlassSampling.Half,
+                        )
+                        .clickable { viewModel.setAutoRestore(!state.autoRestore) }
+                        .padding(horizontal = spacing.large, vertical = spacing.medium),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            "启动时自动恢复连接",
+                            style = MaterialTheme.typography.titleMedium,
+                            color = colors.onSurface,
+                        )
+                        Text(
+                            "关（默认）：不点「连接」核心与 VPN 都不自启，不与外部代理抢通道。",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
+                    Spacer(Modifier.size(spacing.medium))
+                    ProxyGlassBadge(
+                        text = if (state.autoRestore) "开" else "关",
+                        selected = state.autoRestore,
+                    )
+                }
                 if (state.mode == ProxyMode.CUSTOM) {
                     Spacer(Modifier.height(spacing.small))
                     Row(

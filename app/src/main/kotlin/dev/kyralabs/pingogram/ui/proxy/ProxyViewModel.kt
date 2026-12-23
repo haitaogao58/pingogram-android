@@ -43,6 +43,8 @@ internal data class ProxyUiState(
     val error: String? = null,
     /** Forwarded from [ProxyEngine.state]; null only until the first emission lands. */
     val engineState: ProxyEngine.EngineState? = null,
+    /** Stage 7.5: explicit opt-in to reconnecting on process start; default off, never auto-connects. */
+    val autoRestore: Boolean = false,
     val coreAvailable: Boolean = SingBoxCore.isAvailable,
     val coreVersion: String? = null,
 ) {
@@ -111,6 +113,7 @@ internal class ProxyViewModel
                         selectedName = saved.selectedName,
                         mode = saved.mode,
                         customApps = saved.customApps,
+                        autoRestore = saved.autoRestore,
                         latencies = saved.latencies,
                         coreVersion = SingBoxCore.version()?.lineSequence()?.firstOrNull(),
                     )
@@ -142,6 +145,18 @@ internal class ProxyViewModel
         }
 
         fun onUrlChange(url: String) = _state.update { it.copy(url = url) }
+
+        /**
+         * Stage 7.5: the auto-restore opt-in. Turning it on only arms the
+         * next process start; it never connects by itself. Turning it off
+         * also clears a left-on connection flag via the engine's next
+         * start cleanup, and takes effect immediately for restarts.
+         */
+        fun setAutoRestore(enabled: Boolean) {
+            _state.update { it.copy(autoRestore = enabled) }
+            persist()
+            ProxyLog.log("ui", if (enabled) "已开启启动时自动恢复连接" else "已关闭启动时自动恢复连接")
+        }
 
         @Suppress("LongMethod") // Fetch, replace, reconnect-or-disconnect, then auto-test.
         fun importSubscription() {
@@ -594,6 +609,7 @@ internal class ProxyViewModel
                 mode = current.mode,
                 customApps = current.customApps,
                 connected = null,
+                autoRestore = current.autoRestore,
                 latencies = latencies,
             )
         }

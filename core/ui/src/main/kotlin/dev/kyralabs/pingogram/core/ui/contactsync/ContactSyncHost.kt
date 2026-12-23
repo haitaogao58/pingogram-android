@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialAlertDialog as AlertDialog
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import androidx.compose.material3.ButtonDefaults
@@ -110,7 +111,11 @@ fun ContactSyncHost(
                 }
 
                 is ContactSyncEffect.ShowError -> {
-                    launch { snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails)) }
+                    if (ErrorToastGuard.mayShow("user:contact-sync", effect.error)) {
+                        launch {
+                            snackbarHostState.showSnackbar(errorMessage(resources, effect.error, showErrorDetails))
+                        }
+                    }
                 }
             }
         }

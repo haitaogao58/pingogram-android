@@ -4,6 +4,7 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.clearText
 import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.SavedStateHandle
+import dev.kyralabs.pingogram.core.common.ErrorToastGuard
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.Chat
@@ -244,7 +245,9 @@ internal class ChatSearch(
         when (loaded) {
             is Outcome.Failure -> {
                 found.value = Found(query = query, text = query.text, status = Status.Failed(loaded.error))
-                onEffect(ChatEffect.ShowError(loaded.error))
+                // Stage 7.5: a search runs as the query changes, not on an explicit action, and the
+                // counter already shows the failure inline — no toast over the conversation.
+                ErrorToastGuard.silent("search-query", loaded.error)
             }
 
             is Outcome.Success -> {
@@ -372,7 +375,7 @@ internal class ChatSearch(
                         // The tapped steps past the loaded results cannot be honoured; the
                         // counter falls back to the result actually shown.
                         found.update { it.copy(isLoadingMore = false, pendingOlderSteps = 0) }
-                        onEffect(ChatEffect.ShowError(result.error))
+                        onEffect(ChatEffect.ShowError(result.error, source = "user:search-page"))
                     }
 
                     is Outcome.Success -> {
@@ -675,4 +678,8 @@ private fun MemberRole.label(): Int? =
 
 /** The snackbar of a day that could not be shown: no messages up to it, or the failure. */
 private fun DomainError.dayEffect(): ChatEffect =
-    if (this == DomainError.NotFound) ChatEffect.NoMessagesForDay else ChatEffect.ShowError(this)
+    if (this == DomainError.NotFound) {
+        ChatEffect.NoMessagesForDay
+    } else {
+        ChatEffect.ShowError(this, source = "user:jump-to-date")
+    }
