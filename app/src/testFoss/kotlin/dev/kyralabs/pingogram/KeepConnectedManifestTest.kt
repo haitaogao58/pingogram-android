@@ -17,7 +17,9 @@ import org.robolectric.annotation.Config
 
 /**
  * The foss flavor's "Keep connected" in the merged manifest: a private `specialUse` foreground service with its
- * subtype explained (Android 14+), and a private boot receiver that is disabled until the setting is turned on.
+ * subtype explained (Android 14+), in the app's one process and not stopped with the task (stage 7.4), the
+ * battery-exemption permission for its Settings button, and a private boot receiver that is disabled until the
+ * setting is on (on by default; the controller enables it).
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class)
@@ -40,6 +42,17 @@ class KeepConnectedManifestTest {
         assertFalse(service.exported)
         assertEquals(ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE, service.foregroundServiceType)
         assertTrue(subtype.androidAttribute("value").isNotBlank())
+        // One process only: a second process would start a second TDLib client on the same database.
+        assertEquals("", declared.androidAttribute("process"))
+        assertEquals("false", declared.androidAttribute("stopWithTask"))
+    }
+
+    @Test
+    fun `the battery exemption permission is declared for the settings button`() {
+        val permissions =
+            mergedManifest().elements("uses-permission").map { it.androidAttribute("name") }
+
+        assertTrue("android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" in permissions)
     }
 
     @Test

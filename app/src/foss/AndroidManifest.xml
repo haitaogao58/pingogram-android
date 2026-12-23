@@ -2,11 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- "Keep connected" (foss only, off by default; docs/adr/0003-keep-connected-foreground-service.md), approved by
-         the owner on 2026-10-19 and pinned by AppManifestTest. The gms flavor ships none of this.
+    <!-- "Keep connected" (foss only, on by default since stage 7.4, off only when the user turned it off;
+         docs/adr/0003-keep-connected-foreground-service.md), approved by the owner on 2026-10-19 and pinned by
+         AppManifestTest. The gms flavor ships none of this.
          FOREGROUND_SERVICE, which it needs on every version, comes from the main manifest (transfers).
-         FOREGROUND_SERVICE_SPECIAL_USE: its type on Android 14+, specialUse, explained by the service's subtype below. -->
+         FOREGROUND_SERVICE_SPECIAL_USE: its type on Android 14+, specialUse, explained by the service's subtype below.
+         REQUEST_IGNORE_BATTERY_OPTIMIZATIONS (stage 7.4): only for the Settings button that opens Android's own
+         "ignore battery optimizations" dialog for Pingogram, so a swipe from Recents is less likely to kill the
+         connection; nothing is exempted unless the user agrees in that dialog. A normal permission, granted at
+         install. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- RECEIVE_BOOT_COMPLETED, from the main manifest, starts the service again after a reboot, only for users who
          turned "Keep connected" on: the receiver is disabled here and enabled by KeepConnectedController only while the
          setting is on. -->
@@ -20,14 +26,17 @@
     </queries>
 
     <application>
-        <!-- Keeps the process, and so TDLib's connection, running in the background while "Keep connected" is on. -->
+        <!-- Keeps the process, and so TDLib's connection, running in the background while "Keep connected" is on.
+             In the app's one process on purpose (no android:process): a second process would start a second TDLib
+             client on the same database. stopWithTask=false: swiping the task away must not stop it. -->
         <service
             android:name=".background.KeepConnectedService"
             android:exported="false"
-            android:foregroundServiceType="specialUse">
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
-                android:value="Keeps the persistent connection of this messaging app open while the user has turned on its Keep connected setting, so that new messages arrive and notify immediately without a push service. Off by default; the ongoing notification lets the user turn it off." />
+                android:value="Keeps the persistent connection of this messaging app open while its Keep connected setting is on (on by default, turn-off in Settings and in the ongoing notification), so that new messages arrive and notify immediately without a push service, including after the task is swiped away." />
         </service>
 
         <!-- Starts the service after a reboot or an update; disabled unless "Keep connected" is on. System broadcasts

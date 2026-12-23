@@ -17,8 +17,11 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * [KeepConnectedRepository] in the app's settings, a Preferences DataStore ([SettingsDataStore]). A file that cannot be
- * read and a missing key read as off, the default: the service never runs unless the user turned it on.
+ * [KeepConnectedRepository] in the app's settings, a Preferences DataStore ([SettingsDataStore]). On by default
+ * (stage 7.4): a missing key — a fresh install, or a restored backup that never saved the choice — and a file that
+ * cannot be read both read as on, so messages keep arriving after the task is swiped away without the user first
+ * finding the switch. Only an explicitly saved `false` turns it off, and that survives updates and backup restores
+ * (the key is in the settings backup's allowlist), so nobody who turned it off is opted back in.
  */
 @Singleton
 class DataStoreKeepConnectedRepository
@@ -29,7 +32,7 @@ class DataStoreKeepConnectedRepository
         override val keepConnected: Flow<Boolean> =
             dataStore.data
                 .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
-                .map { it[KEEP_CONNECTED] ?: false }
+                .map { it[KEEP_CONNECTED] ?: true }
                 .distinctUntilChanged()
 
         override suspend fun setKeepConnected(enabled: Boolean): Outcome<Unit> =

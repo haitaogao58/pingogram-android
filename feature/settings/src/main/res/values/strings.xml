@@ -737,6 +737,14 @@
     <string name="settings_notifications_scope_groups">Groups</string>
     <string name="settings_notifications_scope_channels">Channels</string>
     <!-- The headings of the kinds of chats with default settings of their own. -->
+    <!-- This device's own switches, above the account's defaults: they hold message notifications back on this
+         device only, whatever the account settings say. -->
+    <string name="settings_notifications_section_device">On this device</string>
+    <string name="settings_notifications_device_messages">Message notifications</string>
+    <string name="settings_notifications_device_messages_summary">New messages in private chats, groups and channels. Turn off and none of them notifies on this device; the connection notification and calls are not affected.</string>
+    <string name="settings_notifications_device_channels">Channel notifications</string>
+    <string name="settings_notifications_device_channels_summary">New posts in channels. Off by default, so channels do not fill the notification shade; their unread counts still show in the app.</string>
+    <string name="settings_notifications_device_footer">These switches apply to this device only and do not change your account. The settings below belong to the account and sync to your other devices; a switch turned off above holds notifications back even while they are on below.</string>
     <string name="settings_notifications_private_chats">Private chats</string>
     <string name="settings_notifications_groups">Groups</string>
     <string name="settings_notifications_channels">Channels</string>

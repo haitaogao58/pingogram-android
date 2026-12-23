@@ -1001,6 +1001,12 @@
     <string name="settings_notifications_scope_private">私聊</string>
     <string name="settings_notifications_scope_groups">群组</string>
     <string name="settings_notifications_scope_channels">频道</string>
+    <string name="settings_notifications_section_device">本机通知</string>
+    <string name="settings_notifications_device_messages">消息通知</string>
+    <string name="settings_notifications_device_messages_summary">私聊、群聊和频道的新消息。关闭后这些消息在本机都不再弹通知；保活的连接通知和来电不受影响。</string>
+    <string name="settings_notifications_device_channels">频道通知</string>
+    <string name="settings_notifications_device_channels_summary">频道新帖。默认关闭，免得频道把通知栏塞满；未读数在应用内照常显示。</string>
+    <string name="settings_notifications_device_footer">这两个开关只影响这台手机，不改变你的账号。下面的设置属于账号、会同步到其他设备；上面的开关关着时，即使下面开着，本机也不会弹通知。</string>
     <string name="settings_notifications_private_chats">私聊</string>
     <string name="settings_notifications_groups">群组</string>
     <string name="settings_notifications_channels">频道</string>

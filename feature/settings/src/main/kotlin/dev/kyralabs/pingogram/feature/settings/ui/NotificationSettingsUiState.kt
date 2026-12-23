@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.settings.ui
 
 import androidx.compose.runtime.Immutable
 import dev.kyralabs.pingogram.core.common.result.DomainError
+import dev.kyralabs.pingogram.core.domain.model.DeviceNotificationPreferences
 import dev.kyralabs.pingogram.core.domain.model.NotificationScope
 import dev.kyralabs.pingogram.core.domain.model.ScopeNotificationSettings
 import kotlinx.collections.immutable.ImmutableMap
@@ -11,6 +12,7 @@ import kotlinx.collections.immutable.persistentSetOf
 /**
  * What the Notifications page shows (`REQUIREMENTS.md` FR-S1, FR-N1).
  *
+ * @property deviceNotifications this device's own switches: message notifications at all, and channels'.
  * @property scopes the defaults of private chats, groups and channels, from TDLib.
  * @property notificationsBlocked Android shows no notification of Pingogram: the permission was refused (Android 13+)
  *   or the user turned the app's notifications off; the page says so first and offers to turn them on.
@@ -26,11 +28,12 @@ import kotlinx.collections.immutable.persistentSetOf
  */
 @Immutable
 data class NotificationSettingsUiState(
+    val deviceNotifications: DeviceNotificationPreferences = DeviceNotificationPreferences(),
     val scopes: ScopeSettingsState = ScopeSettingsState.Loading,
     val notificationsBlocked: Boolean = false,
     val blockedChannels: ImmutableSet<NotificationScope> = persistentSetOf(),
     val isKeepConnectedOffered: Boolean = false,
-    val keepConnected: Boolean = false,
+    val keepConnected: Boolean = true,
     val contactJoined: Boolean? = null,
     val accountSlot: Int = 0,
     val fromAllAccounts: Boolean? = null,
@@ -58,6 +61,16 @@ sealed interface ScopeSettingsState {
 sealed interface NotificationSettingsEvent {
     /** Load the defaults again after they failed to load. */
     data object Retry : NotificationSettingsEvent
+
+    /** This device's master message notification switch was flipped. */
+    data class SetMessageNotifications(
+        val enabled: Boolean,
+    ) : NotificationSettingsEvent
+
+    /** This device's channel notification switch was flipped. */
+    data class SetChannelNotifications(
+        val enabled: Boolean,
+    ) : NotificationSettingsEvent
 
     /** One of [scope]'s switches was flipped: [settings] are its defaults with that change. */
     data class ChangeScope(

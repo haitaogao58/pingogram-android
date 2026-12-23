@@ -3,8 +3,8 @@
     <!-- 简体中文（本 fork 维护） -->
     <string name="keep_connected_channel">连接</string>
     <string name="keep_connected_channel_description">Pingogram 在后台保持连接时显示</string>
-    <string name="keep_connected_notification_title">已连接，可接收新消息</string>
-    <string name="keep_connected_notification_text">Pingogram 在后台保持连接，消息可立即到达</string>
+    <string name="keep_connected_notification_title">后台保持连接中</string>
+    <string name="keep_connected_notification_text">划掉后台也能及时收到新消息</string>
     <string name="keep_connected_turn_off">关闭</string>
     <string name="unified_push_lost_title">推送通知已停止</string>
     <string name="unified_push_lost_text">你的推送应用已终止 Pingogram 的注册。请在「设置 → 通知」中重新开启推送，或使用保持连接。</string>

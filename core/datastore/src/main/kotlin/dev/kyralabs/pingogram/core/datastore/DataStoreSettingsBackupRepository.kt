@@ -155,6 +155,8 @@ internal val BackedUpSettings: Set<String> =
         "muted_words.enabled",
         "muted_words.words",
         "notifications.from_all_accounts",
+        "notifications.device_messages_enabled",
+        "notifications.device_channels_enabled",
         "notifications.keep_connected",
         "notifications.unified_push",
         "playback.raise_to_listen",

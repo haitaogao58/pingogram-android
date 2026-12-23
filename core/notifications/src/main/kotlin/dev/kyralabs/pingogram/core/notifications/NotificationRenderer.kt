@@ -13,13 +13,17 @@ import dev.kyralabs.pingogram.core.common.ApplicationScope
 import dev.kyralabs.pingogram.core.common.Dispatcher
 import dev.kyralabs.pingogram.core.common.FirstFrameGate
 import dev.kyralabs.pingogram.core.common.PingogramDispatchers.IO
+import dev.kyralabs.pingogram.core.common.result.getOrNull
 import dev.kyralabs.pingogram.core.domain.focus.FocusGate
 import dev.kyralabs.pingogram.core.domain.model.ActiveNotifications
 import dev.kyralabs.pingogram.core.domain.model.AuthStep
+import dev.kyralabs.pingogram.core.domain.model.DeviceNotificationPreferences
 import dev.kyralabs.pingogram.core.domain.model.NotificationContent
 import dev.kyralabs.pingogram.core.domain.model.NotificationGroup
 import dev.kyralabs.pingogram.core.domain.model.NotificationGroupType
+import dev.kyralabs.pingogram.core.domain.model.NotificationScope
 import dev.kyralabs.pingogram.core.domain.model.User
+import dev.kyralabs.pingogram.core.domain.model.notificationScope
 import dev.kyralabs.pingogram.core.domain.repository.AccountGraph
 import dev.kyralabs.pingogram.core.domain.repository.AccountGraphs
 import dev.kyralabs.pingogram.core.domain.repository.AccountNotificationsRepository
@@ -28,6 +32,7 @@ import dev.kyralabs.pingogram.core.domain.repository.AuthRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatLockRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatNoteRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
+import dev.kyralabs.pingogram.core.domain.repository.DeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
 import dev.kyralabs.pingogram.core.domain.repository.GroupRepository
 import dev.kyralabs.pingogram.core.domain.repository.LocalChatNamesRepository
@@ -69,7 +74,9 @@ import kotlin.time.Duration.Companion.milliseconds
  * stopped, with its notifications and shortcuts gone, as it leaves the device. While more than one account is signed
  * in, each account's notifications name it by its first name, and its channels are in a group named after it
  * ([NotificationChannels]). With "Notifications from all accounts" off ([AccountNotificationsRepository]), only the
- * shown account's show.
+ * shown account's show. This device's own switches ([DeviceNotificationPreferencesRepository]) hold back what
+ * they turn off for every account alike: all message notifications, or only channels'; the "Keep connected"
+ * service and its notification are not this renderer's and stay as they are.
  *
  * `PingogramApplication` calls [start] in every process, before TDLib starts. Without permission to post (Android
  * 13+), nothing is posted; what is active shows once a later change comes after the user allowed notifications.
@@ -84,12 +91,15 @@ class NotificationRenderer
         private val scope: CoroutineScope,
         /** Whether the account in a slot shows its notifications ("Notifications from all accounts"). */
         private val shows: (slot: Int) -> Flow<Boolean> = { flowOf(true) },
+        /** This device's message notification switches, the same for every account. */
+        private val preferences: Flow<DeviceNotificationPreferences> = flowOf(DeviceNotificationPreferences()),
     ) {
         @Inject
         internal constructor(
             @ApplicationContext context: Context,
             graphs: AccountGraphs,
             settings: AccountNotificationsRepository,
+            devicePreferences: DeviceNotificationPreferencesRepository,
             parts: AccountNotificationParts,
             channels: NotificationChannels,
             @ApplicationScope scope: CoroutineScope,
@@ -102,6 +112,7 @@ class NotificationRenderer
             shows = { slot ->
                 combine(settings.fromAllAccounts, graphs.activeSlot) { all, active -> all || slot == active }
             },
+            preferences = devicePreferences.preferences,
         )
 
         private val renderers = ConcurrentHashMap<Int, Running>()
@@ -143,7 +154,10 @@ class NotificationRenderer
             }
             list.filterNot { renderers.containsKey(it.slot) }.forEach { account ->
                 val renderer = AccountNotificationRenderer(context, account, parts)
-                val job = scope.launch { renderer.render(accountNames.map { it[account.slot] }, shows(account.slot)) }
+                val job =
+                    scope.launch {
+                        renderer.render(accountNames.map { it[account.slot] }, shows(account.slot), preferences)
+                    }
                 renderers[account.slot] = Running(renderer, job)
             }
             this.list.value = list
@@ -268,6 +282,10 @@ internal class AccountNotificationParts
  *   notification shows has it replaced at once.
  * - Calls groups (an incoming call) are not shown either: `feature:calls` rings with its own call notification
  *   ([CallNotificationBuilder]); a missed call reaches the chat's group as a message.
+ * - This device's switches ([DeviceNotificationPreferences]) hold groups back after TDLib decided: with message
+ *   notifications off, no group shows (the locked chats' one included); with channels' off, a channel's groups
+ *   do not. Turning a switch off cancels what it held back that was already posted, summary included; turning it
+ *   back on posts what is still active again, silently. Calls are never held back.
  * - Once TDLib has restored the notifications of the last run, notifications of this account that it no longer knows
  *   are cancelled (they belong to a previous process). A restored group that Android still shows as it is, posted by
  *   the previous process ([GroupFingerprint]), is not posted again: at a cold start that would build every avatar and
@@ -326,6 +344,12 @@ internal class AccountNotificationRenderer(
     /** What shows again after being hidden was seen before: it does not alert ([render]). */
     private var quiet = false
 
+    /** The device switches of the last render; null before the first. A change re-posts silently. */
+    private var lastPreferences: DeviceNotificationPreferences? = null
+
+    /** The kind of chat each chat id is, once known: a chat's kind never changes. */
+    private val scopes = HashMap<Long, NotificationScope>()
+
     /** How many restored groups this render has posted so far, each [RESTORED_POST_SPACING] after the one before. */
     private var restoredPosts = 0
 
@@ -339,6 +363,7 @@ internal class AccountNotificationRenderer(
     suspend fun render(
         accountNames: Flow<String?>,
         show: Flow<Boolean> = flowOf(true),
+        preferences: Flow<DeviceNotificationPreferences> = flowOf(DeviceNotificationPreferences()),
     ) = combine(
         account.notifications.notifications,
         account.chatLock.lockedChatIds,
@@ -346,20 +371,25 @@ internal class AccountNotificationRenderer(
         combine(
             account.auth.authStep,
             show,
-        ) { step, shows -> Hidden(step.isSignedOut(), !shows) }.distinctUntilChanged(),
+            preferences,
+        ) { step, shows, device -> Hidden(step.isSignedOut(), !shows) to device }.distinctUntilChanged(),
         localNames?.names?.distinctUntilChanged() ?: flowOf(emptyMap()),
-    ) { active, locked, name, hidden, names -> Rendering(active, locked, name, hidden, names) }
-        .collect {
-            if (it.hidden.any) {
-                clear()
-                // A new login counts its groups afresh: what was swiped away before must not hold any back.
-                if (it.hidden.signedOut) dismissed.forgetAllBut(account.slot)
-                quiet = true
-            } else {
-                render(it)
-                quiet = false
-            }
+    ) { active, locked, name, hidden, names ->
+        Rendering(active, locked, name, hidden.first, names, hidden.second)
+    }.collect {
+        if (it.hidden.any) {
+            clear()
+            // A new login counts its groups afresh: what was swiped away before must not hold any back.
+            if (it.hidden.signedOut) dismissed.forgetAllBut(account.slot)
+            quiet = true
+        } else {
+            // What a switch turned back on posts again was seen before: it must not alert for old messages.
+            if (lastPreferences != null && lastPreferences != it.preferences) quiet = true
+            render(it)
+            quiet = false
         }
+        lastPreferences = it.preferences
+    }
 
     private class Rendering(
         val active: ActiveNotifications,
@@ -367,6 +397,7 @@ internal class AccountNotificationRenderer(
         val name: String?,
         val hidden: Hidden,
         val names: Map<Long, String>,
+        val preferences: DeviceNotificationPreferences,
     )
 
     /** Why nothing shows: the account is [signedOut], or it does not show its notifications ([notShown]). */
@@ -413,7 +444,14 @@ internal class AccountNotificationRenderer(
             if (active.isRestored && !staleCancelled) dismissed.forgetAllBut(account.slot, active.groups.keys)
             restoredPosts = 0
             for (group in active.groups.values.sortedBy { it.notifications.last().date }) {
-                change += render(group, active.openChatIds, locked, renamed || group.chatId in relabeled)
+                change +=
+                    render(
+                        group,
+                        active.openChatIds,
+                        locked,
+                        renamed || group.chatId in relabeled,
+                        rendering.preferences,
+                    )
             }
             // The one notification of the locked chats, while any has a group.
             if (change.changed) {
@@ -441,12 +479,14 @@ internal class AccountNotificationRenderer(
         openChatIds: Set<Long>,
         locked: Set<Long>,
         renamed: Boolean,
+        preferences: DeviceNotificationPreferences,
     ): LockedChange {
         val calls = group.type == NotificationGroupType.Calls
-        val isLocked = !calls && group.chatId in locked
+        val allowed = preferences.allows(group)
+        val isLocked = !calls && allowed && group.chatId in locked
         // Without what the user swiped away: nothing until it has a newer notification.
         val remaining = dismissed.remaining(account.slot, group)
-        val visible = !calls && !isLocked && remaining != null && group.chatId !in openChatIds
+        val visible = !calls && allowed && !isLocked && remaining != null && group.chatId !in openChatIds
         val previous = shown[group.id]
         val now = Shown(remaining ?: group, visible, isLocked)
         if (previous == now && !(renamed && now.visible)) return LockedChange()
@@ -462,6 +502,28 @@ internal class AccountNotificationRenderer(
         show(now.group, previous, now, alert)
         return LockedChange(changed = isLocked || previous?.locked == true, alert = isLocked && alert)
     }
+
+    /**
+     * Whether this device's switches let [group] show: calls always (they ring elsewhere, never here), nothing
+     * while message notifications are off, and a channel's groups only while channels' are on. TDLib already
+     * applied the account's mutes and exceptions to what reaches here, so this only ever holds back. A chat
+     * TDLib cannot name yet counts as allowed, as its notification already posts under "Other" then.
+     */
+    private suspend fun DeviceNotificationPreferences.allows(group: NotificationGroup): Boolean =
+        when {
+            group.type == NotificationGroupType.Calls -> true
+            !messageNotificationsEnabled -> false
+            channelNotificationsEnabled -> true
+            else -> scopeOf(group.chatId) != NotificationScope.ChannelChats
+        }
+
+    /** The kind of chat [chatId] is, from memory where TDLib announced it, else asked of TDLib; null if unknown. */
+    private suspend fun scopeOf(chatId: Long): NotificationScope? =
+        scopes[chatId]
+            ?: (account.chats.knownChat(chatId) ?: account.chats.getChat(chatId).getOrNull())
+                ?.type
+                ?.notificationScope
+                ?.also { scopes[chatId] = it }
 
     /** Posts [group] as it shows [now], or cancels what it showed before ([previous]). */
     private suspend fun show(
@@ -536,6 +598,9 @@ internal class AccountNotificationRenderer(
             .filter { it.tag == groupTag && shown[it.id]?.visible != true }
             .forEach { manager.cancel(groupTag, it.id) }
         if (shown.values.none { it.locked }) manager.cancel(lockedTag, LOCKED_ID)
+        // The summary of a previous process, when nothing it summarized shows any more (the device switches
+        // turned off meanwhile hold every group back, for one).
+        if (shown.values.none { it.visible || it.locked }) manager.cancel(summaryTag, SUMMARY_ID)
     }
 
     /** Cancels the account's notifications and removes its conversation shortcuts. */

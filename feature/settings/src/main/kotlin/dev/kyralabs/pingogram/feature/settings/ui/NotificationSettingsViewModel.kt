@@ -11,6 +11,7 @@ import dev.kyralabs.pingogram.core.domain.model.PushDelivery
 import dev.kyralabs.pingogram.core.domain.model.ScopeNotificationSettings
 import dev.kyralabs.pingogram.core.domain.model.ScopeNotificationSettingsChange
 import dev.kyralabs.pingogram.core.domain.repository.ContactJoinedRepository
+import dev.kyralabs.pingogram.core.domain.repository.DeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeepConnectedRepository
 import dev.kyralabs.pingogram.core.domain.repository.NotificationPromptRepository
 import dev.kyralabs.pingogram.core.domain.repository.NotificationSettingsRepository
@@ -37,7 +38,8 @@ import javax.inject.Inject
 /**
  * The Notifications page (`REQUIREMENTS.md` FR-S1, FR-N1): the defaults of private chats, groups and channels, which
  * belong to the Telegram account, whether Android shows Pingogram's notifications at all, "Keep connected" where the
- * build offers it ([PushDelivery.TdlibConnection]), and resetting everything.
+ * build offers it ([PushDelivery.TdlibConnection]), this device's own master and channel switches
+ * ([DeviceNotificationPreferencesRepository]), and resetting everything.
  *
  * - The defaults load when the page opens; TDLib's changes apply as they come, made here or on another device. If
  *   loading fails, the page says why and offers to try again.
@@ -60,6 +62,7 @@ class NotificationSettingsViewModel
         private val keepConnectedRepository: KeepConnectedRepository,
         private val promptRepository: NotificationPromptRepository,
         private val contactJoinedRepository: ContactJoinedRepository,
+        private val devicePreferencesRepository: DeviceNotificationPreferencesRepository,
         pushDelivery: PushDelivery,
         // The device's accounts (docs/adr/0031-multiple-accounts.md): the shown one's channels, and the switch.
         private val accounts: NotificationAccounts,
@@ -100,6 +103,11 @@ class NotificationSettingsViewModel
                 contactJoinedRepository.notifies.collect { on -> mutableUiState.update { it.copy(contactJoined = on) } }
             }
             viewModelScope.launch {
+                devicePreferencesRepository.preferences.collect { preferences ->
+                    mutableUiState.update { it.copy(deviceNotifications = preferences) }
+                }
+            }
+            viewModelScope.launch {
                 accounts.state.collect { (slot, all) ->
                     mutableUiState.update { it.copy(accountSlot = slot, fromAllAccounts = all) }
                 }
@@ -111,6 +119,14 @@ class NotificationSettingsViewModel
             when (event) {
                 NotificationSettingsEvent.Retry -> {
                     if (uiState.value.scopes is ScopeSettingsState.Error) load()
+                }
+
+                is NotificationSettingsEvent.SetMessageNotifications -> {
+                    setDeviceNotifications(messageNotificationsEnabled = event.enabled)
+                }
+
+                is NotificationSettingsEvent.SetChannelNotifications -> {
+                    setDeviceNotifications(channelNotificationsEnabled = event.enabled)
                 }
 
                 is NotificationSettingsEvent.ChangeScope -> {
@@ -245,6 +261,42 @@ class NotificationSettingsViewModel
                 effectChannel.trySend(NotificationSettingsEffect.RequestPermission)
             } else {
                 effectChannel.trySend(NotificationSettingsEffect.OpenAppNotificationSettings)
+            }
+        }
+
+        /**
+         * Flips one of this device's switches, shown at once; the other keeps its value. If saving fails, the
+         * switch flips back (unless something changed it meanwhile) and a snackbar says why.
+         */
+        private fun setDeviceNotifications(
+            messageNotificationsEnabled: Boolean? = null,
+            channelNotificationsEnabled: Boolean? = null,
+        ) {
+            val before = uiState.value.deviceNotifications
+            val changed =
+                before.copy(
+                    messageNotificationsEnabled =
+                        messageNotificationsEnabled ?: before.messageNotificationsEnabled,
+                    channelNotificationsEnabled =
+                        channelNotificationsEnabled ?: before.channelNotificationsEnabled,
+                )
+            if (changed == before) return
+            mutableUiState.update { it.copy(deviceNotifications = changed) }
+            viewModelScope.launch {
+                val saved =
+                    if (messageNotificationsEnabled != null) {
+                        devicePreferencesRepository.setMessageNotificationsEnabled(messageNotificationsEnabled)
+                    } else {
+                        devicePreferencesRepository.setChannelNotificationsEnabled(
+                            changed.channelNotificationsEnabled,
+                        )
+                    }
+                saved.onFailure { error ->
+                    mutableUiState.update {
+                        if (it.deviceNotifications == changed) it.copy(deviceNotifications = before) else it
+                    }
+                    effectChannel.trySend(NotificationSettingsEffect.ShowError(error))
+                }
             }
         }
 

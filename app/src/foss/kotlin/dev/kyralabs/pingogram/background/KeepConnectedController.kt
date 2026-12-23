@@ -27,7 +27,10 @@ import javax.inject.Singleton
  * - It stops as soon as the setting is off or nobody is logged in (logging out, here or from another device); stopping
  *   is allowed at any time.
  * - The boot receiver is enabled exactly while the setting is on, so Pingogram starts after a reboot only for users who
- *   asked for it.
+ *   asked for it. The setting is on by default (stage 7.4); only an explicitly saved off disables any of this.
+ * - The wake-up work ([KeepConnectedWorkControl]) is scheduled while the setting is on and an account may be logged
+ *   in, so a process killed despite the service is raised again for a catch-up sync; it is cancelled with the
+ *   setting or the last logout.
  *
  * Started once per process by `PingogramApplication`, on the application scope.
  */
@@ -38,6 +41,7 @@ class KeepConnectedController internal constructor(
     private val authSteps: Flow<AuthStep>,
     private val foreground: Flow<Boolean>,
     private val service: KeepConnectedServiceControl,
+    private val work: KeepConnectedWorkControl,
     private val scope: CoroutineScope,
 ) : BackgroundConnection {
     @Inject
@@ -45,6 +49,7 @@ class KeepConnectedController internal constructor(
         keepConnectedRepository: KeepConnectedRepository,
         accounts: Accounts,
         service: AndroidKeepConnectedServiceControl,
+        work: AndroidKeepConnectedWorkControl,
         @ApplicationScope scope: CoroutineScope,
     ) : this(
         keepConnectedRepository,
@@ -54,8 +59,12 @@ class KeepConnectedController internal constructor(
             .lifecycle.currentStateFlow
             .map { it.isAtLeast(Lifecycle.State.STARTED) },
         service,
+        work,
         scope,
     )
+
+    /** Whether the wake-up work is scheduled, as last decided; null until the first decision. */
+    private var wakesUp: Boolean? = null
 
     override fun start() {
         scope.launch {
@@ -68,6 +77,12 @@ class KeepConnectedController internal constructor(
                 .distinctUntilChanged()
                 .collect { decision ->
                     service.setStartsAfterBoot(decision.startsAfterBoot)
+                    // Only on a change: scheduling writes WorkManager's database, and the app coming and going
+                    // makes new decisions with the same wake-up state.
+                    if (decision.wakesUp != wakesUp) {
+                        wakesUp = decision.wakesUp
+                        if (decision.wakesUp) work.schedule() else work.cancel()
+                    }
                     when (decision.action) {
                         Action.Stop -> service.stop()
                         Action.Start -> service.start()
@@ -81,9 +96,10 @@ class KeepConnectedController internal constructor(
 
     private enum class Action { Start, Stop, Keep }
 
-    /** What the service and the boot receiver should do now. */
+    /** What the service, the boot receiver and the wake-up work should do now. */
     private data class Decision(
         val startsAfterBoot: Boolean,
+        val wakesUp: Boolean,
         val action: Action,
     )
 
@@ -93,6 +109,7 @@ class KeepConnectedController internal constructor(
         inForeground: Boolean,
     ) = Decision(
         startsAfterBoot = enabled,
+        wakesUp = enabled && session != Session.SignedOut,
         action =
             when {
                 !enabled || session == Session.SignedOut -> Action.Stop

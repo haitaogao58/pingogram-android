@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import dev.kyralabs.pingogram.core.domain.model.DeviceNotificationPreferences
 import dev.kyralabs.pingogram.core.domain.model.NotificationScope
 import dev.kyralabs.pingogram.core.domain.model.ScopeNotificationSettings
 import dev.kyralabs.pingogram.core.domain.model.StoryNotifications
@@ -24,8 +25,45 @@ import dev.kyralabs.pingogram.feature.settings.ui.unifiedpush.UnifiedPushSetting
 import dev.kyralabs.pingogram.feature.settings.ui.unifiedpush.UnifiedPushTestResult
 import dev.kyralabs.pingogram.feature.settings.ui.unifiedpush.unifiedPushItems
 
-// The rows of the Notifications page: the defaults of a kind of chats, "Keep
+// The rows of the Notifications page: this device's own switches, the defaults of a kind of chats, "Keep
 // connected", and "Reset all notification settings" with its confirmation.
+
+/**
+ * This device's own switches, above the account's defaults: message notifications at all, then channels' own
+ * (dimmed while the master switch is off, like a scope's dependents). They only hold notifications back on this
+ * device; the footer says the account's settings below still sync as they did, and "Keep connected" with its
+ * connection notification is separate from both.
+ */
+@Composable
+internal fun DeviceNotificationsGroup(
+    preferences: DeviceNotificationPreferences,
+    onEvent: (NotificationSettingsEvent) -> Unit,
+) {
+    SettingsGroup(
+        title = stringResource(R.string.settings_notifications_section_device),
+        footer = stringResource(R.string.settings_notifications_device_footer),
+    ) {
+        item(key = DEVICE_MESSAGES) { shapes ->
+            SwitchItem(
+                title = stringResource(R.string.settings_notifications_device_messages),
+                summary = stringResource(R.string.settings_notifications_device_messages_summary),
+                checked = preferences.messageNotificationsEnabled,
+                shapes = shapes,
+                onCheckedChange = { onEvent(NotificationSettingsEvent.SetMessageNotifications(it)) },
+            )
+        }
+        item(key = DEVICE_CHANNELS) { shapes ->
+            SwitchItem(
+                title = stringResource(R.string.settings_notifications_device_channels),
+                summary = stringResource(R.string.settings_notifications_device_channels_summary),
+                checked = preferences.channelNotificationsEnabled,
+                shapes = shapes,
+                enabled = preferences.messageNotificationsEnabled,
+                onCheckedChange = { onEvent(NotificationSettingsEvent.SetChannelNotifications(it)) },
+            )
+        }
+    }
+}
 
 /**
  * The defaults of [scope]'s chats under its name: notifications on or off, message previews, mentions (groups) and
@@ -166,6 +204,8 @@ internal fun BackgroundGroup(
             )
         }
     }
+    // Battery exemption and auto-start guidance for the connection above (Stage 7.4).
+    KeepAliveControls()
     UnifiedPushChoices(unifiedPush, onUnifiedPushEvent)
     UnifiedPushTestResult(unifiedPush, onUnifiedPushEvent)
 }
@@ -227,6 +267,8 @@ private fun NotificationScope.notifySummaryRes(): Int =
         NotificationScope.ChannelChats -> R.string.settings_notifications_notify_channels
     }
 
+private const val DEVICE_MESSAGES = "device_messages"
+private const val DEVICE_CHANNELS = "device_channels"
 private const val NOTIFY = "notify"
 private const val PREVIEW = "preview"
 private const val MENTIONS = "mentions"

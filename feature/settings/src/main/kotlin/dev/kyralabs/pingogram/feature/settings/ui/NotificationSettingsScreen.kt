@@ -174,6 +174,7 @@ private fun ScopeGroups(
 /**
  * Notifications (`REQUIREMENTS.md` FR-S1, FR-N1; `docs/DESIGN_SYSTEM.md` §6, "Settings rows"):
  * - when Android shows none of Pingogram's notifications, a banner first that turns them on ([NotificationsOffItem]);
+ * - this device's own switches ([DeviceNotificationsGroup]): message notifications at all, and channels';
  * - private chats, groups and channels, each with its defaults ([ScopeGroup]): notifications, message previews,
  *   mentions and pinned messages where they apply, "Sound and vibration" in Android's settings (sounds belong to the
  *   notification channels there), and the chats with settings of their own;
@@ -210,6 +211,7 @@ internal fun NotificationSettingsScreen(
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(settingsGroupSpacing())) {
+                DeviceNotificationsGroup(state.deviceNotifications, onEvent)
                 ScopeGroups(state, onEvent, onOpen)
             }
         }

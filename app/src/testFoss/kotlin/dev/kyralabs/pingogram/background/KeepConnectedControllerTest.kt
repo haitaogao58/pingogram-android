@@ -18,9 +18,11 @@ import kotlin.time.TimeSource
 @OptIn(ExperimentalCoroutinesApi::class)
 class KeepConnectedControllerTest {
     private val client = FakeTdlibClient()
-    private val setting = FakeKeepConnectedRepository()
+    // Explicitly off: the real setting is on by default (stage 7.4), and these tests drive it by hand.
+    private val setting = FakeKeepConnectedRepository(initial = false)
     private val foreground = MutableStateFlow(false)
     private val service = RecordingServiceControl()
+    private val work = RecordingWorkControl()
 
     // Through the real TDLib repository on FakeTdlibClient, as the app wires it.
     private fun TestScope.started() {
@@ -34,6 +36,7 @@ class KeepConnectedControllerTest {
             ).authStep,
             foreground,
             service,
+            work,
             backgroundScope,
         ).start()
         runCurrent()
@@ -54,7 +57,7 @@ class KeepConnectedControllerTest {
     }
 
     @Test
-    fun `off by default, the service never starts and the boot receiver stays disabled`() =
+    fun `turned off, the service never starts, the boot receiver stays disabled and no wake-up is scheduled`() =
         runTest {
             started()
             loggedIn()
@@ -62,6 +65,8 @@ class KeepConnectedControllerTest {
 
             assertEquals(0, service.starts)
             assertEquals(listOf(false), service.startsAfterBoot.distinct())
+            assertEquals(0, work.schedules)
+            assertEquals(1, work.cancels)
         }
 
     @Test
@@ -75,6 +80,7 @@ class KeepConnectedControllerTest {
 
             assertEquals(1, service.starts)
             assertEquals(true, service.startsAfterBoot.last())
+            assertEquals(1, work.schedules)
         }
 
     @Test
@@ -118,6 +124,7 @@ class KeepConnectedControllerTest {
 
             assertEquals(1, service.stops)
             assertEquals(false, service.startsAfterBoot.last())
+            assertEquals(1, work.cancels)
         }
 
     @Test
@@ -173,6 +180,39 @@ class KeepConnectedControllerTest {
 
             assertEquals(2 to 0, service.starts to service.stops)
         }
+
+    @Test
+    fun `the wake-up is scheduled while on, even before the login is known, and cancelled at logout`() =
+        runTest {
+            setting.keepConnected.value = true
+            started()
+            runCurrent()
+
+            assertEquals(1, work.schedules)
+            assertEquals(0, work.cancels)
+
+            loggedIn()
+            client.emitAuthorizationState(TdApi.AuthorizationStateLoggingOut())
+            runCurrent()
+
+            assertEquals(1, work.schedules)
+            assertEquals(1, work.cancels)
+        }
+
+    private class RecordingWorkControl : KeepConnectedWorkControl {
+        var schedules = 0
+        var cancels = 0
+
+        override fun schedule() {
+            schedules++
+        }
+
+        override fun cancel() {
+            cancels++
+        }
+
+        override fun scheduleAfterTaskRemoved() = Unit
+    }
 
     private class RecordingServiceControl : KeepConnectedServiceControl {
         var starts = 0

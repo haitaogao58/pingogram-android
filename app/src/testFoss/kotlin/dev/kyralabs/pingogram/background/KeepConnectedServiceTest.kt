@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.background
 
+import android.app.AlarmManager
 import android.app.Notification
 import android.content.Intent
 import androidx.core.app.NotificationCompat
@@ -101,6 +102,19 @@ class KeepConnectedServiceTest {
                 while (repository.keepConnected.first()) delay(POLL_MILLIS)
             }
         }
+    }
+
+    @Test
+    fun `swiping the task away schedules a restart instead of stopping`() {
+        hiltRule.inject()
+        val controller = Robolectric.buildService(KeepConnectedService::class.java).create()
+        controller.startCommand(0, 1)
+
+        controller.get().onTaskRemoved(Intent(context, KeepConnectedService::class.java))
+
+        val alarmManager = checkNotNull(context.getSystemService(AlarmManager::class.java))
+        assertTrue(shadowOf(alarmManager).scheduledAlarms.isNotEmpty())
+        assertTrue(!shadowOf(controller.get()).isStoppedBySelf)
     }
 
     private companion object {

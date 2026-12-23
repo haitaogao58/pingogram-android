@@ -22,6 +22,7 @@ import dev.kyralabs.pingogram.core.datastore.DataStoreBackupSettingsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreCallSettingsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreChatWallpaperSeedsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreContactSyncSettingsRepository
+import dev.kyralabs.pingogram.core.datastore.DataStoreDeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeepConnectedRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeywordAlertsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreMutedWordsRepository
@@ -41,6 +42,7 @@ import dev.kyralabs.pingogram.core.domain.repository.BackupSettingsRepository
 import dev.kyralabs.pingogram.core.domain.repository.CallSettingsRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatWallpaperSeedsRepository
 import dev.kyralabs.pingogram.core.domain.repository.ContactSyncSettingsRepository
+import dev.kyralabs.pingogram.core.domain.repository.DeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeepConnectedRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeywordAlertsRepository
 import dev.kyralabs.pingogram.core.domain.repository.MutedWordsRepository
@@ -91,6 +93,11 @@ interface DataStoreModule {
     fun accountNotificationsRepository(
         repository: DataStoreAccountNotificationsRepository,
     ): AccountNotificationsRepository
+
+    @Binds
+    fun deviceNotificationPreferencesRepository(
+        repository: DataStoreDeviceNotificationPreferencesRepository,
+    ): DeviceNotificationPreferencesRepository
 
     @Binds
     fun playbackSettingsRepository(repository: DataStorePlaybackSettingsRepository): PlaybackSettingsRepository

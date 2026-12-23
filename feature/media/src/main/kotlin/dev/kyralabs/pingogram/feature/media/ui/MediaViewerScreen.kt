@@ -3,6 +3,8 @@ package dev.kyralabs.pingogram.feature.media.ui
 import android.content.res.Resources
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,11 +48,22 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDown
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.changedToUpOrCanceled
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +85,8 @@ import dev.kyralabs.pingogram.core.ui.preview.PingogramVariantPreviews
 import dev.kyralabs.pingogram.core.ui.text.resolve
 import dev.kyralabs.pingogram.core.ui.theme.PingogramDarkTheme
 import dev.kyralabs.pingogram.core.ui.theme.isDarkTheme
+import dev.kyralabs.pingogram.core.ui.theme.pagePopProgressSpec
+import dev.kyralabs.pingogram.core.ui.theme.pagePushProgressSpec
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.core.ui.transition.rememberEnterSettled
 import dev.kyralabs.pingogram.feature.media.R
@@ -85,6 +100,7 @@ import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
@@ -128,6 +144,8 @@ internal fun MediaViewerScreen(
     videoSurface: @Composable (Modifier) -> Unit = {},
     canPictureInPicture: Boolean = false,
     dragOut: MediaDragOut? = null,
+    onOpenProfile: ((userId: Long) -> Unit)? = null,
+    onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
 ) {
     // The photo grows out of its bubble into its page: the viewer comes in once it has one.
     PostponeOverlayEnter(ready = state !is MediaViewerUiState.Loading)
@@ -236,14 +254,14 @@ internal fun MediaViewerScreen(
             ) { innerPadding ->
                 if (douyin) {
                     // 抖音版：无下滑关闭/上滑 PiP（返回箭头 + 系统返回退出，PiP 走小按钮）；
-                    // 评论抽屉打开时锁翻页，抽屉手势不误触 pager。
+                    // 评论抽屉/···菜单打开时锁翻页（竖滑+横滑），抽屉/菜单手势不误触 pager。
                     CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
                       Box(Modifier.fillMaxSize()) {
                         Box(Modifier.fillMaxSize().glassBackdropSource(mediaBackdrop)) {
                             ViewerContent(
                                 state, chrome, zoom, onEvent, surface, Modifier.fillMaxSize(), dragOut,
                                 douyin = true,
-                                pagingEnabled = !commentsOpen,
+                                pagingEnabled = !commentsOpen && !moreOpen,
                                 onDoubleTapHeart = onDoubleTapHeart,
                                 onLongPress = { moreOpen = true },
                             )
@@ -257,6 +275,8 @@ internal fun MediaViewerScreen(
                             toast = toast,
                             moreOpen = moreOpen,
                             onMoreOpenChange = { moreOpen = it },
+                            onOpenProfile = onOpenProfile,
+                            onOpenChatInfo = onOpenChatInfo,
                         )
                         AnimatedVisibility(
                             visible = heartBurstVisible,
@@ -481,8 +501,19 @@ private fun MediaPager(
     // Taps, keys and screen readers turn the page as a swipe settles: on the default spatial spring.
     val spec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
     val turn: suspend (Int) -> Unit = { pagerState.animateScrollToPage(it, animationSpec = spec) }
+    // Stage 7.4：抖音版横滑跟手横移量（px，draw 阶段读不重组）；松手翻页/回正后归零。
+    val swipeOffset = remember { Animatable(0f) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // 横滑与竖滑同一把锁：缩放（横滑先平移图片、不切页）、评论抽屉/菜单打开时都不切。
+    val horizontalEnabled = douyin && !zoomed && pagingEnabled
+    LaunchedEffect(horizontalEnabled) {
+        // 手势中途被锁（缩放/抽屉/切原版）时横移量直接归零，不留半截偏移。
+        if (!horizontalEnabled) swipeOffset.snapTo(0f)
+    }
     // Stage 7.0：抖音版竖滑（VerticalPager）翻全聊天媒体，原版横滑；同一 PagerState，
     // 切换样式不丢当前页/播放进度。缩放时锁页；评论抽屉打开时锁页（pagingEnabled=false）。
+    // Stage 7.4：抖音版另加横滑切上一条/下一条（douyinHorizontalSwipe 驱动同一
+    // PagerState），图片视频都支持；原版 HorizontalPager 本就有横滑，不动。
     val pageContent: @Composable PagerScope.(Int) -> Unit = { page ->
         val item = content.items[page]
         val isShown = item.messageId == shownId
@@ -534,8 +565,17 @@ private fun MediaPager(
             onLongPress = onLongPress.takeIf { douyin && isShown },
         )
     }
-    val pagerModifier =
+    val baseModifier =
         Modifier.fillMaxSize().pagesKeys(pagerState, content.current, content.playback, zoom, onEvent)
+    // 横滑手势在外层、graphicsLayer 横移在内层：手势坐标不随页面横移漂移，无反馈环。
+    val pagerModifier =
+        if (douyin) {
+            baseModifier
+                .douyinHorizontalSwipe(horizontalEnabled, rtl, pagerState, swipeOffset, scope)
+                .graphicsLayer { translationX = swipeOffset.value }
+        } else {
+            baseModifier
+        }
     val beyond = if (rememberEnterSettled()) 1 else 0
     if (douyin) {
         VerticalPager(
@@ -559,6 +599,192 @@ private fun MediaPager(
         )
     }
 }
+
+/**
+ * Stage 7.4 抖音版横滑切上一条/下一条（特皮反馈：竖滑版无法左右滑动，图片视频都一样）。
+ * 竖滑仍是 [VerticalPager] 本体；本手势只在横向意图明确时认领，松手驱动同一
+ * [pagerState] 翻一页（与竖滑/原版共用 PagerState 与 ViewModel，播放进度、相册分段
+ * 指示都走既有 settled 回写，不另设状态）。认领后页面跟手横移（[offset]，由调用方
+ * graphicsLayer 画），松手达阈值或甩动则翻页且横移同 iOS 曲线（pagePushProgressSpec，
+ * 320ms CubicBezier(0.32,0.72,0,1)）回正，未达阈值横移回弹（pagePopProgressSpec）不翻页，
+ * 可拖回取消。首/末条向外拖带阻力、松手回弹。
+ *
+ * 手势仲裁（Main pass，本层在 pager 外层，内层先处理）：
+ * - 竖向先占优或移动已被内层消费（VerticalPager 竖滑、缩放平移、文案滚动）即放弃
+ *   本次手势，竖滑照常；横向占优（|dx| 过 slop 且 > 1.5|dy|）才认领并消费后续移动，
+ *   竖滑的 slop 检测见消费即取消，双轴不打架。斜滑同帧双过 slop 时内层竖滑先消费，
+ *   归竖滑（抖音主轴）。
+ * - [enabled] 为假（图片缩放中、评论抽屉/···菜单打开、原版）整层不装：缩放时横滑
+ *   只平移图片不切页（平移到边缘也不切，须先缩回；需求允许的兜底）。
+ * - 第二根手指落下（捏合）立即取消认领、横移回弹不翻页；长按已触发（菜单）后
+ *   再拖不认领；翻页/竖滑动画进行中（isScrollInProgress）不认领，防连滑错页。
+ * - 落点在抖音 chrome 区域不认领：右侧按钮栏、底部进度条/相册分段条与文案下部、
+ *   左上返回钮（[inDouyinChromeZone]）——进度条横拖 seek、按钮点按、文案展开都不误触。
+ * - 点按/双击爱心/双击缩放/长按菜单不受影响：未认领前不消费任何事件。
+ * 方向与原版 HorizontalPager 一致：左滑下一条、右滑上一条，RTL 镜像。
+ */
+@Suppress("LongParameterList") // 开关、方向、pager、横移量与协程域。
+private fun Modifier.douyinHorizontalSwipe(
+    enabled: Boolean,
+    rtl: Boolean,
+    pagerState: PagerState,
+    offset: Animatable<Float, AnimationVector1D>,
+    scope: CoroutineScope,
+): Modifier = pointerInput(enabled, rtl) {
+    if (!enabled) return@pointerInput
+    val slop = viewConfiguration.touchSlop
+    awaitPointerEventScope {
+        while (true) {
+            val downEvent = awaitPointerEvent(PointerEventPass.Main)
+            val down = downEvent.changes.firstOrNull { it.changedToDown() }
+            val startsSwipe =
+                down != null &&
+                    downEvent.changes.count { it.pressed } == 1 &&
+                    !inDouyinChromeZone(down.position, size.width, size.height)
+            if (down != null && startsSwipe) {
+                val tracker = VelocityTracker()
+                tracker.addPointerInputChange(down)
+                var total = Offset.Zero
+                var claimed = false
+                var claimBase = 0f
+                var released = false
+                var tracking = true
+                while (tracking) {
+                    val event = awaitPointerEvent(PointerEventPass.Main)
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                    when {
+                        // 手指消失或第二根手指落下（捏合缩放）：取消，不翻页。
+                        change == null || event.changes.count { it.pressed } > 1 -> tracking = false
+                        change.changedToUpOrCanceled() -> {
+                            // 系统取消（来电/手势接管）只回弹不翻页，正常抬手才算松手。
+                            released = change.changedToUp()
+                            tracking = false
+                            if (claimed) change.consume()
+                        }
+                        else -> {
+                            total += change.position - change.previousPosition
+                            tracker.addPointerInputChange(change)
+                            if (!claimed) {
+                                when {
+                                    // 内层已消费（竖滑/缩放平移/滚动）：本次归它。
+                                    change.isConsumed -> tracking = false
+                                    abs(total.y) > slop && abs(total.y) >= abs(total.x) -> tracking = false
+                                    abs(total.x) > slop && abs(total.x) > abs(total.y) * HORIZONTAL_DOMINANCE -> {
+                                        val heldTooLong =
+                                            change.uptimeMillis - down.uptimeMillis >
+                                                viewConfiguration.longPressTimeoutMillis
+                                        if (heldTooLong || pagerState.isScrollInProgress) {
+                                            tracking = false
+                                        } else {
+                                            claimed = true
+                                            // 回弹动画未完就再抓：以当前横移为基准，不跳变。
+                                            claimBase = offset.value - total.x
+                                        }
+                                    }
+                                }
+                            }
+                            if (claimed && tracking) {
+                                change.consume()
+                                offset.snapTo(
+                                    followOffset(claimBase + total.x, total.x, rtl, pagerState, size.width),
+                                )
+                            }
+                        }
+                    }
+                }
+                if (claimed) {
+                    val target = pagerState.settledPage + horizontalStep(total.x, rtl)
+                    val velocityX = tracker.calculateVelocity().x
+                    val flung =
+                        abs(velocityX) > FLING_VELOCITY_DP_PER_SEC.dp.toPx() &&
+                            abs(total.x) > slop * FLING_MIN_SLOP_MULTIPLE &&
+                            (velocityX > 0f) == (total.x > 0f)
+                    val dragged =
+                        abs(total.x) >= maxOf(TURN_DISTANCE_DP.dp.toPx(), size.width * TURN_WIDTH_FRACTION)
+                    val turning = released && target in 0 until pagerState.pageCount && (dragged || flung)
+                    scope.launch {
+                        offset.animateTo(0f, if (turning) pagePushProgressSpec else pagePopProgressSpec)
+                    }
+                    if (turning) {
+                        scope.launch {
+                            pagerState.animateScrollToPage(target, animationSpec = pagePushProgressSpec)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 横滑方向步进：左滑（[totalX] 为负）下一条 +1、右滑上一条 -1，[rtl] 镜像同原版横滑。 */
+private fun horizontalStep(totalX: Float, rtl: Boolean): Int {
+    val forward = if (totalX < 0f) 1 else -1
+    return if (rtl) -forward else forward
+}
+
+/** 跟手横移量：首/末条向外拖只跟 [EDGE_RESISTANCE] 比例（橡皮筋），上限屏宽 [MAX_FOLLOW_FRACTION]。 */
+private fun followOffset(
+    raw: Float,
+    totalX: Float,
+    rtl: Boolean,
+    pagerState: PagerState,
+    width: Int,
+): Float {
+    val target = pagerState.settledPage + horizontalStep(totalX, rtl)
+    val resisted = if (target in 0 until pagerState.pageCount) raw else raw * EDGE_RESISTANCE
+    return resisted.coerceIn(-width * MAX_FOLLOW_FRACTION, width * MAX_FOLLOW_FRACTION)
+}
+
+/**
+ * 落点是否在抖音 chrome 的触摸区（横滑不认领）：右侧按钮栏（宽 76dp + 右边距 10dp，
+ * 底部锚定约 620dp 高）、底部进度条/分段条与文案下部 100dp、左上返回钮一带。
+ * 区域外起手横滑仍可切条；区域内竖滑不受影响（本层不消费）。
+ */
+private fun Density.inDouyinChromeZone(position: Offset, width: Int, height: Int): Boolean {
+    val inRail =
+        position.x > width - DOUYIN_RAIL_ZONE_DP.dp.toPx() &&
+            position.y > height - DOUYIN_RAIL_HEIGHT_DP.dp.toPx()
+    val inBottom = position.y > height - DOUYIN_BOTTOM_ZONE_DP.dp.toPx()
+    val inBack =
+        position.x < DOUYIN_BACK_ZONE_DP.dp.toPx() &&
+            position.y < DOUYIN_BACK_ZONE_HEIGHT_DP.dp.toPx()
+    return inRail || inBottom || inBack
+}
+
+/** 横向认领占优比：|dx| 须超过 |dy| 的此倍数才算横滑意图明确。 */
+private const val HORIZONTAL_DOMINANCE = 1.5f
+
+/** 松手翻页的最小横拖距离（dp，与屏宽比例取大者）。 */
+private const val TURN_DISTANCE_DP = 64
+
+/** 松手翻页的最小横拖屏宽比例。 */
+private const val TURN_WIDTH_FRACTION = 0.14f
+
+/** 甩动翻页的最小横向速度（dp/s），且须已拖过 [FLING_MIN_SLOP_MULTIPLE] 倍 slop。 */
+private const val FLING_VELOCITY_DP_PER_SEC = 700
+
+private const val FLING_MIN_SLOP_MULTIPLE = 1.5f
+
+/** 首/末条向外拖的跟手比例（橡皮筋阻力）。 */
+private const val EDGE_RESISTANCE = 0.35f
+
+/** 跟手横移上限（屏宽比例），拖满也不整页飞出。 */
+private const val MAX_FOLLOW_FRACTION = 0.75f
+
+/** 右侧按钮栏不认领横滑的宽度（dp）：栏宽 76 + 右边距 10 + 余量。 */
+private const val DOUYIN_RAIL_ZONE_DP = 92
+
+/** 右侧按钮栏自底部起不认领横滑的高度（dp）：头像+四钮+两小钮+间距+底距的约数。 */
+private const val DOUYIN_RAIL_HEIGHT_DP = 620
+
+/** 底部不认领横滑的高度（dp）：进度条/分段条（导航栏内边距 + 34）与文案下部。 */
+private const val DOUYIN_BOTTOM_ZONE_DP = 100
+
+/** 左上返回钮不认领横滑的宽度（dp）。 */
+private const val DOUYIN_BACK_ZONE_DP = 64
+
+/** 左上返回钮不认领横滑的高度（dp）：状态栏 + 钮高 40 + 边距的约数。 */
+private const val DOUYIN_BACK_ZONE_HEIGHT_DP = 120
 
 /** A live photo's custom actions: "Play live photo", or "Stop live photo" while it [playing], through [hold]. */
 private class LiveActions(
