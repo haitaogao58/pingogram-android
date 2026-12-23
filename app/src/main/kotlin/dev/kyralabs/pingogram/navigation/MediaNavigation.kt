@@ -31,6 +31,10 @@ internal fun NavGraphBuilder.mediaViewer(navController: NavHostController) {
         onMakeSticker = { fileId ->
             navController.navigate(MakeStickerRoute(fileId)) { popUpTo<MediaViewerRoute> { inclusive = true } }
         },
+        // Douyin-style rail avatar: a user's profile / a channel's or group's info, pushed above the
+        // viewer (back returns to it), the same routes the chat title opens.
+        onOpenProfile = navController::navigateToProfile,
+        onOpenChatInfo = navController::navigateToChatInfo,
         notices = { snackbarHostState ->
             ForwardNotices(snackbarHostState) { chatId ->
                 navController.navigate(ChatRoute(chatId)) { popUpTo<MediaViewerRoute> { inclusive = true } }

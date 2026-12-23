@@ -33,6 +33,8 @@ fun NavGraphBuilder.mediaViewerScreen(
     onShowInChat: (chatId: Long, messageId: Long) -> Unit,
     onForward: (chatId: Long, messageIds: List<Long>) -> Unit = { _, _ -> },
     onMakeSticker: (fileId: Int) -> Unit = {},
+    onOpenProfile: ((userId: Long) -> Unit)? = null,
+    onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
     notices: @Composable (SnackbarHostState) -> Unit = {},
 ) {
     overlay<MediaViewerRoute> {
@@ -42,6 +44,8 @@ fun NavGraphBuilder.mediaViewerScreen(
                 onShowInChat = onShowInChat,
                 onForward = onForward,
                 onMakeSticker = onMakeSticker,
+                onOpenProfile = onOpenProfile,
+                onOpenChatInfo = onOpenChatInfo,
                 notices = notices,
             )
         }

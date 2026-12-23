@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDown
 import androidx.compose.ui.input.pointer.changedToUp
-import androidx.compose.ui.input.pointer.changedToUpOrCanceled
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
@@ -633,6 +632,8 @@ private fun Modifier.douyinHorizontalSwipe(
 ): Modifier = pointerInput(enabled, rtl) {
     if (!enabled) return@pointerInput
     val slop = viewConfiguration.touchSlop
+    val flingVelocityPx = FLING_VELOCITY_DP_PER_SEC.dp.toPx()
+    val turnDistancePx = TURN_DISTANCE_DP.dp.toPx()
     awaitPointerEventScope {
         while (true) {
             val downEvent = awaitPointerEvent(PointerEventPass.Main)
@@ -655,7 +656,7 @@ private fun Modifier.douyinHorizontalSwipe(
                     when {
                         // 手指消失或第二根手指落下（捏合缩放）：取消，不翻页。
                         change == null || event.changes.count { it.pressed } > 1 -> tracking = false
-                        change.changedToUpOrCanceled() -> {
+                        !change.pressed -> {
                             // 系统取消（来电/手势接管）只回弹不翻页，正常抬手才算松手。
                             released = change.changedToUp()
                             tracking = false
@@ -696,11 +697,11 @@ private fun Modifier.douyinHorizontalSwipe(
                     val target = pagerState.settledPage + horizontalStep(total.x, rtl)
                     val velocityX = tracker.calculateVelocity().x
                     val flung =
-                        abs(velocityX) > FLING_VELOCITY_DP_PER_SEC.dp.toPx() &&
+                        abs(velocityX) > flingVelocityPx &&
                             abs(total.x) > slop * FLING_MIN_SLOP_MULTIPLE &&
                             (velocityX > 0f) == (total.x > 0f)
                     val dragged =
-                        abs(total.x) >= maxOf(TURN_DISTANCE_DP.dp.toPx(), size.width * TURN_WIDTH_FRACTION)
+                        abs(total.x) >= maxOf(turnDistancePx, size.width * TURN_WIDTH_FRACTION)
                     val turning = released && target in 0 until pagerState.pageCount && (dragged || flung)
                     scope.launch {
                         offset.animateTo(0f, if (turning) pagePushProgressSpec else pagePopProgressSpec)

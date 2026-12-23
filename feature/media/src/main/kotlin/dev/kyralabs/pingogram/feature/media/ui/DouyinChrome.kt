@@ -57,6 +57,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
@@ -93,6 +94,8 @@ internal fun DouyinChrome(
     moreOpen: Boolean,
     onMoreOpenChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenProfile: ((userId: Long) -> Unit)? = null,
+    onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
 ) {
     val item = content.current
     val actions = content.actions
@@ -154,7 +157,10 @@ internal fun DouyinChrome(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomEnd),
         ) {
-            DouyinRail(content, onEvent, canPictureInPicture, toast, moreOpen, onMoreOpenChange)
+            DouyinRail(
+                content, onEvent, canPictureInPicture, toast, moreOpen, onMoreOpenChange,
+                onOpenProfile, onOpenChatInfo,
+            )
         }
         // 底部：视频细进度条 / 图片相册分段指示。
         Box(
@@ -185,6 +191,8 @@ private fun DouyinRail(
     toast: (String) -> Unit,
     moreOpen: Boolean,
     onMoreOpenChange: (Boolean) -> Unit,
+    onOpenProfile: ((userId: Long) -> Unit)? = null,
+    onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
 ) {
     val item = content.current
     val actions = content.actions
@@ -197,13 +205,35 @@ private fun DouyinRail(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        // 作者头像：无现成资料导航回调，不做假按钮（点头像无动作，纯展示 + 无障碍名）。
-        MediaAvatar(
-            fileId = item.senderAvatarFileId,
-            name = item.sender.resolve(),
-            size = 50.dp,
-            contentDescription = item.sender.resolve(),
-        )
+        // 作者头像：点头像进资料——用户进 ProfileRoute、频道/群（匿名管理员）进 ChatInfoRoute，
+        // 与聊天标题同一套导航（回调由 app 层注入）；发送者未知或无回调时纯展示，不做假按钮。
+        val openSender: (() -> Unit)? = item.senderChatId?.let { senderId ->
+            if (item.senderIsChat) {
+                onOpenChatInfo?.let { open -> { open(senderId) } }
+            } else {
+                onOpenProfile?.let { open -> { open(senderId) } }
+            }
+        }
+        if (openSender != null) {
+            Box(
+                Modifier
+                    .semantics { contentDescription = item.sender.resolve() }
+                    .clickable(role = Role.Button, onClickLabel = "查看资料") { openSender() },
+            ) {
+                MediaAvatar(
+                    fileId = item.senderAvatarFileId,
+                    name = item.sender.resolve(),
+                    size = 50.dp,
+                )
+            }
+        } else {
+            MediaAvatar(
+                fileId = item.senderAvatarFileId,
+                name = item.sender.resolve(),
+                size = 50.dp,
+                contentDescription = item.sender.resolve(),
+            )
+        }
         RailButton(
             icon = UiR.drawable.ic_favorite_filled,
             label = if (item.heartCount > 0) formatDouyinCount(item.heartCount) else "点赞",

@@ -74,6 +74,8 @@ internal fun MediaViewerRoute(
     modifier: Modifier = Modifier,
     onForward: (chatId: Long, messageIds: List<Long>) -> Unit = { _, _ -> },
     onMakeSticker: (fileId: Int) -> Unit = {},
+    onOpenProfile: ((userId: Long) -> Unit)? = null,
+    onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
     notices: @Composable (SnackbarHostState) -> Unit = {},
     viewModel: MediaViewerViewModel = hiltViewModel(),
     hint: ControlsHintViewModel = hiltViewModel(),
@@ -126,6 +128,8 @@ internal fun MediaViewerRoute(
             snackbarHostState = snackbarHostState,
             // Never a secret chat's media, which only this secure window may show.
             canPictureInPicture = pictureInPicture && !isSecretChat,
+            onOpenProfile = onOpenProfile,
+            onOpenChatInfo = onOpenChatInfo,
             // Nothing drags out of a secret chat, whose screenshots are blocked too (owner decision 2026-11-15).
             dragOut = rememberMediaDragOut().takeUnless { isSecretChat },
             videoSurface = { surfaceModifier ->

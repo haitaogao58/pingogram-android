@@ -43,6 +43,7 @@ internal fun Message.toMediaItem(
     revealed: Boolean,
     senderAvatarFileId: Int? = null,
     senderChatId: Long? = null,
+    senderIsChat: Boolean = false,
 ): MediaItem? {
     val media = content.toViewerMedia() ?: return null
     val heart = interactionInfo.heartReaction()
@@ -55,6 +56,7 @@ internal fun Message.toMediaItem(
         isHidden = content.hasSpoiler && !revealed,
         senderAvatarFileId = senderAvatarFileId,
         senderChatId = senderChatId,
+        senderIsChat = senderIsChat,
         viewCount = interactionInfo?.viewCount,
         forwardCount = interactionInfo?.forwardCount,
         replyCount = interactionInfo?.replyCount,
@@ -252,6 +254,7 @@ internal class MediaItemMapper(
                     revealed = message.id in revealed,
                     senderAvatarFileId = senderAvatarFileId(message.sender, users, senderChats),
                     senderChatId = senderChatId(message.sender),
+                    senderIsChat = message.sender is MessageSender.Chat,
                 )
             }.toImmutableList()
     }
