@@ -82,6 +82,7 @@ internal class PinnedMenu(
             is ChatEvent.Reply -> menu.reply(event.messageId)
             is ChatEvent.Edit -> menu.edit(event.messageId)
             is ChatEvent.Forward -> menu.forward(event.messageId)
+            is ChatEvent.ShowFileName -> menu.showFileName(event.messageId)
             is ChatEvent.Unpin -> menu.unpin(event.messageId)
             is ChatEvent.Delete -> menu.delete(event.messageId)
             is ChatEvent.ConfirmDelete -> menu.confirmDelete(event.forEveryone)

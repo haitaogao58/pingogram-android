@@ -15,6 +15,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
@@ -37,6 +40,7 @@ import dev.kyralabs.pingogram.core.ui.wallpaper.PhotoSeedEffect
 import dev.kyralabs.pingogram.feature.chat.R
 import dev.kyralabs.pingogram.feature.chat.ui.ChatEvent
 import dev.kyralabs.pingogram.feature.chat.ui.DeleteMessagesAlert
+import dev.kyralabs.pingogram.feature.chat.ui.FileNameDialog
 import dev.kyralabs.pingogram.feature.chat.ui.OnDemand
 import dev.kyralabs.pingogram.feature.chat.ui.PollEvent
 import dev.kyralabs.pingogram.feature.chat.ui.content.LocalVideoNoteSurface
@@ -182,6 +186,9 @@ private fun PinnedEffects(
     val haptics = LocalHapticFeedback.current
     val openUri = rememberUriOpener()
     val showDetails = isDebuggable()
+    // Stage 7.7: the full-file-name dialog, held here so it outlives the menu that asked for it.
+    var fileName by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(viewModel) {
         var snackbar: Job? = null
         viewModel.effects.collect { effect ->
@@ -198,6 +205,11 @@ private fun PinnedEffects(
                     effect is PinnedPageEffect.CopyText -> {
                         context.copyPlainText(effect.text)
                         copiedNotice(resources)
+                    }
+
+                    effect is PinnedPageEffect.ShowFileName -> {
+                        fileName = effect.name
+                        ""
                     }
 
                     // Edits, the only effects that pick a replacement, go to the conversation.
@@ -239,6 +251,18 @@ private fun PinnedEffects(
                 snackbar = launch { snackbarHostState.showSnackbar(message) }
             }
         }
+    }
+    fileName?.let { name ->
+        FileNameDialog(
+            name = name,
+            onCopy = {
+                context.copyPlainText(name)
+                fileName = null
+                val notice = copiedNotice(resources)
+                if (notice.isNotEmpty()) scope.launch { snackbarHostState.showSnackbar(notice) }
+            },
+            onClose = { fileName = null },
+        )
     }
 }
 

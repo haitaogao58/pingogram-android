@@ -18,6 +18,13 @@ sealed interface PinnedPageEffect {
         override fun toString() = "CopyText(…)"
     }
 
+    /** Show a file's full [name] in a dialog, untruncated, with a copy button (stage 7.7). */
+    data class ShowFileName(
+        val name: String,
+    ) : PinnedPageEffect {
+        override fun toString() = "ShowFileName(…)"
+    }
+
     /** Open the photo, video or GIF of message [messageId] of chat [chatId] in the media viewer, above the page. */
     data class OpenMedia(
         val chatId: Long,
@@ -106,6 +113,7 @@ internal fun ChatEffect.toPinnedEffect(): PinnedPageEffect? =
         is ChatEffect.OpenUrl -> PinnedPageEffect.OpenUrl(url)
         is PollEffect.QuizAnswered -> PinnedPageEffect.QuizAnswered(correct)
         is ChatEffect.CopyText -> PinnedPageEffect.CopyText(text)
+        is ChatEffect.ShowFileName -> PinnedPageEffect.ShowFileName(name)
         is ReplyEffect -> PinnedPageEffect.Reply(this)
         is ChatEffect.OpenInteractions -> PinnedPageEffect.OpenInteractions(request)
         ChatEffect.ForwardSourceHidden -> PinnedPageEffect.ForwardSourceHidden

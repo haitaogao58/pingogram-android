@@ -503,6 +503,8 @@
     <string name="message_action_listen">Listen</string>
     <!-- Opens the forward sheet, to send the message on to other chats. -->
     <string name="message_action_forward">Forward</string>
+    <string name="message_action_show_file_name">Show full file name</string>
+    <string name="file_name_copy">Copy file name</string>
     <!-- The share button beside a channel post, and its screen readers' action; the actions sheet keeps "Forward". -->
     <string name="message_share">Share</string>
     <string name="message_action_bookmark">Bookmark</string>

@@ -313,7 +313,7 @@ internal fun ConversationRoute(
         if (guardSource != null && guardSource != loggedGuardSource) {
             loggedGuardSource = guardSource
             OpenChatLog.log(
-                "spinner-guard kind=$topicKind source=$guardSource " +
+                "spinner-guard kind=$topicKind source=$guardSource keptItems=${keptContent?.items?.size ?: 0} " +
                     "elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
             )
         }
@@ -323,7 +323,8 @@ internal fun ConversationRoute(
         if (state.content is ChatContent.Content && !loggedFirstContent) {
             loggedFirstContent = true
             OpenChatLog.log(
-                "first-content kind=$topicKind elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
+                "first-content kind=$topicKind items=${(state.content as? ChatContent.Content)?.items?.size ?: 0} " +
+                    "elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
             )
         }
     }
@@ -626,6 +627,9 @@ internal fun ChatEffects(
     val openMiniApp by rememberUpdatedState(onOpenMiniApp)
     val openMiniAppSettings by rememberUpdatedState(LocalMiniAppSettingsLauncher.current)
     val updateWebView by rememberUpdatedState(LocalWebViewUpdateLauncher.current)
+    // Stage 7.7: the full-file-name dialog, held here so it outlives the menu that asked for it.
+    var fileName by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
     LaunchedEffect(effects) {
         var snackbar: Job? = null
         effects.collect { effect ->
@@ -680,6 +684,11 @@ internal fun ChatEffects(
                     is ChatEffect.CopyText -> {
                         context.copyText(effect.text)
                         copiedNotice(resources)
+                    }
+
+                    is ChatEffect.ShowFileName -> {
+                        fileName = effect.name
+                        ""
                     }
 
                     is ChatEffect.OpenPinnedMessages -> {
@@ -780,6 +789,18 @@ internal fun ChatEffects(
                     }
             }
         }
+    }
+    fileName?.let { name ->
+        FileNameDialog(
+            name = name,
+            onCopy = {
+                context.copyText(name)
+                fileName = null
+                val notice = copiedNotice(resources)
+                if (notice.isNotEmpty()) scope.launch { snackbarHostState.showSnackbar(notice) }
+            },
+            onClose = { fileName = null },
+        )
     }
 }
 

@@ -415,6 +415,11 @@ sealed interface ChatEvent {
         val messageId: Long,
     ) : ChatEvent
 
+    /** Show the full file name of message [messageId] in a dialog (stage 7.7); named files and songs only. */
+    data class ShowFileName(
+        val messageId: Long,
+    ) : ChatEvent
+
     /**
      * A pull past the newest message of a read channel or forum topic, or a screen reader's action, asks to open
      * [next], the next unread channel or topic ([ChatViewModel.nextChannel]), in this one's place.

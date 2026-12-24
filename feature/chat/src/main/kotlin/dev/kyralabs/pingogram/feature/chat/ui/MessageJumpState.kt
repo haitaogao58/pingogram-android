@@ -31,10 +31,13 @@ import androidx.compose.ui.node.ModifierNodeElement
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import dev.kyralabs.pingogram.core.common.OpenChatLog
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Where the message list has gone ([ListAnchor]) and the message highlighted after a jump, read in the draw phase.
@@ -62,8 +65,12 @@ internal class MessageJumpState(
     /** The anchor of the last [placement] the list took, so it takes each once. */
     internal var appliedPlacement: Int = NO_ANCHOR
 
-    /** The last anchor the list was measured at, placed there or found on screen: its layout shows the entry. */
-    internal var laidOutAnchor: Int = NO_ANCHOR
+    /**
+     * The last anchor the list was measured at, placed there or found on screen: its layout shows the entry.
+     * Stage 7.7: snapshot state, not a plain var — [FollowListAnchor] waits on it in a snapshotFlow, and a
+     * plain write never woke the waiter when the measure left layoutInfo unchanged, hiding the list for good.
+     */
+    internal var laidOutAnchor: Int by mutableIntStateOf(NO_ANCHOR)
 
     /** Whether the list glides to the last anchor taken up, whose entry was on screen. */
     internal var glides: Boolean = false
@@ -204,13 +211,39 @@ internal fun FollowListAnchor(
     LaunchedEffect(anchor, state) {
         if (entryIndex < 0 || state.movedToAnchor == anchor.id) return@LaunchedEffect
         // The layout that shows the entry: measured at the anchor, or on screen already.
-        snapshotFlow { listState.layoutInfo }.first { state.laidOutAnchor == anchor.id }
-        listState.moveTo(
-            key = key,
-            fallbackIndex = currentItems.indexOfFirst { it.key == key }.coerceAtLeast(0) + currentLeading,
-            targetOffset = { viewport, size -> position.offset(viewport, size, margin) },
-            glide = motionScheme.takeIf { state.glides && position == AnchorPosition.Centre },
-        ) { state.movedToAnchor = anchor.id }
+        // Stage 7.7: the wait reads laidOutAnchor itself (snapshot state) and has a timeout
+        // ending — the list hides at alpha 0 until movedToAnchor lands, so a missed wakeup
+        // here was a whole blank page with no spinner and no error, only fixed by leaving.
+        val laidOut =
+            withTimeoutOrNull(ANCHOR_WAIT_TIMEOUT_MILLIS) {
+                snapshotFlow { state.laidOutAnchor to listState.layoutInfo }.first { it.first == anchor.id }
+            }
+        if (laidOut == null) {
+            val target =
+                when (anchor.target) {
+                    is AnchorTarget.Message -> "message"
+                    AnchorTarget.Unread -> "unread"
+                    AnchorTarget.Newest -> "newest"
+                }
+            OpenChatLog.log(
+                "empty-window anchor-timeout target=$target items=${currentItems.size} " +
+                    "visible=${listState.layoutInfo.visibleItemsInfo.size}",
+            )
+            // Show the list where it is; moveTo below still corrects the position.
+            state.movedToAnchor = anchor.id
+        }
+        try {
+            listState.moveTo(
+                key = key,
+                fallbackIndex = currentItems.indexOfFirst { it.key == key }.coerceAtLeast(0) + currentLeading,
+                targetOffset = { viewport, size -> position.offset(viewport, size, margin) },
+                glide = motionScheme.takeIf { state.glides && position == AnchorPosition.Centre },
+            ) { state.movedToAnchor = anchor.id }
+        } catch (cancelled: CancellationException) {
+            // A touch or a newer scroll took the list over mid-move: never leave it hidden.
+            state.movedToAnchor = anchor.id
+            throw cancelled
+        }
         val target = anchor.target
         val shown = target is AnchorTarget.Message && currentItems.any { it.showsMessage(target.messageId) }
         if (shown && target.highlight) state.highlight(target.messageId, motionScheme)
@@ -219,6 +252,9 @@ internal fun FollowListAnchor(
 
 /** The entry index of an anchor already placed, which [FollowListAnchor] no longer looks up. */
 private const val NOT_LOOKED_UP = -1
+
+/** Stage 7.7: how long [FollowListAnchor] waits for the anchor layout before showing the list anyway. */
+private const val ANCHOR_WAIT_TIMEOUT_MILLIS = 1_500L
 
 /** The index of the entry of the content's anchor among its items: -1 for the newest message, or no unread divider. */
 private fun ChatContent.Content.anchorEntryIndex(): Int =

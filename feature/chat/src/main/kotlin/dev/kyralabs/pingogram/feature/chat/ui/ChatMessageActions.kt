@@ -321,6 +321,12 @@ internal class ChatMessageActions(
     fun forward(messageId: Long) =
         act(messageId, MessageAction.Forward) { context, message, _ -> onForward(context.albumOf(message)) }
 
+    /** Shows the full file name of message [messageId] in a dialog (stage 7.7). */
+    fun showFileName(messageId: Long) =
+        act(messageId, MessageAction.ShowFileName) { _, message, _ ->
+            message.fileName?.let { onEffect(ChatEffect.ShowFileName(it)) }
+        }
+
     fun edit(messageId: Long) =
         act(messageId, MessageAction.Edit) { _, message, properties ->
             composer.edit(message, message.replaceMedia(properties.canEditMedia))
@@ -607,6 +613,8 @@ internal fun ActionContext.actionsOf(
         if (message.textOrCaption.text.isNotBlank()) add(MessageAction.Listen)
         if (properties.canGetLink) add(if (inThread) MessageAction.CopyThreadLink else MessageAction.CopyLink)
         if (properties.canBeForwarded) add(MessageAction.Forward)
+        // Stage 7.7: a file's or song's bubble truncates its name; the menu shows it whole.
+        if (message.fileName != null) add(MessageAction.ShowFileName)
         if (properties.canBeEdited && canWrite && message.editTarget != null) add(MessageAction.Edit)
         addAll(pollActions(message, properties))
         if (message.stickerSetId != 0L) add(MessageAction.StickerSet)
@@ -688,6 +696,15 @@ private val Message.listedReactions: List<Reaction>
         val info = interactionInfo?.takeIf { it.canGetAddedReactions } ?: return emptyList()
         return info.reactions.filter { it.type != ReactionType.Paid && it.totalCount > 0 }
     }
+
+/** The full name of [this] message's file (stage 7.7); null for content without one. */
+internal val Message.fileName: String?
+    get() =
+        when (val content = content) {
+            is MessageContent.Document -> content.document.fileName
+            is MessageContent.Audio -> content.audio.fileName.ifBlank { content.audio.title }
+            else -> null
+        }?.takeIf { it.isNotBlank() }
 
 /** A failed message TDLib can send again. */
 private val Message.canBeResent: Boolean get() = (sendingState as? SendingState.Failed)?.canRetry == true

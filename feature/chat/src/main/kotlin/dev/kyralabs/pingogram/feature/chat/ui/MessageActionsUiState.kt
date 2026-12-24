@@ -164,6 +164,9 @@ enum class MessageAction {
     /** Forward it to other chats, from the forward sheet. */
     Forward,
 
+    /** Show its file's full name, untruncated, with a copy button (stage 7.7); a named file or song only. */
+    ShowFileName,
+
     /** Bookmark it on this device, with tags and a note (`bookmarks.BookmarkSheetViewModel`, the owner's board 34). */
     Bookmark,
 

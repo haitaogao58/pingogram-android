@@ -63,7 +63,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.graphics.shapes.RoundedPolygon
 import dev.kyralabs.pingogram.core.domain.model.SharedMediaKind
@@ -161,7 +160,8 @@ private fun MediaLabel(
 
 /**
  * A file, song or voice message: its kind's icon in a tonal circle (`secondaryContainer`, the list item's leading
- * avatar size), its name, and its performer, length or size with the date; it opens in the chat at its message.
+ * avatar size), its name wrapping in full (stage 7.7), and its performer, length or size with the date; it opens in
+ * the chat at its message.
  */
 @Composable
 internal fun FileRow(
@@ -183,24 +183,22 @@ internal fun FileRow(
         colors = profileRowColors(),
         leadingContent = { KindIcon(item.kind.icon) },
         supportingContent = {
+            // Stage 7.7: names wrap in full; the row grows instead of truncating with an ellipsis.
             Text(
                 text = stringResource(R.string.profile_media_detail, item.detail ?: size, item.date),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium.userContent,
             )
         },
     ) {
         Text(
             text = item.title.resolve(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge.userContent,
         )
     }
 }
 
-/** A link: its title over its description, with the link icon; it opens in the browser. */
+/** A link: its title over its description and address, all wrapping in full (stage 7.7), with the link icon; it
+ * opens in the browser. */
 @Composable
 internal fun LinkRow(
     item: SharedMediaItem.Link,
@@ -215,18 +213,23 @@ internal fun LinkRow(
         colors = profileRowColors(),
         leadingContent = { KindIcon(UiR.drawable.ic_link) },
         supportingContent = {
-            Text(
-                text = stringResource(R.string.profile_media_detail, item.description, item.date),
-                maxLines = LINK_DESCRIPTION_LINES,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium.userContent,
-            )
+            // Stage 7.7: the description and the link itself wrap in full, never truncated.
+            Column {
+                Text(
+                    text = stringResource(R.string.profile_media_detail, item.description, item.date),
+                    style = MaterialTheme.typography.bodyMedium.userContent,
+                )
+                if (item.description != item.url) {
+                    Text(
+                        text = item.url,
+                        style = MaterialTheme.typography.bodyMedium.userContent,
+                    )
+                }
+            }
         },
     ) {
         Text(
             text = item.title,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodyLarge.userContent,
         )
     }
@@ -257,6 +260,3 @@ private val FileKind.icon: Int
             FileKind.Music -> UiR.drawable.ic_audio_file_filled
             FileKind.Voice -> UiR.drawable.ic_mic_filled
         }
-
-/** Lines of a link's description. */
-private const val LINK_DESCRIPTION_LINES = 2

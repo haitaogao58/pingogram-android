@@ -268,6 +268,7 @@ internal val MessageAction.label: Int
             MessageAction.Summarize -> R.string.message_action_summarize
             MessageAction.ShowFullText -> R.string.message_action_show_full_text
             MessageAction.Forward -> R.string.message_action_forward
+            MessageAction.ShowFileName -> R.string.message_action_show_file_name
             MessageAction.Bookmark -> R.string.message_action_bookmark
             MessageAction.Edit -> R.string.message_action_edit
             MessageAction.Pin -> R.string.message_action_pin
@@ -301,6 +302,7 @@ internal val MessageAction.icon: Int
             MessageAction.OpenInMaps -> UiR.drawable.ic_location_on
             MessageAction.Summarize, MessageAction.ShowFullText -> UiR.drawable.ic_summarize
             MessageAction.Forward -> UiR.drawable.ic_forward
+            MessageAction.ShowFileName -> UiR.drawable.ic_description
             MessageAction.Bookmark -> R.drawable.ic_bookmark
             MessageAction.Edit -> UiR.drawable.ic_edit
             MessageAction.Pin, MessageAction.PinForSelf -> UiR.drawable.ic_push_pin
@@ -338,6 +340,7 @@ internal fun MessageAction.eventFor(sheet: MessageActionsSheet): ChatEvent =
         MessageAction.Summarize -> SummaryEvent.Summarize(sheet.messageId)
         MessageAction.ShowFullText -> SummaryEvent.ShowFullText(sheet.messageId)
         MessageAction.Forward -> ChatEvent.Forward(sheet.messageId)
+        MessageAction.ShowFileName -> ChatEvent.ShowFileName(sheet.messageId)
         MessageAction.Bookmark -> BookmarkEvent.Open(sheet.messageId)
         MessageAction.Edit -> ChatEvent.Edit(sheet.messageId)
         MessageAction.Pin -> ChatEvent.Pin(sheet.messageId)

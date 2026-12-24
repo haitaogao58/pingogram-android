@@ -101,6 +101,14 @@ sealed interface ChatEffect {
         override fun toString() = "CopyText(length=${text.length})"
     }
 
+    /** Show a file's full [name] in a dialog, untruncated, with a copy button (stage 7.7). */
+    data class ShowFileName(
+        val name: String,
+    ) : ChatEffect {
+        // File names can be personal.
+        override fun toString() = "ShowFileName(length=${name.length})"
+    }
+
     /** The user started a reply or an edit: the composer's text field takes the focus, which opens the keyboard. */
     data object FocusComposer : ChatEffect
 
