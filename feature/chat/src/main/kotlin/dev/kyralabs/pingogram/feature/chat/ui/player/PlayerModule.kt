@@ -8,12 +8,15 @@ import dagger.hilt.components.SingletonComponent
 import dev.kyralabs.pingogram.core.domain.repository.AuthRepository
 import dev.kyralabs.pingogram.core.domain.repository.DeviceAccountsRepository
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
+import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
+import dev.kyralabs.pingogram.core.domain.repository.MusicLibraryRepository
 import dev.kyralabs.pingogram.core.domain.repository.PlaybackSettingsRepository
 import dev.kyralabs.pingogram.core.domain.repository.SharedMediaRepository
 import dev.kyralabs.pingogram.feature.chat.ui.AndroidChatLog
 import dev.kyralabs.pingogram.feature.chat.ui.ChatPlayback
 import javax.inject.Provider
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.first
 
 /**
  * The app has one player, so one voice message or song plays at a time in all of it: [ChatPlayback] on an
@@ -40,6 +43,7 @@ internal interface PlayerModule {
         fun playbackAccount(
             files: Provider<FileRepository>,
             media: Provider<SharedMediaRepository>,
+            messages: Provider<MessageRepository>,
             origins: MessageOrigins,
             auth: Provider<AuthRepository>,
             accounts: DeviceAccountsRepository,
@@ -49,6 +53,10 @@ internal interface PlayerModule {
                 media = media::get,
                 origin = origins::of,
                 ends = { accountEnds(auth.get().authStep, accounts.accounts) },
+                messages = messages::get,
+                activeSlot = {
+                    accounts.accounts.first().firstOrNull { it.isActive }?.slot ?: 0
+                },
             )
 
         @Provides
@@ -58,6 +66,7 @@ internal interface PlayerModule {
             controls: PlaybackControls,
             account: PlaybackAccount,
             settings: PlaybackSettingsRepository,
-        ): ChatPlayback = ChatPlayback(player, controls, account, settings, AndroidChatLog)
+            musicLibrary: MusicLibraryRepository,
+        ): ChatPlayback = ChatPlayback(player, controls, account, settings, AndroidChatLog, musicLibrary)
     }
 }

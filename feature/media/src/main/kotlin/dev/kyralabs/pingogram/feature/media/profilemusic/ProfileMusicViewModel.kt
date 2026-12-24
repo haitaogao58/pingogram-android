@@ -6,16 +6,21 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dev.kyralabs.pingogram.core.common.ApplicationScope
 import dev.kyralabs.pingogram.core.common.result.Outcome
+import dev.kyralabs.pingogram.core.domain.repository.DeviceAccountsRepository
+import dev.kyralabs.pingogram.core.domain.repository.MusicFavourite
+import dev.kyralabs.pingogram.core.domain.repository.MusicLibraryRepository
 import dev.kyralabs.pingogram.core.domain.repository.PickedSongRepository
 import dev.kyralabs.pingogram.core.domain.repository.ProfileMusicRepository
 import dev.kyralabs.pingogram.feature.media.ui.player.VideoPlayer
+import javax.inject.Inject
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 /**
  * A profile's music (boards 13a, 13b), keyed by the user (`hiltViewModel(key = …)`), read once [start] names them:
@@ -34,6 +39,8 @@ class ProfileMusicViewModel
         private val music: ProfileMusicRepository,
         songs: PickedSongRepository,
         player: VideoPlayer,
+        private val library: MusicLibraryRepository,
+        private val accounts: DeviceAccountsRepository,
         @ApplicationScope appScope: CoroutineScope,
     ) : ViewModel() {
         private val state = MutableStateFlow<ProfileMusicUiState>(ProfileMusicUiState.Hidden)
@@ -49,6 +56,24 @@ class ProfileMusicViewModel
         val progress: State<Float> get() = playback.progress
 
         private var userId: Long? = null
+    private var activeSlot = 0
+
+    init {
+        viewModelScope.launch {
+            launch {
+                library.playMode.collect { mode ->
+                    playback.mode = mode
+                    state.updateContent { it.copy(mode = mode) }
+                }
+            }
+            activeSlot = accounts.accounts.first().firstOrNull { it.isActive }?.slot ?: 0
+            library.favourites(activeSlot).collect { favourites ->
+                state.updateContent {
+                    it.copy(favourites = favourites.toImmutableList())
+                }
+            }
+        }
+    }
 
         /** Reads user [userId]'s songs, once per user; [isOwn] for the user's own profile. */
         fun start(
@@ -64,6 +89,21 @@ class ProfileMusicViewModel
             when (event) {
                 ProfileMusicEvent.TogglePlay -> playback.toggle()
                 ProfileMusicEvent.Next -> playback.next()
+                ProfileMusicEvent.Previous -> playback.previous()
+                ProfileMusicEvent.OpenPlayer -> {
+                    state.updateContent { it.copy(playerOpen = true) }
+                    if (state.content()?.isPlaying != true) playback.toggle()
+                }
+                ProfileMusicEvent.ClosePlayer -> state.updateContent { it.copy(playerOpen = false) }
+                ProfileMusicEvent.CycleMode -> {
+                    val next = (state.content()?.mode ?: playback.mode).next
+                    playback.mode = next
+                    state.updateContent { it.copy(mode = next) }
+                    viewModelScope.launch { library.setPlayMode(next) }
+                }
+                ProfileMusicEvent.ToggleFavourite -> toggleFavourite()
+                is ProfileMusicEvent.PlayFavourite -> playFavourite(event.index)
+                is ProfileMusicEvent.RemoveFavourite -> removeFavourite(event.index)
                 is ProfileMusicEvent.Play -> playback.play(event.index)
                 is ProfileMusicEvent.Seek -> playback.seek(event.fraction)
                 ProfileMusicEvent.OpenSheet -> state.updateContent { it.copy(sheetOpen = true, message = null) }
@@ -76,7 +116,36 @@ class ProfileMusicViewModel
         }
 
         /** The profile left the screen: nothing plays in the background, which would need a media session. */
-        fun onStop() = playback.pause()
+        private fun currentFavourite(): MusicFavourite? {
+        val track = state.content()?.currentTrack ?: return null
+        return MusicFavourite(
+            chatId = 0L,
+            messageId = track.fileId.toLong(),
+            fileId = track.fileId,
+            title = track.title,
+            performer = track.performer,
+            durationSeconds = track.durationSeconds,
+            coverFileId = track.cover?.files?.firstOrNull()?.fileId,
+        )
+    }
+
+    private fun toggleFavourite() {
+        val favourite = currentFavourite() ?: return
+        viewModelScope.launch { library.toggleFavourite(activeSlot, favourite) }
+    }
+
+    private fun playFavourite(index: Int) {
+        val favourite = state.content()?.favourites?.getOrNull(index) ?: return
+        val trackIndex = state.content()?.tracks?.indexOfFirst { it.fileId == favourite.fileId } ?: -1
+        if (trackIndex >= 0) playback.play(trackIndex)
+    }
+
+    private fun removeFavourite(index: Int) {
+        val favourite = state.content()?.favourites?.getOrNull(index) ?: return
+        viewModelScope.launch { library.removeFavourite(activeSlot, favourite.chatId, favourite.messageId) }
+    }
+
+    fun onStop() = playback.pause()
 
         override fun onCleared() = playback.release()
 
@@ -117,6 +186,9 @@ class ProfileMusicViewModel
                             current = indexOf(tracks, playingId),
                             isPlaying = previous?.isPlaying == true && tracks.any { it.fileId == playingId },
                             sheetOpen = previous?.sheetOpen == true,
+                            playerOpen = previous?.playerOpen == true,
+                            mode = previous?.mode ?: playback.mode,
+                            favourites = previous?.favourites ?: persistentListOf(),
                         )
                     }
                 }

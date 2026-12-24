@@ -62,6 +62,9 @@ internal data class NowPlaying(
     val speed: Float,
     val positionMillis: () -> Long,
     val progress: () -> Float,
+    /** Stage 8.9: the song's file and album cover thumbnail, for the vinyl player and favourites. */
+    val fileId: Int = 0,
+    val coverFileId: Int? = null,
 ) {
     enum class Kind {
         Voice,

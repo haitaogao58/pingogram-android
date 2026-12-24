@@ -25,6 +25,7 @@ import dev.kyralabs.pingogram.core.datastore.DataStoreContactSyncSettingsReposit
 import dev.kyralabs.pingogram.core.datastore.DataStoreDeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeepConnectedRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeywordAlertsRepository
+import dev.kyralabs.pingogram.core.datastore.DataStoreMusicLibraryRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreMutedWordsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreNotificationPromptRepository
 import dev.kyralabs.pingogram.core.datastore.DataStorePasscodeRepository
@@ -45,6 +46,7 @@ import dev.kyralabs.pingogram.core.domain.repository.ContactSyncSettingsReposito
 import dev.kyralabs.pingogram.core.domain.repository.DeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeepConnectedRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeywordAlertsRepository
+import dev.kyralabs.pingogram.core.domain.repository.MusicLibraryRepository
 import dev.kyralabs.pingogram.core.domain.repository.MutedWordsRepository
 import dev.kyralabs.pingogram.core.domain.repository.NotificationPromptRepository
 import dev.kyralabs.pingogram.core.domain.repository.PasscodeRepository
@@ -54,10 +56,10 @@ import dev.kyralabs.pingogram.core.domain.repository.TranscriptionSettingsReposi
 import dev.kyralabs.pingogram.core.domain.repository.UnifiedPushRepository
 import dev.kyralabs.pingogram.core.domain.repository.ViewerHintsRepository
 import dev.kyralabs.pingogram.core.domain.repository.WallpaperSeedRepository
+import javax.inject.Singleton
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
-import javax.inject.Singleton
 
 /**
  * The app's settings file, a Preferences DataStore in `filesDir/datastore/settings.preferences_pb` (never backed up:
@@ -101,6 +103,9 @@ interface DataStoreModule {
 
     @Binds
     fun playbackSettingsRepository(repository: DataStorePlaybackSettingsRepository): PlaybackSettingsRepository
+
+    @Binds
+    fun musicLibraryRepository(repository: DataStoreMusicLibraryRepository): MusicLibraryRepository
 
     @Binds
     fun settingsBackupRepository(repository: DataStoreSettingsBackupRepository): SettingsBackupRepository

@@ -5,12 +5,16 @@ import androidx.compose.runtime.mutableFloatStateOf
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.getOrNull
 import dev.kyralabs.pingogram.core.common.result.onFailure
+import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.model.DownloadPriority
 import dev.kyralabs.pingogram.core.domain.model.FileState
 import dev.kyralabs.pingogram.core.domain.model.Message
 import dev.kyralabs.pingogram.core.domain.model.MessageContent
 import dev.kyralabs.pingogram.core.domain.model.SharedMediaKind
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
+import dev.kyralabs.pingogram.core.domain.repository.MusicFavourite
+import dev.kyralabs.pingogram.core.domain.repository.MusicLibraryRepository
+import dev.kyralabs.pingogram.core.domain.repository.MusicPlayMode
 import dev.kyralabs.pingogram.core.domain.repository.PlaybackSettingsRepository
 import dev.kyralabs.pingogram.core.domain.repository.PlaybackSpeed
 import dev.kyralabs.pingogram.core.ui.trace.TeardownTrace
@@ -29,8 +33,11 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
@@ -75,6 +82,7 @@ class ChatPlayback internal constructor(
     private val account: PlaybackAccount,
     private val settings: PlaybackSettingsRepository,
     private val log: ChatLog,
+    private val musicLibrary: MusicLibraryRepository,
 ) {
     /** Outlives every screen; on the main thread, like the player, once something plays. */
     private val scope by lazy { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -88,6 +96,20 @@ class ChatPlayback internal constructor(
 
     /** What the [controls] show, for the player pill too, which acts on it through [remote]; null while nothing is. */
     internal val nowPlaying: StateFlow<NowPlaying?> = mutableNowPlaying.asStateFlow()
+
+    // Stage 8.9: the vinyl player, its queue, mode and favourites.
+    private val mutableMusicOpen = MutableStateFlow(false)
+    internal val musicOpen: StateFlow<Boolean> = mutableMusicOpen.asStateFlow()
+    private val mutableQueue = MutableStateFlow<List<Message>>(emptyList())
+    internal val queue: StateFlow<List<Message>> = mutableQueue.asStateFlow()
+    private val mutableMode = MutableStateFlow(MusicPlayMode.ListLoop)
+    internal val mode: StateFlow<MusicPlayMode> = mutableMode.asStateFlow()
+    private val mutableFavourites = MutableStateFlow<List<MusicFavourite>>(emptyList())
+    internal val favourites: StateFlow<List<MusicFavourite>> = mutableFavourites.asStateFlow()
+    private val mutableMusicNotice = MutableSharedFlow<String>(extraBufferCapacity = 4)
+    internal val musicNotice: SharedFlow<String> = mutableMusicNotice.asSharedFlow()
+    private var libraryWatch: Job? = null
+    private var activeSlot = 0
 
     private var session: Session? = null
 
@@ -117,6 +139,11 @@ class ChatPlayback internal constructor(
 
             override fun onEnded() {
                 val ended = session?.takeIf { it.media != null } ?: return
+                if (ended.media?.kind == AudioKind.Music) {
+                    // Stage 8.9: a song that ends advances by the play mode instead of stopping.
+                    if (ended.isPlaying) advance(ended, forward = true, ended = true) else stop(forGood = true)
+                    return
+                }
                 if (ended.media?.kind != AudioKind.Speech) return stop(forGood = true)
                 // Still playing while the next one is looked for, so the media session keeps the app running.
                 ended.stopTicker(player)
@@ -138,6 +165,9 @@ class ChatPlayback internal constructor(
                 val failed = session ?: return
                 log.warn("Playback failed: ${failed.media?.kind}")
                 failed.owner.onPlaybackFailed()
+                if (failed.playable?.kind == AudioKind.Music) {
+                    mutableMusicNotice.tryEmit("这首歌无法播放")
+                }
                 stop(forGood = true)
             }
         }
@@ -166,12 +196,20 @@ class ChatPlayback internal constructor(
 
             override fun onNext() {
                 val current = session ?: return
-                current.next?.let { start(current.owner, it.id, startFraction = 0f, found = it) }
+                if (current.playable?.kind == AudioKind.Music) {
+                    advance(current, forward = true, ended = false)
+                } else {
+                    current.next?.let { start(current.owner, it.id, startFraction = 0f, found = it) }
+                }
             }
 
             override fun onPrevious() {
                 val current = session ?: return
-                current.previous?.let { start(current.owner, it.id, startFraction = 0f, found = it) }
+                if (current.playable?.kind == AudioKind.Music) {
+                    advance(current, forward = false, ended = false)
+                } else {
+                    current.previous?.let { start(current.owner, it.id, startFraction = 0f, found = it) }
+                }
             }
 
             override fun onChangeSpeed() {
@@ -184,6 +222,180 @@ class ChatPlayback internal constructor(
         controls.listener = remote
     }
 
+
+    // Stage 8.9: the vinyl player's commands. The queue is the current chat's songs (shared-media order,
+    // newest first, up to 100); favourites are the active account's, streamed by file/message on tap.
+
+    internal fun openMusicPlayer() {
+        watchLibrary()
+        if (session?.playable?.kind == AudioKind.Music) mutableMusicOpen.value = true
+    }
+
+    internal fun closeMusicPlayer() {
+        mutableMusicOpen.value = false
+    }
+
+    internal fun cycleMode() {
+        val next = mutableMode.value.next
+        mutableMode.value = next
+        scope.launch { musicLibrary.setPlayMode(next) }
+    }
+
+    /** Stage 8.9: a song tapped in shared media: fetch it in its chat and open the vinyl player. */
+    internal fun playMusicMessage(
+        chatId: Long,
+        messageId: Long,
+    ) {
+        watchLibrary()
+        val owner = session?.owner?.takeIf { it.chatId == chatId } ?: dummyOwner(chatId)
+        scope.launch {
+            val message = account.messages().message(chatId, messageId).getOrNull()
+            if (message?.content?.playable?.kind != AudioKind.Music) {
+                mutableMusicNotice.tryEmit("这首歌无法播放")
+                return@launch
+            }
+            start(owner, message.id, startFraction = 0f, found = message, chatId = chatId, openMusic = true)
+        }
+    }
+
+    internal fun playQueueIndex(index: Int) {
+        val current = session ?: return
+        val target = mutableQueue.value.getOrNull(index) ?: return
+        start(current.owner, target.id, startFraction = 0f, found = target, chatId = target.chatId)
+    }
+
+    internal fun toggleFavouriteCurrent() {
+        val current = session ?: return
+        val media = current.playable?.takeIf { it.kind == AudioKind.Music } ?: return
+        val favourite =
+            MusicFavourite(
+                chatId = current.chatId,
+                messageId = current.messageId,
+                fileId = media.fileId,
+                title = media.title.orEmpty(),
+                performer = media.performer.orEmpty(),
+                durationSeconds = (media.durationMillis / MILLIS).toInt(),
+                coverFileId = media.coverFileId,
+            )
+        scope.launch {
+            activeSlot = account.activeSlot()
+            musicLibrary.toggleFavourite(activeSlot, favourite)
+        }
+    }
+
+    internal fun removeFavourite(favourite: MusicFavourite) {
+        scope.launch {
+            musicLibrary.removeFavourite(activeSlot, favourite.chatId, favourite.messageId)
+        }
+    }
+
+    internal fun playFavourite(favourite: MusicFavourite) {
+        watchLibrary()
+        val owner = session?.owner ?: dummyOwner(favourite.chatId)
+        if (favourite.chatId == 0L) {
+            // A profile-music favourite: no message, stream the file itself.
+            start(
+                owner,
+                favourite.messageId,
+                startFraction = 0f,
+                chatId = 0L,
+                openMusic = true,
+                synthetic =
+                    Playable(
+                        fileId = favourite.fileId,
+                        kind = AudioKind.Music,
+                        durationMillis = favourite.durationSeconds * MILLIS,
+                        title = favourite.title,
+                        performer = favourite.performer,
+                        coverFileId = favourite.coverFileId,
+                    ),
+            )
+            mutableQueue.value = emptyList()
+            return
+        }
+        scope.launch {
+            val message = account.messages().message(favourite.chatId, favourite.messageId).getOrNull()
+            if (message?.content?.playable?.kind != AudioKind.Music) {
+                mutableMusicNotice.tryEmit("这首收藏的来源已删除，无法播放")
+                return@launch
+            }
+            start(owner, message.id, startFraction = 0f, found = message, chatId = favourite.chatId, openMusic = true)
+        }
+    }
+
+    private fun dummyOwner(chatId: Long): ScreenPlayback =
+        ScreenPlayback(
+            playback = this,
+            chatId = chatId,
+            topic = null,
+            loaded = { ChatHistory(messages = kotlinx.collections.immutable.persistentListOf(), reachedStart = true) },
+            showError = { mutableMusicNotice.tryEmit("播放失败，请重试") },
+            showPlaybackFailed = { mutableMusicNotice.tryEmit("这首歌无法播放") },
+        )
+
+    private fun watchLibrary() {
+        if (libraryWatch != null) return
+        libraryWatch =
+            scope.launch {
+                launch { musicLibrary.playMode.collect { mutableMode.value = it } }
+                activeSlot = account.activeSlot()
+                musicLibrary.favourites(activeSlot).collect { mutableFavourites.value = it }
+            }
+    }
+
+    /** Loads [session]'s chat songs as the queue, keeping [message] in it even past the first page. */
+    private fun loadQueue(
+        session: Session,
+        message: Message,
+    ) {
+        scope.launch {
+            val page =
+                account
+                    .media()
+                    .page(session.chatId, SharedMediaKind.Music, limit = 100)
+                    .getOrNull()
+                    ?.messages
+                    .orEmpty()
+                    .filter { it.content.playable?.kind == AudioKind.Music }
+            if (this@ChatPlayback.session !== session) return@launch
+            mutableQueue.value = if (page.any { it.id == message.id }) page else listOf(message) + page
+        }
+    }
+
+    /** Stage 8.9: moves from [from] by the play mode; [ended] is the song finishing, not a button. */
+    private fun advance(
+        from: Session,
+        forward: Boolean,
+        ended: Boolean,
+    ) {
+        val queue = mutableQueue.value
+        val index = queue.indexOfFirst { it.id == from.messageId && it.chatId == from.chatId }
+        if (queue.isEmpty() || index < 0) {
+            val neighbour = if (forward) from.next else from.previous
+            if (neighbour != null) {
+                start(from.owner, neighbour.id, startFraction = 0f, found = neighbour, chatId = neighbour.chatId)
+            } else if (ended) {
+                stop(forGood = true)
+            }
+            return
+        }
+        val targetIndex =
+            when {
+                ended && mutableMode.value == MusicPlayMode.SingleLoop -> index
+                mutableMode.value == MusicPlayMode.Shuffle && queue.size > 1 -> {
+                    var pick = index
+                    while (pick == index) pick = queue.indices.random()
+                    pick
+                }
+                mutableMode.value == MusicPlayMode.Reverse -> {
+                    if (forward) (index - 1).mod(queue.size) else (index + 1).mod(queue.size)
+                }
+                else -> if (forward) (index + 1).mod(queue.size) else (index - 1).mod(queue.size)
+            }
+        val target = queue[targetIndex]
+        start(from.owner, target.id, startFraction = 0f, found = target, chatId = target.chatId)
+    }
+
     /** Plays or pauses message [messageId] of [owner]'s chat; another message in the player stops. */
     internal fun playPause(
         owner: ScreenPlayback,
@@ -194,7 +406,7 @@ class ChatPlayback internal constructor(
         player.onScreen = true
         when {
             current == null -> {
-                start(owner, messageId, startFraction = 0f)
+                start(owner, messageId, startFraction = 0f, openMusic = true)
             }
 
             current.isPlaying -> {
@@ -292,9 +504,12 @@ class ChatPlayback internal constructor(
         messageId: Long,
         startFraction: Float,
         found: Message? = null,
+        chatId: Long = owner.chatId,
+        openMusic: Boolean = false,
+        synthetic: Playable? = null,
     ) {
         stop(publish = false)
-        val session = Session(owner, messageId, startFraction)
+        val session = Session(owner, messageId, startFraction, chatId)
         this.session = session
         publish()
         if (accountWatch == null) {
@@ -310,9 +525,22 @@ class ChatPlayback internal constructor(
             scope.launch {
                 savingSpeed?.join()
                 settings.playbackSpeed.first().let { if (it != speed) speed = it }
-                val message = found ?: owner.history().messages.findById(messageId)
-                val media = message?.content?.playable
+                val message =
+                    found
+                        ?: if (synthetic != null) {
+                            null
+                        } else if (chatId == owner.chatId) {
+                            owner.history().messages.findById(messageId)
+                        } else {
+                            account.messages().message(chatId, messageId).getOrNull()
+                        }
+                val media = synthetic ?: message?.content?.playable
                 session.playable = media
+                if (media?.kind == AudioKind.Music) {
+                    watchLibrary()
+                    if (openMusic) mutableMusicOpen.value = true
+                    if (message != null) loadQueue(session, message)
+                }
                 publish()
                 if (message != null && media != null) {
                     session.lookingAround =
@@ -321,14 +549,28 @@ class ChatPlayback internal constructor(
                             if (this@ChatPlayback.session === session) publish()
                         }
                 }
-                val file = media?.let { account.files().downloaded(it.fileId, owner::onError) }
-                if (media == null || file == null) {
+                if (media == null) {
                     if (this@ChatPlayback.session === session) stop(forGood = true)
                     return@launch
                 }
-                session.preparing = null
-                session.media = media
-                player.play(file.path, media.kind, (session.progress.floatValue * media.durationMillis).toLong())
+                val startAt = (session.progress.floatValue * media.durationMillis).toLong()
+                if (media.kind == AudioKind.Music) {
+                    session.preparing = null
+                    session.media = media
+                    // Stage 8.9: music streams as it downloads; no waiting for the whole file, and a
+                    // seek past what is downloaded downloads from there (TdlibDataSource).
+                    player.playStream(media.fileId, media.kind, startAt)
+                } else {
+                    val file = account.files().downloaded(media.fileId, owner::onError)
+                    if (file == null) {
+                        if (this@ChatPlayback.session === session) stop(forGood = true)
+                        return@launch
+                    }
+                    if (this@ChatPlayback.session !== session) return@launch
+                    session.preparing = null
+                    session.media = media
+                    player.play(file.path, media.kind, startAt)
+                }
                 session.startTicker(scope, player)
                 publish()
             }
@@ -336,6 +578,7 @@ class ChatPlayback internal constructor(
 
     /** Nothing plays any more, and nothing will until a screen asks: frees the player and the controls. */
     private fun freePlayer() {
+        mutableMusicOpen.value = false
         accountWatch?.cancel()
         accountWatch = null
         player.release()
@@ -365,7 +608,7 @@ class ChatPlayback internal constructor(
         mutableState.value =
             session?.let {
                 val playback = Playback(it.isPlaying, it.readProgress, speed = speed)
-                ChatMessagePlayback(it.owner.chatId, MessagePlayback(it.messageId, playback))
+                ChatMessagePlayback(it.chatId, MessagePlayback(it.messageId, playback))
             }
         val shown = session?.let { it.nowPlaying(player, speed) { this.session === it } }
         mutableNowPlaying.value = shown
@@ -388,12 +631,14 @@ private class Session(
     var owner: ScreenPlayback,
     val messageId: Long,
     startFraction: Float,
+    /** Stage 8.9: the message's own chat, which a favourite played from elsewhere differs from the owner's. */
+    val chatId: Long = owner.chatId,
 ) {
     /** Whether this is message [messageId] of [screen]'s chat. */
     fun isOf(
         screen: ScreenPlayback,
         messageId: Long,
-    ) = this.messageId == messageId && owner.chatId == screen.chatId
+    ) = this.messageId == messageId && chatId == screen.chatId
 
     val progress = mutableFloatStateOf(startFraction)
     val readProgress: () -> Float = { progress.floatValue }
@@ -460,6 +705,7 @@ private class Playable(
     val video: Boolean = false,
     val title: String? = null,
     val performer: String? = null,
+    val coverFileId: Int? = null,
 ) {
     /** What plays before and after it: songs around a song, voice messages around speech. */
     val neighbours get() = if (kind == AudioKind.Music) SharedMediaKind.Music else SharedMediaKind.Voice
@@ -481,8 +727,9 @@ private val MessageContent.playable: Playable?
                     audio.file.id,
                     AudioKind.Music,
                     audio.duration * MILLIS,
-                    title = audio.title,
+                    title = audio.title.ifBlank { audio.fileName },
                     performer = audio.performer,
+                    coverFileId = audio.albumCoverThumbnail?.file?.id,
                 )
             }
 
@@ -503,7 +750,7 @@ private fun Session.nowPlaying(
     val found = playable
     val length = found?.durationMillis ?: 0L
     return NowPlaying(
-        chatId = owner.chatId,
+        chatId = chatId,
         messageId = messageId,
         kind =
             when {
@@ -528,6 +775,8 @@ private fun Session.nowPlaying(
                 (progress.floatValue * length).toLong()
             }
         },
+        fileId = found?.fileId ?: 0,
+        coverFileId = found?.coverFileId,
     )
 }
 
@@ -541,7 +790,7 @@ private suspend fun Session.lookAround(
     kind: SharedMediaKind,
 ) = coroutineScope {
     val media = account.media()
-    val chatId = owner.chatId
+    val chatId = this.chatId
     val topic = owner.topic
     val from = async { account.origin(message) }
     val older = async { media.nextTo(chatId, kind, messageId, newer = false, topic).getOrNull() }

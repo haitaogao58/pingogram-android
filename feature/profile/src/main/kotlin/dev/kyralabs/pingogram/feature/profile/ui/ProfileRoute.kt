@@ -23,6 +23,7 @@ import dev.kyralabs.pingogram.core.domain.usecase.MiniAppCheck
 import dev.kyralabs.pingogram.core.navigation.MiniAppRoute
 import dev.kyralabs.pingogram.core.ui.component.rememberMiniAppRefusalSnackbar
 import dev.kyralabs.pingogram.core.ui.link.rememberAppUriHandler
+import dev.kyralabs.pingogram.core.ui.music.MusicPlayerRequests
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
@@ -85,6 +86,7 @@ internal fun ProfileRoute(
                 onOpenMedia = { chatId, messageId -> currentOnOpenMedia(chatId, messageId) },
                 onOpenMessage = { chatId, messageId -> currentOnOpenMessage(chatId, messageId) },
                 onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                onPlayMusic = { chatId, messageId -> MusicPlayerRequests.play(chatId, messageId) },
             )
         }
     ProfileEffects(

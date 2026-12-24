@@ -170,4 +170,6 @@ internal class SharedMediaActions(
     val onOpenMedia: (chatId: Long, messageId: Long) -> Unit,
     val onOpenMessage: (chatId: Long, messageId: Long) -> Unit,
     val onOpenUrl: (url: String) -> Unit,
+    /** Stage 8.9: a music row opens the vinyl player instead of the chat. */
+    val onPlayMusic: (chatId: Long, messageId: Long) -> Unit = onOpenMessage,
 )

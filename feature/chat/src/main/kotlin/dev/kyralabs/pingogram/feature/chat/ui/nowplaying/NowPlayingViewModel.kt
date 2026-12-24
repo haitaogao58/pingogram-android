@@ -41,6 +41,8 @@ internal data class NowPlayingState(
     val messageId: Long,
     val pill: NowPlayingPill,
     val progress: () -> Float,
+    /** Stage 8.9: a song's title opens the vinyl player, not the chat. */
+    val isSong: Boolean = false,
 )
 
 /** What the user does with the player pill. */
@@ -97,7 +99,8 @@ class NowPlayingViewModel
                 }
 
                 NowPlayingEvent.Open -> {
-                    // The pill's host opens the chat, as it navigates.
+                    // Stage 8.9: a song opens the vinyl player; the pill's host opens the chat otherwise.
+                    playback.openMusicPlayer()
                 }
             }
         }
@@ -129,5 +132,6 @@ private fun NowPlaying.toState(): NowPlayingState {
                     },
             ),
         progress = progress,
+        isSong = kind == NowPlaying.Kind.Song,
     )
 }

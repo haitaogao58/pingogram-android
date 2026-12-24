@@ -66,7 +66,7 @@ internal fun TabsPill(
                 pill = state.pill,
                 progress = state.progress,
                 onEvent = { event ->
-                    if (event == NowPlayingEvent.Open) onOpen(state.chatId, state.messageId)
+                    if (event == NowPlayingEvent.Open && !state.isSong) onOpen(state.chatId, state.messageId)
                     onEvent(event)
                 },
                 modifier = Modifier.padding(bottom = MaterialTheme.spacing.small),

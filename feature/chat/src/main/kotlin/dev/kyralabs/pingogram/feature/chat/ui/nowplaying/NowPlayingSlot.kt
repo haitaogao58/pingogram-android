@@ -50,7 +50,7 @@ internal fun rememberNowPlayingSlot(
             }
         val sendEvent = { event: NowPlayingEvent ->
             val now = shown.value
-            if (event == NowPlayingEvent.Open && now != null) currentOnOpen(now.chatId, now.messageId)
+            if (event == NowPlayingEvent.Open && now != null && !now.isSong) currentOnOpen(now.chatId, now.messageId)
             currentOnEvent(event)
         }
         { padding -> NowPlayingSlot(shown, sendEvent, padding) }

@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.media.profilemusic
 
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableFloatStateOf
+import dev.kyralabs.pingogram.core.domain.repository.MusicPlayMode
 import dev.kyralabs.pingogram.feature.media.ui.player.PlaySource
 import dev.kyralabs.pingogram.feature.media.ui.player.VideoKind
 import dev.kyralabs.pingogram.feature.media.ui.player.VideoPlayer
@@ -29,6 +30,9 @@ internal class MusicPlayback(
 
     /** Whether the shown song is in the player, so a toggle resumes rather than starts it. */
     private var loaded = false
+
+    /** Stage 8.9: how the playlist advances, shared with the chat music player. */
+    var mode: MusicPlayMode = MusicPlayMode.ListLoop
 
     init {
         player.listener =
@@ -68,10 +72,31 @@ internal class MusicPlayback(
         }
     }
 
-    /** Plays the song after the shown one, the first after the last. */
-    fun next() {
+    /** Plays the song after the shown one by [mode], wrapping. */
+    fun next() = advance(forward = true, ended = false)
+
+    fun previous() = advance(forward = false, ended = false)
+
+    private fun advance(
+        forward: Boolean,
+        ended: Boolean,
+    ) {
         val content = state.content()?.takeIf { it.tracks.isNotEmpty() } ?: return
-        play((content.current + 1) % content.tracks.size)
+        val size = content.tracks.size
+        val index =
+            when {
+                ended && mode == MusicPlayMode.SingleLoop -> content.current
+                mode == MusicPlayMode.Shuffle && size > 1 -> {
+                    var pick = content.current
+                    while (pick == content.current) pick = content.tracks.indices.random()
+                    pick
+                }
+                mode == MusicPlayMode.Reverse -> {
+                    if (forward) (content.current - 1).mod(size) else (content.current + 1).mod(size)
+                }
+                else -> if (forward) (content.current + 1).mod(size) else (content.current - 1).mod(size)
+            }
+        play(index)
     }
 
     /** Plays song [index] from its start. */
@@ -117,13 +142,13 @@ internal class MusicPlayback(
     }
 
     private fun playNextOrStop() {
-        val content = state.content() ?: return
-        if (content.current + 1 < content.tracks.size) {
-            play(content.current + 1)
-        } else {
+        // Stage 8.9: the mode decides what follows, wrapping like the chat queue.
+        if (state.content()?.tracks.isNullOrEmpty()) {
             player.stop()
             empty()
             state.updateContent { it.copy(current = 0, isPlaying = false) }
+        } else {
+            advance(forward = true, ended = true)
         }
     }
 

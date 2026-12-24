@@ -16,16 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconButton as FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
 import androidx.compose.material3.MaterialTheme
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSlider as Slider
 import androidx.compose.material3.SliderState
-import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +49,15 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import dev.kyralabs.pingogram.core.ui.R as UiR
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalButton as FilledTonalButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledTonalIconButton as FilledTonalIconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialLoadingIndicator as LoadingIndicator
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSlider as Slider
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSurface as Surface
+import dev.kyralabs.pingogram.core.ui.music.MusicPlayerTrack
+import dev.kyralabs.pingogram.core.ui.music.MusicVinylPlayer
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.core.ui.text.numericContent
 import dev.kyralabs.pingogram.core.ui.text.userContent
@@ -63,7 +66,6 @@ import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.media.R
 import dev.kyralabs.pingogram.feature.media.storyalbum.AlbumImage
 import dev.kyralabs.pingogram.feature.media.ui.formatDuration
-import dev.kyralabs.pingogram.core.ui.R as UiR
 
 /**
  * A profile's music (boards 13a, 13b) for the profile of user [userId] to show ([isOwn]: the user's own), through a
@@ -99,6 +101,58 @@ fun ProfileMusicSection(
             }
     }
     ProfileMusicContent(content, viewModel.progress, viewModel::onEvent, pickSong, modifier)
+    if (content.playerOpen && content.currentTrack != null) {
+        val track = content.currentTrack
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { viewModel.onEvent(ProfileMusicEvent.ClosePlayer) },
+            properties =
+                androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+        ) {
+            MusicVinylPlayer(
+                title = track.title,
+                performer = track.performer,
+                coverFileId = track.cover?.files?.firstOrNull()?.fileId,
+                isPlaying = content.isPlaying,
+                isFavourite =
+                    content.favourites.any { it.chatId == 0L && it.fileId == track.fileId },
+                progress = { viewModel.progress.value },
+                durationSeconds = track.durationSeconds,
+                mode = content.mode,
+                queue =
+                    content.tracks.mapIndexed { index, item ->
+                        MusicPlayerTrack(
+                            key = "p-${item.fileId}-$index",
+                            title = item.title,
+                            performer = item.performer,
+                            durationSeconds = item.durationSeconds,
+                            coverFileId = item.cover?.files?.firstOrNull()?.fileId,
+                            isCurrent = index == content.current,
+                        )
+                    },
+                favourites =
+                    content.favourites.map { favourite ->
+                        MusicPlayerTrack(
+                            key = "f-${favourite.chatId}-${favourite.messageId}",
+                            title = favourite.title,
+                            performer = favourite.performer,
+                            durationSeconds = favourite.durationSeconds,
+                            coverFileId = favourite.coverFileId,
+                            isCurrent = favourite.chatId == 0L && favourite.fileId == track.fileId,
+                        )
+                    },
+                onClose = { viewModel.onEvent(ProfileMusicEvent.ClosePlayer) },
+                onPlayPause = { viewModel.onEvent(ProfileMusicEvent.TogglePlay) },
+                onPrevious = { viewModel.onEvent(ProfileMusicEvent.Previous) },
+                onNext = { viewModel.onEvent(ProfileMusicEvent.Next) },
+                onSeek = { viewModel.onEvent(ProfileMusicEvent.Seek(it)) },
+                onCycleMode = { viewModel.onEvent(ProfileMusicEvent.CycleMode) },
+                onToggleFavourite = { viewModel.onEvent(ProfileMusicEvent.ToggleFavourite) },
+                onPlayQueue = { viewModel.onEvent(ProfileMusicEvent.Play(it)) },
+                onPlayFavourite = { viewModel.onEvent(ProfileMusicEvent.PlayFavourite(it)) },
+                onRemoveFavourite = { viewModel.onEvent(ProfileMusicEvent.RemoveFavourite(it)) },
+            )
+        }
+    }
     if (content.sheetOpen) {
         ProfileMusicSheet(content, pickerMissing, viewModel::onEvent, pickSong)
     }
@@ -166,7 +220,11 @@ private fun PlayerRow(
                         onEvent(ProfileMusicEvent.OpenSheet)
                     }.semantics { contentDescription = openPlaylist },
         )
-        Column(Modifier.weight(1f)) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clickable { onEvent(ProfileMusicEvent.OpenPlayer) },
+        ) {
             Text(
                 text = track.title,
                 style = MaterialTheme.typography.titleSmall.userContent,

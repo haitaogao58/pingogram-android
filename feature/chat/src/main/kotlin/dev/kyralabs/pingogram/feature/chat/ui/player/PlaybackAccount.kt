@@ -8,6 +8,7 @@ import dev.kyralabs.pingogram.core.domain.model.MessageSender
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
 import dev.kyralabs.pingogram.core.domain.repository.DeviceAccountsRepository
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
+import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
 import dev.kyralabs.pingogram.core.domain.repository.SharedMediaRepository
 import dev.kyralabs.pingogram.core.domain.repository.UserRepository
 import dev.kyralabs.pingogram.core.ui.text.UiText
@@ -33,6 +34,9 @@ internal class PlaybackAccount(
     val media: () -> SharedMediaRepository,
     val origin: suspend (Message) -> MessageOrigin,
     val ends: () -> Flow<Unit>,
+    /** Stage 8.9: fetches a favourite's message in its own chat; the active account's slot keys favourites. */
+    val messages: () -> MessageRepository,
+    val activeSlot: suspend () -> Int,
 )
 
 /**

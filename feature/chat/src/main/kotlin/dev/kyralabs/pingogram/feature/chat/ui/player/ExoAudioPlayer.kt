@@ -14,10 +14,15 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import dagger.hilt.android.qualifiers.ApplicationContext
+import dev.kyralabs.pingogram.core.domain.repository.FileStreamRepository
+import dev.kyralabs.pingogram.core.ui.media.TdlibDataSource
 import java.io.File
 import javax.inject.Inject
+import javax.inject.Provider
 
 /**
  * [AudioPlayer] on Media3's [ExoPlayer], playing files TDLib has downloaded (no network module).
@@ -49,6 +54,7 @@ internal class ExoAudioPlayer
         @param:ApplicationContext private val context: Context,
         private val raiseToListen: RaiseToListen,
         private val skipSilence: SkipSilence,
+        private val streams: Provider<FileStreamRepository>,
     ) : AudioPlayer {
         private val mainHandler = Handler(Looper.getMainLooper())
 
@@ -169,6 +175,19 @@ internal class ExoAudioPlayer
             path: String,
             kind: AudioKind,
             positionMillis: Long,
+        ) = playUri(Uri.fromFile(File(path)), kind, positionMillis)
+
+        /** Stage 8.9: music streams through [TdlibDataSource], as profile music already did. */
+        override fun playStream(
+            fileId: Int,
+            kind: AudioKind,
+            positionMillis: Long,
+        ) = playUri(TdlibDataSource.uriOf(fileId), kind, positionMillis)
+
+        private fun playUri(
+            uri: Uri,
+            kind: AudioKind,
+            positionMillis: Long,
         ) {
             val generation = ++generation
             clock = PlaybackClock.startingAt(positionMillis, SystemClock.elapsedRealtime())
@@ -192,7 +211,7 @@ internal class ExoAudioPlayer
                 player.skipSilenceEnabled = kind == AudioKind.Speech && skipSilence.enabled
                 player.setPlaybackSpeed(if (kind == AudioKind.Speech) speed else 1f)
                 player.setVideoSurface(videoSurface)
-                player.setMediaItem(MediaItem.fromUri(Uri.fromFile(File(path))), positionMillis)
+                player.setMediaItem(MediaItem.fromUri(uri), positionMillis)
                 player.prepare()
                 // A voice message plays once it has the focus; SpeechFocus shows a refusal as a pause.
                 if (kind != AudioKind.Speech || speechFocus?.request() != false) player.play()
@@ -249,6 +268,11 @@ internal class ExoAudioPlayer
             val player =
                 ExoPlayer
                     .Builder(context)
+                    .setMediaSourceFactory(
+                        DefaultMediaSourceFactory(
+                            DefaultDataSource.Factory(context, TdlibDataSource.Factory(streams.get())),
+                        ),
+                    )
                     .setHandleAudioBecomingNoisy(true)
                     .build()
                     .apply { addListener(playerListener) }

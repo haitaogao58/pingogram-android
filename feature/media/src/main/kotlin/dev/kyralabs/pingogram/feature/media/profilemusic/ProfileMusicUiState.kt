@@ -3,6 +3,8 @@ package dev.kyralabs.pingogram.feature.media.profilemusic
 import androidx.compose.runtime.Immutable
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.domain.model.Audio
+import dev.kyralabs.pingogram.core.domain.repository.MusicFavourite
+import dev.kyralabs.pingogram.core.domain.repository.MusicPlayMode
 import dev.kyralabs.pingogram.feature.media.storyalbum.AlbumPicture
 import dev.kyralabs.pingogram.feature.media.storyalbum.AlbumPictureFile
 import kotlinx.collections.immutable.ImmutableList
@@ -34,6 +36,10 @@ sealed interface ProfileMusicUiState {
         val message: DomainError? = null,
         val cannotPlay: Boolean = false,
         val sheetOpen: Boolean = false,
+        /** Stage 8.9: the vinyl player dialog, its mode and this account's favourites. */
+        val playerOpen: Boolean = false,
+        val mode: MusicPlayMode = MusicPlayMode.ListLoop,
+        val favourites: ImmutableList<MusicFavourite> = persistentListOf(),
     ) : ProfileMusicUiState {
         val currentTrack: MusicTrack? get() = tracks.getOrNull(current)
     }
@@ -56,6 +62,24 @@ sealed interface ProfileMusicEvent {
     data object TogglePlay : ProfileMusicEvent
 
     data object Next : ProfileMusicEvent
+
+    data object Previous : ProfileMusicEvent
+
+    data object OpenPlayer : ProfileMusicEvent
+
+    data object ClosePlayer : ProfileMusicEvent
+
+    data object CycleMode : ProfileMusicEvent
+
+    data object ToggleFavourite : ProfileMusicEvent
+
+    data class PlayFavourite(
+        val index: Int,
+    ) : ProfileMusicEvent
+
+    data class RemoveFavourite(
+        val index: Int,
+    ) : ProfileMusicEvent
 
     /** Plays song [index] from its start. */
     data class Play(

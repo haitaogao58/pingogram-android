@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.kyralabs.pingogram.core.ui.link.rememberAppUriHandler
+import dev.kyralabs.pingogram.core.ui.music.MusicPlayerRequests
 import dev.kyralabs.pingogram.core.ui.text.errorMessage
 import dev.kyralabs.pingogram.core.ui.text.isDebuggable
 import dev.kyralabs.pingogram.core.ui.text.resolve
@@ -59,6 +60,7 @@ internal fun ChatInfoRoute(
                 onOpenMedia = { chatId, messageId -> currentNavigation.onOpenMedia(chatId, messageId) },
                 onOpenMessage = { chatId, messageId -> currentNavigation.onOpenMessage(chatId, messageId) },
                 onOpenUrl = { url -> runCatching { uriHandler.openUri(url) } },
+                onPlayMusic = { chatId, messageId -> MusicPlayerRequests.play(chatId, messageId) },
             )
         }
     ChatInfoEffects(viewModel.effects, snackbarHostState, navigation)

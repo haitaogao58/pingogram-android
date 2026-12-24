@@ -25,6 +25,16 @@ interface AudioPlayer {
         positionMillis: Long,
     )
 
+    /**
+     * Stage 8.9: plays TDLib file [fileId] streamed as it downloads (music), from [positionMillis]; a seek into
+     * what is not downloaded yet downloads from there. Players without streaming ignore it.
+     */
+    fun playStream(
+        fileId: Int,
+        kind: AudioKind,
+        positionMillis: Long,
+    ) {}
+
     fun pause()
 
     /** Plays on from where [pause] stopped. */

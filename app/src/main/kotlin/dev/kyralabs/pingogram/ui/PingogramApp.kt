@@ -81,6 +81,7 @@ import dev.kyralabs.pingogram.feature.auth.ui.AuthProgressScreen
 import dev.kyralabs.pingogram.feature.calls.navigation.navigateToRecentCalls
 import dev.kyralabs.pingogram.feature.chat.navigation.navigateToBookmarks
 import dev.kyralabs.pingogram.feature.chat.navigation.navigateToPinnedMessages
+import dev.kyralabs.pingogram.feature.chat.ui.nowplaying.MusicPlayerHost
 import dev.kyralabs.pingogram.feature.chat.ui.pinned.LocalPinnedMessagesLauncher
 import dev.kyralabs.pingogram.feature.chat.ui.share.ShareInbox
 import dev.kyralabs.pingogram.feature.chats.navigation.GlobalSearchState
@@ -361,6 +362,8 @@ fun PingogramApp(
                                 modifier = Modifier.align(Alignment.BottomCenter),
                             )
                         }
+                        // Stage 8.9: the full-screen vinyl music player over everything.
+                        MusicPlayerHost()
                         LinkHandling(
                             links = links,
                             uiState = uiState,

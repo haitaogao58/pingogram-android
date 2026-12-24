@@ -178,7 +178,13 @@ private fun LazyGridScope.itemsWithMore(
                 FileRow(
                     item = item,
                     shapes = ListItemDefaults.segmentedShapes(rowIndices[index], rows),
-                    onClick = { actions.onOpenMessage(chatId, item.messageId) },
+                    onClick = {
+                        if (item.kind == FileKind.Music) {
+                            actions.onPlayMusic(chatId, item.messageId)
+                        } else {
+                            actions.onOpenMessage(chatId, item.messageId)
+                        }
+                    },
                     onShowInChat = { actions.onOpenMessage(chatId, item.messageId) },
                     modifier = Modifier.padding(horizontal = margin).animateItem(this, motion),
                 )
