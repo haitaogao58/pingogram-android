@@ -292,7 +292,7 @@ private fun PhotosFilterMenu(
                         },
                         shape = MenuDefaults.itemShape(index, PhotoFilters.size).shape,
                         leadingIcon = { Icon(painter = painterResource(icon), contentDescription = null) },
-                        trailingIcon =
+                        trailingContent =
                             if (isCurrent) {
                                 { Icon(painter = painterResource(UiR.drawable.ic_check), contentDescription = null) }
                             } else {
