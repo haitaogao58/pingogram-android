@@ -71,6 +71,7 @@ import dev.kyralabs.pingogram.core.ui.component.sidesOnly
 import dev.kyralabs.pingogram.core.ui.component.withTop
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
+import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
@@ -178,15 +179,21 @@ internal fun ChatListScreen(
     // samples it too instead of recording the whole body a second time.
     val listBackdrop = rememberGlassBackdrop()
     // Stage 8.6 (owner correction: 我说的不是对话栏, 对话栏后面的极光
-    // 背景去掉, 对话栏肯定要液态玻璃): only the main chat list page
-    // drops the aurora/custom-wallpaper background for a solid theme
-    // surface (pure white in light, pure dark in dark). Its glass rows
-    // must sample that same solid scene, not the shell's recorded
-    // aurora, so the page records its own solid backdrop below and
-    // provides it to everything on the page. The archive (same screen,
-    // pushed destination) and every other page keep the aurora and the
-    // shell backdrop untouched.
-    val solidPage = state.kind == ChatListKind.Chats
+    // 背景去掉, 对话栏肯定要液态玻璃): the main chat list page drops
+    // the default aurora gradient/arcs behind its glass rows.
+    // Stage 8.8 (owner: 还是死掉的状态呢, 可是我设置了全局壁纸了呀):
+    // a user-set global wallpaper is not the aurora — with one set the
+    // page shows it exactly like the contacts page (glassAuroraBackground
+    // draws the custom image, rows sample the shell's recorded wallpaper
+    // backdrop, sheet keeps the thin veil, list recording carries the
+    // wallpaper), so the glass refracts the wallpaper and stays alive.
+    // Only with no global wallpaper does the page fall back to the
+    // solid theme surface (pure white in light, pure dark in dark) and
+    // record its own solid backdrop for the rows to sample. The archive
+    // (same screen, pushed destination) and every other page are
+    // untouched either way. backgroundUri is snapshot state, so setting
+    // or clearing the wallpaper recomposes this page at once.
+    val solidPage = state.kind == ChatListKind.Chats && GlassSettings.backgroundUri == null
     val pageSurface = MaterialTheme.colorScheme.surface
     val pageBackdrop = rememberGlassBackdrop()
     val inheritedBackdrop = LocalGlassBackdrop.current
@@ -198,11 +205,12 @@ internal fun ChatListScreen(
     // the NavHost left this destination transparent, so while NavHost
     // composed the incoming and outgoing tabs together the old tab
     // showed through the gaps and thin sheet veil as a ghost. Stage
-    // 8.6: on the main chat list that opaque root is the solid theme
-    // surface instead of the aurora — no gradient, no arcs, no custom
-    // wallpaper behind the rows — and the recorded solid layer inside
-    // it is what the page's liquid glass refracts. The archive keeps
-    // the shared aurora root and the shell's background recording.
+    // 8.6/8.8: on the main chat list with no global wallpaper that
+    // opaque root is the solid theme surface instead of the aurora —
+    // no gradient, no arcs — and the recorded solid layer inside it is
+    // what the page's liquid glass refracts. With a global wallpaper
+    // (and on the archive) the root is the shared aurora/wallpaper
+    // background and the glass samples the shell's recording of it.
     Box(if (solidPage) modifier.background(pageSurface) else modifier.glassAuroraBackground()) {
         if (solidPage) {
             // The solid scene the rows refract: recorded full-page at
@@ -357,15 +365,18 @@ private fun ChatListBody(
     val showsTabs = uiState.kind == ChatListKind.Chats && uiState.folderTabs.isNotEmpty()
     val tabsAtBottom = LocalChatSwipes.current.folderTabsAtBottom
     val folderBar = remember { FolderBarSpace() }
-    val solidPage = uiState.kind == ChatListKind.Chats
+    // Stage 8.8: solid only when no global wallpaper is set (see
+    // ChatListScreen); with one, sheet/recording match the archive.
+    val solidPage = uiState.kind == ChatListKind.Chats && GlassSettings.backgroundUri == null
     val pageSurface = MaterialTheme.colorScheme.surface
     ContentSheet(
         innerPadding.withTop(0.dp),
         Modifier.consumeWindowInsets(innerPadding),
-        // Stage 8.6: on the main chat list the sheet is the solid
-        // theme surface itself — the gaps between the glass rows show
-        // pure surface, no aurora gradient or arcs. The archive keeps
-        // the stage 4.4 thin veil over its aurora.
+        // Stage 8.6/8.8: on the main chat list with no global
+        // wallpaper the sheet is the solid theme surface itself — the
+        // gaps between the glass rows show pure surface, no aurora
+        // gradient or arcs. With a wallpaper (and on the archive) the
+        // stage 4.4 thin veil lets it show through the gaps.
         color = if (solidPage) pageSurface else MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
         surround = if (solidPage) pageSurface else Color.Transparent,
     ) { sheetPadding ->
@@ -397,11 +408,13 @@ private fun ChatListBody(
                 // Stage 2.6: the list is recorded; the folder bar floats over
                 // it as a sibling sampling that recording, so rows bend at
                 // its rim while scrolling (the floating bar's relationship).
-                // Stage 8.6: the recorded list the folder bar, header
-                // buttons and selection toolbar refract sits on the
-                // solid surface on the main list (glassContentSource
-                // would paint the aurora back into the recording and
-                // into the gaps); the archive keeps the aurora source.
+                // Stage 8.6/8.8: the recorded list the folder bar,
+                // header buttons and selection toolbar refract sits on
+                // the solid surface on the main list when no global
+                // wallpaper is set (glassContentSource would paint the
+                // aurora back into the recording and into the gaps);
+                // with a wallpaper (and on the archive) the recording
+                // carries the wallpaper via glassContentSource.
                 Box(
                     Modifier
                         .fillMaxSize()
