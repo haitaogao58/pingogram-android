@@ -790,7 +790,7 @@ private suspend fun Session.lookAround(
     kind: SharedMediaKind,
 ) = coroutineScope {
     val media = account.media()
-    val chatId = this.chatId
+    val chatId = this@lookAround.chatId
     val topic = owner.topic
     val from = async { account.origin(message) }
     val older = async { media.nextTo(chatId, kind, messageId, newer = false, topic).getOrNull() }

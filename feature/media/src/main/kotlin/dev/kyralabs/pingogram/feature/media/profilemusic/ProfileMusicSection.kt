@@ -102,7 +102,7 @@ fun ProfileMusicSection(
     }
     ProfileMusicContent(content, viewModel.progress, viewModel::onEvent, pickSong, modifier)
     if (content.playerOpen && content.currentTrack != null) {
-        val track = content.currentTrack
+        val track = content.currentTrack ?: return
         androidx.compose.ui.window.Dialog(
             onDismissRequest = { viewModel.onEvent(ProfileMusicEvent.ClosePlayer) },
             properties =
@@ -171,7 +171,7 @@ internal fun ProfileMusicContent(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val track = content.currentTrack
+    val track = content.currentTrack ?: return
     Surface(
         modifier = modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
         shape = MaterialTheme.shapes.extraLarge,
