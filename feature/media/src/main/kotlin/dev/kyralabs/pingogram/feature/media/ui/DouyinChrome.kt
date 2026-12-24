@@ -99,7 +99,10 @@ internal fun DouyinChrome(
     // Stage 7.8 刷视频：feed 自带顶栏（返回 + 顺序/随机切换），chrome 不再画返回钮，
     // ···菜单也不给「切换到原版」（feed 只有抖音版一种形态）。
     feedMode: Boolean = false,
+    // Stage 8.0 双指清屏：全部 chrome 不画，只剩覆盖层的暂停/倍速保留钮。
+    clearScreen: Boolean = false,
 ) {
+    if (clearScreen) return
     val item = content.current
     Box(modifier.fillMaxSize()) {
         // 底部渐变压暗，左下文案在亮图上可读（非描边/假高光，只是抖音同款 scrim）。

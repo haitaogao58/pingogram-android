@@ -35,7 +35,7 @@ import java.text.NumberFormat
  * The speeds a video plays at in the viewer (board 25, owner decision 2026-11-15: chosen from More, a chip among the
  * controls while not 1×), slowest first.
  */
-internal val PlaybackSpeeds = listOf(0.5f, 1f, 1.25f, 1.5f, 2f)
+internal val PlaybackSpeeds = listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 2f, 2.5f, 3f)
 
 /** "1.5×", in the digits and decimal separator of the current language. */
 @Composable

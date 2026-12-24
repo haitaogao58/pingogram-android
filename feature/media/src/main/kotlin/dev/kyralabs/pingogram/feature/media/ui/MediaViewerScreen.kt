@@ -170,6 +170,8 @@ internal fun MediaViewerScreen(
         val zoomed by remember(zoom) { derivedStateOf { zoom.isZoomed } }
         val commentsOpen = content != null && content.comments !is MediaCommentsState.Closed
         var moreOpen by remember { mutableStateOf(false) }
+        // Stage 8.0 双指清屏 + 长按两侧调速锁定（与刷视频流共用覆盖层）。
+        val immersive = rememberDouyinImmersiveState()
         val toastScope = rememberCoroutineScope()
         val toast: (String) -> Unit = remember(snackbarHostState, toastScope) {
             { message -> toastScope.launch { snackbarHostState.showSnackbar(message) } }
@@ -255,14 +257,21 @@ internal fun MediaViewerScreen(
                     // 抖音版：无下滑关闭/上滑 PiP（返回箭头 + 系统返回退出，PiP 走小按钮）；
                     // 评论抽屉/···菜单打开时锁翻页（竖滑+横滑），抽屉/菜单手势不误触 pager。
                     CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
-                      Box(Modifier.fillMaxSize()) {
+                      // Stage 8.0 手势挂祖先 Box（sibling 全屏命中会饿死 pager/按钮）。
+                      val immersiveGestures = rememberDouyinImmersiveGestures(
+                          enabled = content.current.media is ViewerMedia.Clip && !commentsOpen && !moreOpen,
+                          currentSpeed = content.actions.speed,
+                          onEvent = onEvent,
+                          state = immersive,
+                      )
+                      Box(Modifier.fillMaxSize().then(immersiveGestures)) {
                         Box(Modifier.fillMaxSize().glassBackdropSource(mediaBackdrop)) {
                             ViewerContent(
                                 state, chrome, zoom, onEvent, surface, Modifier.fillMaxSize(), dragOut,
                                 douyin = true,
                                 pagingEnabled = !commentsOpen && !moreOpen,
                                 onDoubleTapHeart = onDoubleTapHeart,
-                                onLongPress = { moreOpen = true },
+                                onLongPress = { if (immersive.adjustingSpeed == null) moreOpen = true },
                             )
                         }
                         DouyinChrome(
@@ -276,9 +285,11 @@ internal fun MediaViewerScreen(
                             onMoreOpenChange = { moreOpen = it },
                             onOpenProfile = onOpenProfile,
                             onOpenChatInfo = onOpenChatInfo,
+                            clearScreen = immersive.clearScreen,
                         )
+                        DouyinImmersiveOverlay(content = content, onEvent = onEvent, state = immersive)
                         AnimatedVisibility(
-                            visible = heartBurstVisible,
+                            visible = heartBurstVisible && !immersive.clearScreen,
                             enter = scaleIn(initialScale = 0.4f) + fadeIn(),
                             exit = fadeOut(),
                             modifier = Modifier.align(Alignment.Center),
@@ -311,7 +322,7 @@ internal fun MediaViewerScreen(
                 }
             }
             CompositionLocalProvider(LocalGlassBackdrop provides mediaBackdrop) {
-                ViewerZoomIndicator(zoom, visible = chrome.visible)
+                ViewerZoomIndicator(zoom, visible = chrome.visible && !immersive.clearScreen)
             }
         }
         if (content != null) ViewerDialogs(content, onEvent)

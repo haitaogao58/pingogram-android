@@ -96,6 +96,10 @@ import dev.kyralabs.pingogram.core.ui.theme.PingogramDarkTheme
 import dev.kyralabs.pingogram.feature.media.R
 import dev.kyralabs.pingogram.feature.media.pip.VideoPipActivity
 import dev.kyralabs.pingogram.feature.media.ui.DouyinChrome
+import dev.kyralabs.pingogram.feature.media.ui.DouyinImmersiveOverlay
+import dev.kyralabs.pingogram.feature.media.ui.ViewerMedia
+import dev.kyralabs.pingogram.feature.media.ui.rememberDouyinImmersiveGestures
+import dev.kyralabs.pingogram.feature.media.ui.rememberDouyinImmersiveState
 import dev.kyralabs.pingogram.feature.media.ui.LocalCachedImages
 import dev.kyralabs.pingogram.feature.media.ui.LocalFileProgress
 import dev.kyralabs.pingogram.feature.media.ui.MediaCommentsDrawer
@@ -208,11 +212,23 @@ internal fun VideoFeedScreen(
     PingogramDarkTheme {
         val backdrop = rememberGlassBackdrop()
         var moreOpen by remember { mutableStateOf(false) }
+        // Stage 8.0 双指清屏 + 长按两侧调速锁定（与媒体抖音版共用覆盖层）。
+        val immersive = rememberDouyinImmersiveState()
         val toastScope = rememberCoroutineScope()
         val toast: (String) -> Unit = remember(snackbarHostState, toastScope) {
             { message -> toastScope.launch { snackbarHostState.showSnackbar(message) } }
         }
-        Box(modifier.fillMaxSize().background(Color.Black)) {
+        // Stage 8.0 手势挂祖先 Box（sibling 全屏命中会饿死 pager/按钮）。
+        val readyContent = (state.phase as? VideoFeedUiState.Phase.Ready)?.content
+        val immersiveGestures = rememberDouyinImmersiveGestures(
+            enabled = readyContent != null &&
+                readyContent.current.media is ViewerMedia.Clip &&
+                readyContent.comments is MediaCommentsState.Closed && !moreOpen,
+            currentSpeed = readyContent?.actions?.speed ?: 1f,
+            onEvent = onEvent,
+            state = immersive,
+        )
+        Box(modifier.fillMaxSize().background(Color.Black).then(immersiveGestures)) {
             CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 when (val phase = state.phase) {
                     VideoFeedUiState.Phase.Loading -> FeedLoadingCapsule(Modifier.align(Alignment.Center))
@@ -252,7 +268,7 @@ internal fun VideoFeedScreen(
                                     heartBurstKey++
                                     if (!content.current.heartChosen) onEvent(MediaViewerEvent.ToggleHeart)
                                 },
-                                onLongPress = { moreOpen = true },
+                                onLongPress = { if (immersive.adjustingSpeed == null) moreOpen = true },
                                 videoSurface = videoSurface,
                             )
                         }
@@ -268,9 +284,11 @@ internal fun VideoFeedScreen(
                             onOpenProfile = onOpenProfile,
                             onOpenChatInfo = onOpenChatInfo,
                             feedMode = true,
+                            clearScreen = immersive.clearScreen,
                         )
+                        DouyinImmersiveOverlay(content = content, onEvent = onEvent, state = immersive)
                         AnimatedVisibility(
-                            visible = heartBurstVisible,
+                            visible = heartBurstVisible && !immersive.clearScreen,
                             enter = scaleIn(initialScale = 0.4f) + fadeIn(),
                             exit = fadeOut(),
                             modifier = Modifier.align(Alignment.Center),
@@ -302,7 +320,7 @@ internal fun VideoFeedScreen(
                         }
                     }
                 }
-                FeedTopBar(
+                if (!immersive.clearScreen) FeedTopBar(
                     random = state.random,
                     onRandomChange = onRandomChange,
                     onBack = onBack,
