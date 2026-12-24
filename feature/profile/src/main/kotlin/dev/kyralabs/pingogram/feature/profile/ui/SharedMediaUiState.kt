@@ -34,10 +34,15 @@ sealed interface SharedMediaContent {
         val error: DomainError,
     ) : SharedMediaContent
 
-    /** The items loaded so far, newest first, and whether more can load ([more]). */
+    /**
+     * The items loaded so far, newest first, whether more can load ([more]), and about how many the chat holds of
+     * the kind in all ([totalCount], TDLib's count; null while it does not know): what the fast-scroll bar
+     * (stage 8.2) measures its thumb against while pages are still loading.
+     */
     data class Items(
         val items: ImmutableList<SharedMediaItem>,
         val more: MoreMedia = MoreMedia.None,
+        val totalCount: Int? = null,
     ) : SharedMediaContent
 }
 

@@ -300,6 +300,22 @@ private fun ProfileGrid(
                 )
             }
         }
+        // The shared media's fast-scroll bar (stage 8.2), at the grid's right edge below the bar.
+        if (withMedia && page.stories?.selected != true) {
+            SharedMediaScrollbar(
+                gridState = gridState,
+                media = page.media,
+                onEvent = page.onMediaEvent,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(
+                            top = innerPadding.calculateTopPadding() + spacing.small,
+                            bottom = innerPadding.calculateBottomPadding() + spacing.small,
+                            end = spacing.extraSmall,
+                        ),
+            )
+        }
     }
 }
 

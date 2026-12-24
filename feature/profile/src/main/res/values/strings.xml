@@ -188,6 +188,14 @@
     <string name="profile_media_show_full_link">Show full link</string>
     <string name="profile_media_copy_file_name">Copy file name</string>
     <string name="profile_media_copy_link">Copy link</string>
+    <string name="profile_media_filter_all">All</string>
+    <string name="profile_media_filter_videos">Videos only</string>
+    <string name="profile_media_filter_photos">Photos only</string>
+    <string name="profile_media_photos_videos_only">Photos and videos · Videos</string>
+    <string name="profile_media_photos_photos_only">Photos and videos · Photos</string>
+    <string name="profile_media_empty_videos">No videos</string>
+    <string name="profile_media_empty_photos_only">No photos</string>
+    <string name="profile_media_scrollbar">Fast scroll</string>
 
     <!-- Group and channel info (REQUIREMENTS.md FR-P3, FR-P4) -->
     <!-- Spoken by screen readers for the progress indicator while a page loads. -->

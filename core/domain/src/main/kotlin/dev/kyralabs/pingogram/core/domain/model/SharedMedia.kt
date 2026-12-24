@@ -4,11 +4,17 @@ import kotlinx.collections.immutable.ImmutableList
 
 /**
  * The kinds of message a profile's shared media lists (`REQUIREMENTS.md` FR-P2, `SharedMediaRepository`), each one of
- * TDLib's search filters: photos and videos together (an album mixes them), files, links, voice messages, music and
- * GIFs.
+ * TDLib's search filters: photos and videos together (an album mixes them), or either alone when the tab's filter
+ * (stage 8.2) narrows it, files, links, voice messages, music and GIFs.
  */
 enum class SharedMediaKind {
     PhotosAndVideos,
+
+    /** Only photos: the photos-and-videos tab filtered (stage 8.2). */
+    Photos,
+
+    /** Only videos: the photos-and-videos tab filtered (stage 8.2). */
+    Videos,
     Files,
     Links,
     Voice,

@@ -18,7 +18,8 @@ import javax.inject.Inject
 
 /**
  * [SharedMediaRepository] on TDLib's `searchChatMessages` with the search filter of each [SharedMediaKind]
- * (`searchMessagesFilterPhotoAndVideo`, `…Document`, `…Url`, `…VoiceNote`, `…Audio`, `…Animation`). TDLib answers from
+ * (`searchMessagesFilterPhotoAndVideo`, `…Photo`, `…Video`, `…Document`, `…Url`, `…VoiceNote`, `…Audio`,
+ * `…Animation`). TDLib answers from
  * its message database where that holds the chat's messages of the kind (always in secret chats, which the server
  * cannot search), else from the server; it pages by `next_from_message_id`, which is 0 after the last page, and finds
  * a message's newer neighbours with a negative offset. Nothing is cached, so it is no `TdlibUpdateCache`.
@@ -95,6 +96,8 @@ class TdlibSharedMediaRepository
 private fun SharedMediaKind.filter(): TdApi.SearchMessagesFilter =
     when (this) {
         SharedMediaKind.PhotosAndVideos -> TdApi.SearchMessagesFilterPhotoAndVideo()
+        SharedMediaKind.Photos -> TdApi.SearchMessagesFilterPhoto()
+        SharedMediaKind.Videos -> TdApi.SearchMessagesFilterVideo()
         SharedMediaKind.Files -> TdApi.SearchMessagesFilterDocument()
         SharedMediaKind.Links -> TdApi.SearchMessagesFilterUrl()
         SharedMediaKind.Voice -> TdApi.SearchMessagesFilterVoiceNote()
@@ -109,8 +112,11 @@ private fun SharedMediaKind.filter(): TdApi.SearchMessagesFilter =
 private fun Message.isOf(kind: SharedMediaKind): Boolean {
     if (kind == SharedMediaKind.Links) return true
     return when (val content = content) {
-        is MessageContent.Photo -> kind == SharedMediaKind.PhotosAndVideos && !content.isSecret
-        is MessageContent.Video -> kind == SharedMediaKind.PhotosAndVideos && !content.isSecret
+        is MessageContent.Photo ->
+            (kind == SharedMediaKind.PhotosAndVideos || kind == SharedMediaKind.Photos) && !content.isSecret
+
+        is MessageContent.Video ->
+            (kind == SharedMediaKind.PhotosAndVideos || kind == SharedMediaKind.Videos) && !content.isSecret
         is MessageContent.Animation -> kind == SharedMediaKind.Gifs && !content.isSecret
         is MessageContent.Document -> kind == SharedMediaKind.Files
         is MessageContent.VoiceNote -> kind == SharedMediaKind.Voice

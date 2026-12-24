@@ -177,6 +177,14 @@
     <string name="profile_media_show_full_link">显示完整链接</string>
     <string name="profile_media_copy_file_name">复制文件名</string>
     <string name="profile_media_copy_link">复制链接</string>
+    <string name="profile_media_filter_all">全部</string>
+    <string name="profile_media_filter_videos">仅视频</string>
+    <string name="profile_media_filter_photos">仅图片</string>
+    <string name="profile_media_photos_videos_only">照片和视频 · 视频</string>
+    <string name="profile_media_photos_photos_only">照片和视频 · 图片</string>
+    <string name="profile_media_empty_videos">没有视频</string>
+    <string name="profile_media_empty_photos_only">没有图片</string>
+    <string name="profile_media_scrollbar">快速滚动</string>
     <!-- Group and channel info (REQUIREMENTS.md FR-P3, FR-P4) -->
     <!-- Spoken by screen readers for the progress indicator while a page loads. -->
     <string name="chat_info_loading">正在加载</string>

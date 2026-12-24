@@ -130,6 +130,7 @@ internal class ProfileSharedMedia(
         val nextFromMessageId: Long = 0,
         val isLoading: Boolean = false,
         val endReached: Boolean = false,
+        val totalCount: Int? = null,
         val firstError: DomainError? = null,
         val moreError: DomainError? = null,
     ) {
@@ -144,6 +145,7 @@ internal class ProfileSharedMedia(
                     copy(
                         messages = messages.addingAll(added),
                         nextFromMessageId = page.value.nextFromMessageId,
+                        totalCount = page.value.totalCount ?: totalCount,
                         isLoading = false,
                         endReached = page.value.nextFromMessageId == 0L || added.isEmpty(),
                     )
@@ -168,7 +170,7 @@ internal class ProfileSharedMedia(
             items.isEmpty() && endReached -> SharedMediaContent.Empty
 
             // Messages that show nothing (no link after all) leave the list empty; it asks for more at once.
-            else -> SharedMediaContent.Items(items.toImmutableList(), more())
+            else -> SharedMediaContent.Items(items.toImmutableList(), more(), totalCount)
         }
     }
 

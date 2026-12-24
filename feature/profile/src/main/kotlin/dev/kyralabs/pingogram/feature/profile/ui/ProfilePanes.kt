@@ -202,5 +202,21 @@ private fun SharedMediaPaneBody(
                 stories = stories,
             )
         }
+        // The shared media's fast-scroll bar (stage 8.2), at the pane grid's right edge.
+        if (stories?.selected != true) {
+            SharedMediaScrollbar(
+                gridState = gridState,
+                media = media,
+                onEvent = onMediaEvent,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(
+                            top = innerPadding.calculateTopPadding() + MaterialTheme.spacing.small,
+                            bottom = innerPadding.calculateBottomPadding() + MaterialTheme.spacing.small,
+                            end = MaterialTheme.spacing.extraSmall,
+                        ),
+            )
+        }
     }
 }

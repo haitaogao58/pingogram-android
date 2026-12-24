@@ -62,6 +62,7 @@ import dev.kyralabs.pingogram.feature.profile.ui.ProfileTopBar
 import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaActions
 import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaEvent
 import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaLoadMoreEffect
+import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaScrollbar
 import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaPane
 import dev.kyralabs.pingogram.feature.profile.ui.SharedMediaUiState
 import dev.kyralabs.pingogram.feature.profile.ui.StoriesTab
@@ -254,6 +255,22 @@ private fun ChatInfoGrid(
                     stories = page.stories,
                 )
             }
+        }
+        // The shared media's fast-scroll bar (stage 8.2), at the grid's right edge below the bar.
+        if (withMedia && page.stories?.selected != true) {
+            SharedMediaScrollbar(
+                gridState = gridState,
+                media = page.media,
+                onEvent = page.onMediaEvent,
+                modifier =
+                    Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(
+                            top = innerPadding.calculateTopPadding() + spacing.small,
+                            bottom = innerPadding.calculateBottomPadding() + spacing.small,
+                            end = spacing.extraSmall,
+                        ),
+            )
         }
     }
 }

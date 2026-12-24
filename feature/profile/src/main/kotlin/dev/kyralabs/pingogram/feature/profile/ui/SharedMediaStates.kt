@@ -152,6 +152,8 @@ private val SharedMediaKind.emptyTitle: Int
     get() =
         when (this) {
             SharedMediaKind.PhotosAndVideos -> R.string.profile_media_empty_photos
+            SharedMediaKind.Photos -> R.string.profile_media_empty_photos_only
+            SharedMediaKind.Videos -> R.string.profile_media_empty_videos
             SharedMediaKind.Files -> R.string.profile_media_empty_files
             SharedMediaKind.Links -> R.string.profile_media_empty_links
             SharedMediaKind.Voice -> R.string.profile_media_empty_voice
