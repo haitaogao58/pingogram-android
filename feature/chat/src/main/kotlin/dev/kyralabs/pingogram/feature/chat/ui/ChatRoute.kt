@@ -323,7 +323,7 @@ internal fun ConversationRoute(
         if (state.content is ChatContent.Content && !loggedFirstContent) {
             loggedFirstContent = true
             OpenChatLog.log(
-                "first-content kind=$topicKind items=${(state.content as? ChatContent.Content)?.items?.size ?: 0} " +
+                "first-content kind=$topicKind items=${state.content.items.size} " +
                     "elapsed=${System.currentTimeMillis() - routeStartedAt}ms",
             )
         }

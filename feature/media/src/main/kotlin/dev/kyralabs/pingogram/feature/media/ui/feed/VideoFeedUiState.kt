@@ -24,7 +24,7 @@ internal data class FeedKey(
  *   pager starts again at the first item instead of keeping a page of the run before.
  */
 @Immutable
-internal data class VideoFeedUiState(
+data class VideoFeedUiState(
     val random: Boolean = false,
     val session: Int = 0,
     val phase: Phase = Phase.Loading,
