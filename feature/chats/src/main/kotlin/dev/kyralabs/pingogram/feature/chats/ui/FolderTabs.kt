@@ -4,6 +4,7 @@ import androidx.compose.material3.MenuDefaults
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -57,10 +58,7 @@ import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
-import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
-import dev.kyralabs.pingogram.core.ui.glass.GlassTint
-import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.growInHorizontally
@@ -119,25 +117,14 @@ internal fun FolderTabs(
         remember(menu, canEditFolders, enabled, haptics, resources, onAction) {
             TabMenu(menu, canEditFolders, enabled, haptics, resources, onAction)
         }
-    // Stage 1: a liquid-glass capsule (was a solid surfaceContainerHigh pill, too flat in the
-    // owner's screenshot) — thin tint, sampled backdrop, highlight edge; the chips'
-    // containers are taller (48 dp) so the bar reads as a capsule, not a strip.
+    // Stage 8.5 (owner: 渐变半圆图层去掉, 直接纯色白底): the folder
+    // shell is a solid surface capsule, same as the chat rows below
+    // it — no aurora refraction, no tint veil, no rim.
     Box(
         modifier =
             modifier
                 .clip(CircleShape)
-                // Stage 4.3: the bar's 0.05 Surface tint over pale rows
-                // left the shell invisible and its labels low-contrast
-                // (owner recording). The shell takes the TopBar veil
-                // role (surface at 0.35) so row text refracting behind
-                // it is muted and labels read; still no grey edge, the
-                // outline is refraction + rim + bottom shade.
-                .canonicalGlass(
-                    shape = CircleShape,
-                    tint = GlassTint.TopBar,
-                    sampling = GlassSampling.Half,
-                    elevationHint = 1f,
-                ),
+                .background(MaterialTheme.colorScheme.surface, CircleShape),
     ) {
         Row(
             modifier =
@@ -275,23 +262,9 @@ private fun FolderButton(
                     if (selected) {
                         Modifier
                             .clip(CircleShape)
-                            .canonicalGlass(
-                                shape = CircleShape,
-                                // SelectedStrong (stage 4.3): the bar
-                                // indicator's Selected 0.32 over the
-                                // now-veiled shell read washed out; the
-                                // deeper role keeps the checked chip and
-                                // its label legible. Half tier, bottom
-                                // shade, single rim, no double edge.
-                                tint = GlassTint.SelectedStrong,
-                                // Stage 4.5: Fallback, not Half — the
-                                // shell already refracts the list at
-                                // Half; a second sampled lens inside it
-                                // doubled dispersion at the chip seam
-                                // (rainbow X artifact, owner screenshot).
-                                sampling = GlassSampling.Fallback,
-                                elevationHint = 1f,
-                            )
+                            // Stage 8.5: the selected chip is solid
+                            // secondaryContainer on the solid shell.
+                            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
                     } else {
                         Modifier
                     },

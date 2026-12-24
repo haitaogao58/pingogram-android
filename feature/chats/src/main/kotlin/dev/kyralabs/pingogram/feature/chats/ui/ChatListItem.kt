@@ -34,8 +34,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.component.Avatar
-import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
-import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.sticker.EmojiStatus
@@ -146,12 +144,11 @@ internal fun ChatListItem(
             shapes = listItemShapes(rounded = selected || open || dragged, segment = segment),
             colors = listItemColors(selected || open, grouped = segment != null),
             contentPadding = contentPadding,
-            // Stage 4.3 (owner: every conversation row liquid glass
-            // like the floating bar): Half-tier true refraction of the
-            // aurora backdrop; selected/open rows take the bar
-            // indicator's Selected tint role.
-            glassTint = if (selected || open) GlassTint.Selected else GlassTint.ChatRow,
-            glassSampling = GlassSampling.Half,
+            // Stage 8.5 (owner: 行下面的渐变半圆图层去掉, 直接纯色
+            // 白底): the row is a solid surface container now — no
+            // aurora refraction, no tint veil. Selected/open and the
+            // pinned group keep their opaque tonal containers.
+            solidContainer = true,
             content = headline,
         )
     } else {
@@ -165,9 +162,9 @@ internal fun ChatListItem(
             leadingContent = leading,
             trailingContent = trailing,
             supportingContent = supporting,
+            colors = listItemColors(selected = false, grouped = segment != null),
             contentPadding = contentPadding,
-            glassTint = GlassTint.ChatRow,
-            glassSampling = GlassSampling.Half,
+            solidContainer = true,
             content = headline,
         )
     }
@@ -180,10 +177,9 @@ internal fun ChatListItem(
  */
 @Composable
 internal fun rowInsets(): PaddingValues =
-    // Stage 4.4: rows are separate glass pieces over a visible aurora
-    // now, so the gaps around them carry the background: medium at the
-    // sides, 3 dp above/below (6 dp between rows) instead of the
-    // segmented hairline. Content padding shrinks by the same insets
+    // Rows are separate solid pieces (stage 8.5) with the background
+    // showing in the gaps: medium at the sides, 3 dp above/below
+    // (6 dp between rows). Content padding shrinks by the same insets
     // (insetContentPadding), so text stays where it was.
     PaddingValues(horizontal = MaterialTheme.spacing.medium, vertical = 3.dp)
 
@@ -203,10 +199,10 @@ internal fun insetContentPadding(insets: PaddingValues): PaddingValues {
 }
 
 /**
- * The list item's colors, or its selected colors in place of its resting ones. At rest its container is transparent:
- * it would be the sheet's own `surface` under it, and every row would fill its area once more in every frame of a
- * scroll. It fades in and out from the same color, so a row turning selected looks as it did over its opaque
- * container. A row being swiped draws its container itself ([ChatListItem]), at once.
+ * The list item's colors, or its selected colors in place of its resting ones. Stage 8.5: every state is an opaque
+ * solid container — resting `surface`, the pinned/community group `surfaceContainer`, selected/open the selected
+ * container — so no aurora gradient or arc shows through a row. A row being swiped draws its container itself
+ * ([ChatListItem]), at once.
  */
 @Composable
 internal fun listItemColors(
@@ -233,7 +229,9 @@ internal fun listItemColors(
         }
 
         else -> {
-            colors.copy(containerColor = colors.containerColor.copy(alpha = 0f), contentColor = colors.contentColor)
+            // Stage 8.5: resting rows are solid surface (pure white in
+            // the light theme, pure dark surface in the dark theme).
+            colors.copy(containerColor = MaterialTheme.colorScheme.surface, contentColor = colors.contentColor)
         }
     }
 }

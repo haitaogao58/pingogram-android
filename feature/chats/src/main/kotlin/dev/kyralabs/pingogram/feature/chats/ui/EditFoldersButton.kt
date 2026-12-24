@@ -1,7 +1,9 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -15,7 +17,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import dev.kyralabs.pingogram.core.ui.glass.GlassIconButton
 import dev.kyralabs.pingogram.feature.chats.R
 import dev.kyralabs.pingogram.core.ui.R as UiR
 
@@ -39,12 +40,12 @@ internal fun EditFoldersButton(
         state = rememberTooltipState(),
         modifier = modifier,
     ) {
-        // Stage 1: a liquid-glass circle matching the folder capsule.
-        GlassIconButton(
+        // Stage 8.5: plain icon button on the solid folder shell —
+        // no glass circle sampling the aurora behind it.
+        IconButton(
             onClick = onClick,
             enabled = enabled,
-            size = 40.dp,
-            modifier = Modifier.semantics { contentDescription = label },
+            modifier = Modifier.size(40.dp).semantics { contentDescription = label },
         ) {
             Icon(painter = painterResource(UiR.drawable.ic_tune), contentDescription = null)
         }

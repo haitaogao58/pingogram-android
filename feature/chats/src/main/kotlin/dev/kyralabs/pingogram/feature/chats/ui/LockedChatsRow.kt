@@ -13,8 +13,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import dev.kyralabs.pingogram.core.ui.component.Avatar
 import dev.kyralabs.pingogram.core.ui.component.LocalLockedChatsLauncher
-import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
-import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.sizes
@@ -40,9 +38,10 @@ internal fun LockedChatsRow(
         // Inset like the chats' rows ([ChatListItem]).
         modifier = modifier.padding(insets),
         enabled = enabled,
+        colors = listItemColors(selected = false),
         contentPadding = insetContentPadding(insets),
-        glassTint = GlassTint.ChatRow,
-        glassSampling = GlassSampling.Half,
+        // Stage 8.5: solid surface row, same as the chat rows.
+        solidContainer = true,
         leadingContent = {
             Avatar(
                 photo = null,
