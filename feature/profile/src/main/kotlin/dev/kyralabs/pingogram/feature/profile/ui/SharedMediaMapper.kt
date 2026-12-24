@@ -73,6 +73,7 @@ internal class SharedMediaMapper(
                     minithumbnail = content.photo.minithumbnail,
                     duration = null,
                     date = date,
+                    fileName = content.caption.text.takeIf { it.isNotBlank() },
                 )
             }
 
@@ -85,6 +86,7 @@ internal class SharedMediaMapper(
                     minithumbnail = content.video.minithumbnail,
                     duration = duration(content.video.duration),
                     date = date,
+                    fileName = fullName(content.video.fileName, content.caption.text),
                 )
             }
 
@@ -97,6 +99,7 @@ internal class SharedMediaMapper(
                     minithumbnail = content.animation.minithumbnail,
                     duration = null,
                     date = date,
+                    fileName = fullName(content.animation.fileName, content.caption.text),
                 )
             }
 
@@ -120,6 +123,7 @@ internal class SharedMediaMapper(
                     null,
                     document.file.size,
                     date,
+                    fileName = document.fileName.takeIf { it.isNotBlank() },
                 )
             }
 
@@ -139,6 +143,7 @@ internal class SharedMediaMapper(
                     },
                     audio.file.size,
                     date,
+                    fileName = fullName(audio.fileName, audio.title),
                 )
             }
 
@@ -172,6 +177,12 @@ internal class SharedMediaMapper(
             date = date,
         )
     }
+
+    /** The whole name to show on a long press (stage 7.9): the file's own, else [fallback]; null for neither. */
+    private fun fullName(
+        fileName: String,
+        fallback: String,
+    ): String? = fileName.ifBlank { fallback }.takeIf { it.isNotBlank() }
 
     private fun date(epochSeconds: Long): String {
         val dateTime = Instant.ofEpochSecond(epochSeconds).atZone(zone)

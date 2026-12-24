@@ -850,6 +850,13 @@ fun GlassMaterialSegmentedListItem(
         supportingContent = supportingContent,
         colors = colors.copy(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
         contentPadding = contentPadding,
+        interactionSource = interactionSource,
+        verticalAlignment = verticalAlignment,
+        // Stage 7.9: onLongClick was declared but never forwarded, so every
+        // long press on a segmented row (member menu, copy phone, shared
+        // media) was silently dropped.
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         content = content,
     )
 }
@@ -894,6 +901,13 @@ fun GlassMaterialSegmentedListItem(
             selectedContainerColor = Color.Transparent,
         ),
         contentPadding = contentPadding,
+        interactionSource = interactionSource,
+        verticalAlignment = verticalAlignment,
+        // Stage 7.9: onLongClick was declared but never forwarded, so every
+        // long press on a segmented row (member menu, copy phone, shared
+        // media) was silently dropped.
+        onLongClick = onLongClick,
+        onLongClickLabel = onLongClickLabel,
         content = content,
     )
 }

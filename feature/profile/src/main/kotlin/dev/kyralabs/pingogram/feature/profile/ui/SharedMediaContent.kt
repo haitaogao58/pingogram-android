@@ -165,7 +165,13 @@ private fun LazyGridScope.itemsWithMore(
     ) { index, item ->
         when (item) {
             is SharedMediaItem.Media -> {
-                MediaCell(item, cellSizePx, motion, onClick = { actions.onOpenMedia(chatId, item.messageId) })
+                MediaCell(
+                    item,
+                    cellSizePx,
+                    motion,
+                    onClick = { actions.onOpenMedia(chatId, item.messageId) },
+                    onShowInChat = { actions.onOpenMessage(chatId, item.messageId) },
+                )
             }
 
             is SharedMediaItem.File -> {
@@ -173,6 +179,7 @@ private fun LazyGridScope.itemsWithMore(
                     item = item,
                     shapes = ListItemDefaults.segmentedShapes(rowIndices[index], rows),
                     onClick = { actions.onOpenMessage(chatId, item.messageId) },
+                    onShowInChat = { actions.onOpenMessage(chatId, item.messageId) },
                     modifier = Modifier.padding(horizontal = margin).animateItem(this, motion),
                 )
             }
@@ -182,6 +189,7 @@ private fun LazyGridScope.itemsWithMore(
                     item = item,
                     shapes = ListItemDefaults.segmentedShapes(rowIndices[index], rows),
                     onClick = { actions.onOpenUrl(item.url) },
+                    onShowInChat = { actions.onOpenMessage(chatId, item.messageId) },
                     modifier = Modifier.padding(horizontal = margin).animateItem(this, motion),
                 )
             }

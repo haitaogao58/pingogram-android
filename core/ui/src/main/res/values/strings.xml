@@ -428,6 +428,7 @@
     <string name="birthday_done">Done</string>
     <!-- A confirmation dialog's button that does nothing (ConfirmationDialog). -->
     <string name="dialog_cancel">Cancel</string>
+    <string name="dialog_close">Close</string>
     <!-- A birthday suggestion in a chat (board 16b): %1$s is who suggested it. -->
     <string name="birthday_suggestion_title">%1$s suggested your birthday</string>
     <!-- The same card for a suggestion the user sent: %1$s is whom it was suggested to. -->

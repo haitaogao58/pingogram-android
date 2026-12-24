@@ -182,6 +182,12 @@
     <string name="profile_media_detail">%1$s · %2$s</string>
     <!-- A song without a title or performer. -->
     <string name="profile_media_unknown_audio">Audio</string>
+    <!-- Long press on a shared media item (stage 7.9): its menu and full name/link dialog. -->
+    <string name="profile_media_show_in_chat">Show in chat</string>
+    <string name="profile_media_show_full_name">Show full file name</string>
+    <string name="profile_media_show_full_link">Show full link</string>
+    <string name="profile_media_copy_file_name">Copy file name</string>
+    <string name="profile_media_copy_link">Copy link</string>
 
     <!-- Group and channel info (REQUIREMENTS.md FR-P3, FR-P4) -->
     <!-- Spoken by screen readers for the progress indicator while a page loads. -->

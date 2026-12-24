@@ -48,6 +48,8 @@ data class Video(
     /** It can be played while it downloads. */
     val supportsStreaming: Boolean,
     val file: FileRef,
+    /** The name the file was sent under (stage 7.9); empty where TDLib does not say. */
+    val fileName: String = "",
 )
 
 /** A GIF-style animation: silent, looping, played inline. */
@@ -60,6 +62,8 @@ data class Animation(
     val minithumbnail: Minithumbnail?,
     val thumbnail: Thumbnail?,
     val file: FileRef,
+    /** The name the file was sent under (stage 7.9); empty where TDLib does not say. */
+    val fileName: String = "",
 )
 
 data class Sticker(

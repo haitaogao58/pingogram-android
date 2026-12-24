@@ -271,6 +271,7 @@
     <string name="birthday_cancel">取消</string>
     <string name="birthday_done">完成</string>
     <string name="dialog_cancel">取消</string>
+    <string name="dialog_close">关闭</string>
     <string name="reminder_label_today">今天</string>
     <string name="delete_chat_title">删除对话？</string>
     <string name="delete_chat_leave_group_title">退出群组？</string>

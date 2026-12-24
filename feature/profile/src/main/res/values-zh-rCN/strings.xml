@@ -171,6 +171,12 @@
     <string name="profile_media_detail">%1$s · %2$s</string>
     <!-- A song without a title or performer. -->
     <string name="profile_media_unknown_audio">音频</string>
+    <!-- Long press on a shared media item (stage 7.9): its menu and full name/link dialog. -->
+    <string name="profile_media_show_in_chat">在对话中显示</string>
+    <string name="profile_media_show_full_name">显示完整文件名</string>
+    <string name="profile_media_show_full_link">显示完整链接</string>
+    <string name="profile_media_copy_file_name">复制文件名</string>
+    <string name="profile_media_copy_link">复制链接</string>
     <!-- Group and channel info (REQUIREMENTS.md FR-P3, FR-P4) -->
     <!-- Spoken by screen readers for the progress indicator while a page loads. -->
     <string name="chat_info_loading">正在加载</string>

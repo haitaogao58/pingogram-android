@@ -78,6 +78,11 @@ sealed interface SharedMediaItem {
         /** A video's length ("0:42"); null for photos and GIFs. */
         val duration: String?,
         val date: String,
+        /**
+         * The whole name a long press can show (stage 7.9): a video's or GIF's file name, else its caption; a
+         * photo's caption. Null where there is neither, and the menu then offers no name.
+         */
+        val fileName: String? = null,
     ) : SharedMediaItem {
         override fun toString() = "Media(messageId=$messageId, kind=$kind, …)"
     }
@@ -93,6 +98,11 @@ sealed interface SharedMediaItem {
         val detail: String?,
         val size: Long,
         val date: String,
+        /**
+         * The whole file name a long press can show (stage 7.9), where [title] may be a song's title instead;
+         * null for a voice message, which has no name.
+         */
+        val fileName: String? = null,
     ) : SharedMediaItem {
         override fun toString() = "File(messageId=$messageId, kind=$kind, …)"
     }

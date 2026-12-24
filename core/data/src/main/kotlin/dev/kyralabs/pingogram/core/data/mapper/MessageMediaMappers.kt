@@ -47,6 +47,7 @@ internal fun TdApi.Video.toVideo() =
         thumbnail = thumbnail?.toThumbnail(),
         supportsStreaming = supportsStreaming,
         file = video.toFileRef(),
+        fileName = fileName,
     )
 
 internal fun TdApi.Animation.toAnimation() =
@@ -58,6 +59,7 @@ internal fun TdApi.Animation.toAnimation() =
         minithumbnail = minithumbnail?.toMinithumbnail(),
         thumbnail = thumbnail?.toThumbnail(),
         file = animation.toFileRef(),
+        fileName = fileName,
     )
 
 /** Null for a format added by a newer TDLib, which could not be shown. */
