@@ -4,7 +4,6 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -51,6 +50,7 @@ import dev.kyralabs.pingogram.feature.profile.ui.IdRow
 import dev.kyralabs.pingogram.feature.profile.ui.ProfileGroup
 import dev.kyralabs.pingogram.feature.profile.ui.ProfileRow
 import dev.kyralabs.pingogram.feature.profile.ui.profileRowColors
+import dev.kyralabs.pingogram.feature.profile.ui.withPlainBioLinks
 import kotlinx.coroutines.flow.flowOf
 import java.text.NumberFormat
 import dev.kyralabs.pingogram.core.ui.R as UiR
@@ -181,10 +181,15 @@ private fun DescriptionRow(
         }
     val annotated =
         remember(links, description, styles, onMention) {
-            description.toAnnotatedString(styles, onMentionClick = onMention, onLinkClick = links)
+            description.withPlainBioLinks()
+                .toAnnotatedString(styles, onMentionClick = onMention, onLinkClick = links)
         }
     val copy = stringResource(R.string.profile_copy)
+    // Stage 8.7: as the bio row — no SelectionContainer over the links; a long press copies.
     SegmentedListItem(
+        onClick = {},
+        onLongClick = { currentOnEvent(ChatInfoEvent.CopyDescription) },
+        onLongClickLabel = copy,
         shapes = shapes,
         modifier =
             Modifier.semantics {
@@ -199,9 +204,7 @@ private fun DescriptionRow(
         colors = profileRowColors(),
         supportingContent = { Text(stringResource(R.string.chat_info_description)) },
     ) {
-        SelectionContainer {
-            Text(annotated, style = MaterialTheme.typography.bodyLarge.userContent)
-        }
+        Text(annotated, style = MaterialTheme.typography.bodyLarge.userContent)
     }
 }
 

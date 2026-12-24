@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
@@ -158,7 +157,7 @@ internal fun ActionPill(
 /**
  * The information rows (`docs/DESIGN_SYSTEM.md` §6 "Profile info"), segmented list items without icons, each value over
  * its label in the list item's supporting text, so the value reads first:
- * - **Bio** (or a bot's "About"): its text with links and mentions, selectable; tapping a link opens it, a mention the
+ * - **Bio** (or a bot's "About"): its text with links and mentions; tapping a link opens it, a mention the
  *   profile or chat it names ([ProfileEvent.OpenMention]); screen readers get "Copy" as a custom action.
  * - **Usernames**: `@name`; tapping copies it, the trailing button shares its `t.me` link.
  * - **Phone**: formatted for its country, left to right; tapping opens the dialer, a long press or the trailing button
@@ -251,10 +250,16 @@ private fun BioRow(
     val onMention = remember { LinkInteractionListener { link -> mentionOf(link)?.let(currentOnEvent) } }
     val annotated =
         remember(links, bio, styles, onMention) {
-            bio.toAnnotatedString(styles, onMentionClick = onMention, onLinkClick = links)
+            bio.withPlainBioLinks()
+                .toAnnotatedString(styles, onMentionClick = onMention, onLinkClick = links)
         }
     val copy = stringResource(R.string.profile_copy)
+    // Stage 8.7: no SelectionContainer — it swallowed taps on the bio's mention and links, so a hung @username
+    // never opened. A long press copies the bio instead; screen readers keep the Copy action.
     SegmentedListItem(
+        onClick = {},
+        onLongClick = { currentOnEvent(ProfileEvent.CopyBio) },
+        onLongClickLabel = copy,
         shapes = shapes,
         modifier =
             Modifier.semantics {
@@ -269,9 +274,7 @@ private fun BioRow(
         colors = profileRowColors(),
         supportingContent = { Text(stringResource(if (isBot) R.string.profile_bot_about else R.string.profile_bio)) },
     ) {
-        SelectionContainer {
-            Text(annotated, style = MaterialTheme.typography.bodyLarge.userContent)
-        }
+        Text(annotated, style = MaterialTheme.typography.bodyLarge.userContent)
     }
 }
 

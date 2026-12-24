@@ -46,12 +46,24 @@ internal class MusicPlayback(
             }
     }
 
-    /** Pauses the shown song, plays it on, or starts it. */
+    /**
+     * Pauses the shown song, plays it on, or starts it. Stage 8.7: the state follows the tap at once — the player's
+     * listener only reports changes the user did not ask for, so without this the icon stayed on pause after a
+     * pause and every further tap paused again, never resuming.
+     */
     fun toggle() {
         val content = state.content() ?: return
         when {
-            content.isPlaying -> player.pause()
-            loaded -> player.resume()
+            content.isPlaying -> {
+                player.pause()
+                setPlaying(false)
+            }
+
+            loaded -> {
+                player.resume()
+                setPlaying(true)
+            }
+
             else -> play(content.current)
         }
     }
@@ -72,10 +84,14 @@ internal class MusicPlayback(
         ticker.start()
     }
 
-    /** Moves the shown song to [fraction] of its length, once it is in the player. */
+    /**
+     * Moves the shown song to [fraction] of its length. Stage 8.7: a song not in the player yet starts (streaming
+     * its download) and then seeks, instead of the drag doing nothing.
+     */
     fun seek(fraction: Float) {
-        val track = state.content()?.currentTrack ?: return
-        if (!loaded) return
+        val content = state.content() ?: return
+        val track = content.currentTrack ?: return
+        if (!loaded) play(content.current)
         played.floatValue = fraction.coerceIn(0f, 1f)
         player.seekTo((player.lengthOf(track) * played.floatValue).toLong())
     }

@@ -131,7 +131,7 @@ internal fun ProfileMusicContent(
                 EmptyOwnMusic(content.adding, onAdd)
             } else {
                 PlayerRow(content, track, onEvent)
-                SeekRow(track, progress, enabled = content.isPlaying || progress.value > 0f, onEvent)
+                SeekRow(track, progress, enabled = true, onEvent) // Stage 8.7: seekable before first play too.
                 if (content.cannotPlay) {
                     Text(
                         text = stringResource(R.string.profile_music_cannot_play),
