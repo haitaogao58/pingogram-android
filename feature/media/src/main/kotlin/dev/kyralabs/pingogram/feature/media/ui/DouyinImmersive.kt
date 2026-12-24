@@ -3,19 +3,23 @@ package dev.kyralabs.pingogram.feature.media.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -73,6 +77,8 @@ internal class DouyinImmersiveState {
     var clearScreen by mutableStateOf(false)
     var lockedSpeed by mutableStateOf<Float?>(null)
     var adjustingSpeed by mutableStateOf<Float?>(null)
+    var adjustOnRight by mutableStateOf(true)
+    var crossedLine by mutableStateOf(false)
     var fingerInLock by mutableStateOf(false)
     var notice by mutableStateOf<String?>(null)
     var noticeKey by mutableIntStateOf(0)
@@ -123,6 +129,7 @@ internal fun DouyinImmersiveOverlay(
         if (!isClip) {
             state.clearScreen = false
             state.adjustingSpeed = null
+            state.crossedLine = false
             state.fingerInLock = false
         }
     }
@@ -148,6 +155,11 @@ internal fun DouyinImmersiveOverlay(
             modifier = Modifier.fillMaxSize(),
         ) {
             Box(Modifier.fillMaxSize()) {
+                SpeedJudgmentLine(
+                    onRight = state.adjustOnRight,
+                    current = adjusting ?: 1f,
+                    crossed = state.crossedLine,
+                )
                 Box(
                     Modifier
                         .align(Alignment.Center)
@@ -184,10 +196,10 @@ internal fun DouyinImmersiveOverlay(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Text(
-                        text = if (state.fingerInLock) {
-                            "松手锁定 " + formatSpeed(adjusting ?: 1f) + " 倍速"
-                        } else {
-                            "下滑加速 · 上滑减速 · 滑到圆圈锁定"
+                        text = when {
+                            state.fingerInLock -> "松手锁定 " + formatSpeed(adjusting ?: 1f) + " 倍速"
+                            state.crossedLine -> "已越过判定线 · 斜滑进圆圈锁定"
+                            else -> "上下滑动选倍速 · 越过判定线斜滑进圆圈"
                         },
                         color = Color.White,
                         style = douyinTextStyle(13.sp, FontWeight.Bold),
@@ -222,6 +234,59 @@ internal fun DouyinImmersiveOverlay(
         }
         if (state.clearScreen && isClip) {
             ClearScreenControls(content, onEvent, state, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+
+/**
+ * Stage 8.3 判定线：按压侧竖直玻璃线 + 沿线分布的倍速档位标记（上低下载高，
+ * 现有八档）。手指纵向位置对应档位，横向越过判定线后档位冻结，斜滑进
+ * 中央圆圈松手锁定——不用先竖滑再横滑划大直角。
+ */
+@Composable
+private fun SpeedJudgmentLine(onRight: Boolean, current: Float, crossed: Boolean) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val top = maxHeight * LABEL_TOP_FRACTION
+        val span = maxHeight * (LABEL_BOTTOM_FRACTION - LABEL_TOP_FRACTION)
+        val lineX = if (onRight) maxWidth - LINE_INSET_DP.dp else LINE_INSET_DP.dp
+        Box(
+            Modifier
+                .offset(x = lineX - 1.dp, y = top)
+                .width(2.dp)
+                .height(span)
+                .canonicalGlass(
+                    shape = RoundedCornerShape(50),
+                    tint = if (crossed) GlassTint.Selected else GlassTint.TopBar,
+                    sampling = GlassSampling.Half,
+                )
+                .background(Color.White.copy(alpha = if (crossed) 0.85f else 0.5f)),
+        )
+        DouyinSpeedSteps.forEachIndexed { index, speed ->
+            val isCurrent = speed == current
+            val labelY = top + span * (index.toFloat() / DouyinSpeedSteps.lastIndex) - 14.dp
+            val labelX = if (onRight) lineX + 10.dp else lineX - 62.dp
+            Box(
+                Modifier
+                    .offset(x = labelX, y = labelY)
+                    .width(52.dp)
+                    .canonicalGlass(
+                        shape = RoundedCornerShape(50),
+                        tint = if (isCurrent) GlassTint.Selected else GlassTint.TopBar,
+                        sampling = GlassSampling.Half,
+                    )
+                    .padding(vertical = 3.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = formatSpeed(speed),
+                    color = Color.White.copy(alpha = if (isCurrent) 1f else 0.75f),
+                    style = douyinTextStyle(
+                        if (isCurrent) 16.sp else 13.sp,
+                        FontWeight.Bold,
+                    ),
+                )
+            }
         }
     }
 }
@@ -344,7 +409,7 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
         if (down.isConsumed || !enabled()) return@awaitEachGesture
         val start = down.position
         val clearAtStart = state.clearScreen
-        val side = isSideBlank(start, clearAtStart)
+        val side = isSideBlank(start)
         var moved = false
         var pinchSeen = false
         var pinchTriggered = false
@@ -352,14 +417,13 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
         var pinchIds: Set<PointerId> = emptySet()
         var adjusting = false
         var lastPosition = start
-        var accumulatedY = 0f
         var adjustSpeed = nearestStep(currentSpeed())
-        val startIndex = DouyinSpeedSteps.indexOf(adjustSpeed)
+        val onRight = start.x >= size.width / 2f
         val restoreSpeed = state.lockedSpeed ?: currentSpeed()
         var pending: PointerEvent? = null
 
         if (side) {
-            // 320ms 先于页面长按菜单（系统长按约 400ms）认领两侧调速；
+            // 270ms 先于页面长按菜单（系统长按约 400ms）认领两侧调速；
             // 期间移动/抬起/第二指落下都交回正常手势（翻页、点按、捏合清屏）。
             val early = withTimeoutOrNull(LONG_PRESS_MILLIS) {
                 var result: String? = null
@@ -379,6 +443,8 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
             if (early == null) {
                 adjusting = true
                 state.adjustingSpeed = adjustSpeed
+                state.adjustOnRight = onRight
+                state.crossedLine = false
                 state.fingerInLock = false
                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             } else if (early == "up") {
@@ -397,13 +463,7 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
 
             if (adjusting) {
                 event.changes.forEach { it.consume() }
-                if (change != null) {
-                    // 滑向中央锁定时冻结档位：只在两侧区累计纵向位移，进中央带不增减。
-                    if (abs(change.position.x - size.width / 2f) > 96.dp.toPx()) {
-                        accumulatedY += change.position.y - lastPosition.y
-                    }
-                    lastPosition = change.position
-                }
+                if (change != null) lastPosition = change.position
                 if (pressed.isEmpty() || change == null || !change.pressed) {
                     val cancelled = change != null && !change.pressed && !change.changedToUp()
                     finishAdjust(state, adjustSpeed, restoreSpeed, lastPosition, !cancelled, onEvent, haptics)
@@ -415,10 +475,25 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
                     }
                     break
                 }
-                val stepPx = SPEED_STEP_DP.dp.toPx()
-                val index = (startIndex + (accumulatedY / stepPx).roundToInt())
-                    .coerceIn(0, DouyinSpeedSteps.lastIndex)
-                val speed = DouyinSpeedSteps[index]
+                // 判定线机制：手指纵向位置对应沿线档位，横向越过判定线后
+                // 档位冻结，斜线直达圆圈；滑回线外可重新选档。认领后先
+                // 移动一小段才按绝对位置选档，避免长按落点档位瞬间跳变。
+                val lineX = if (onRight) size.width - LINE_INSET_DP.dp.toPx() else LINE_INSET_DP.dp.toPx()
+                val crossed = if (onRight) lastPosition.x < lineX else lastPosition.x > lineX
+                if (crossed != state.crossedLine) {
+                    state.crossedLine = crossed
+                    haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate)
+                }
+                val movedEnough = (lastPosition - start).getDistance() > SELECT_SLOP_DP.dp.toPx()
+                val speed = if (!crossed && movedEnough) {
+                    val fraction = (lastPosition.y / size.height - LABEL_TOP_FRACTION) /
+                        (LABEL_BOTTOM_FRACTION - LABEL_TOP_FRACTION)
+                    val index = (fraction * DouyinSpeedSteps.lastIndex).roundToInt()
+                        .coerceIn(0, DouyinSpeedSteps.lastIndex)
+                    DouyinSpeedSteps[index]
+                } else {
+                    adjustSpeed
+                }
                 val inCircle = inLockCircle(lastPosition)
                 if (inCircle != state.fingerInLock) {
                     state.fingerInLock = inCircle
@@ -498,6 +573,7 @@ private fun PointerInputScope.finishAdjust(
 ) {
     val lock = allowLock && inLockCircle(lastPosition)
     state.adjustingSpeed = null
+    state.crossedLine = false
     state.fingerInLock = false
     if (lock) {
         state.lockedSpeed = adjustSpeed.takeIf { it != 1f }
@@ -527,25 +603,25 @@ private fun PointerInputScope.inLockCircle(position: Offset): Boolean {
 }
 
 /**
- * 两侧空白区：避开顶栏/返回钮（上 96dp）、底部进度与文案（下 260dp）；
- * 右侧另避开按钮列，清屏时按钮列已隐藏则与左侧同高。
+ * 两侧调速区：避开顶栏/返回钮（上 96dp）。右侧含点赞/评论/收藏/转发
+ * 按钮列（大拇指自然位置，短按仍是原功能，长按认领后消费后续事件不
+ * 误触按钮），下限避开底部进度条；左侧避开左下作者文案。
  */
-private fun PointerInputScope.isSideBlank(position: Offset, clearScreen: Boolean): Boolean {
+private fun PointerInputScope.isSideBlank(position: Offset): Boolean {
     val sideWidth = minOf(size.width * 0.24f, 96.dp.toPx())
     val left = position.x <= sideWidth
     val right = position.x >= size.width - sideWidth
     if (!left && !right) return false
     val top = 96.dp.toPx()
-    val bottom = if (right && !clearScreen) {
-        minOf(size.height * 0.42f, size.height - 260.dp.toPx())
-    } else {
-        size.height - 260.dp.toPx()
-    }
+    val bottom = if (right) size.height - 140.dp.toPx() else size.height - 260.dp.toPx()
     return position.y in top..bottom
 }
 
-private const val LONG_PRESS_MILLIS = 320L
+private const val LONG_PRESS_MILLIS = 270L
 private const val TAP_MILLIS = 450L
 private const val PINCH_RATIO = 1.18f
-private const val SPEED_STEP_DP = 54
 private const val LOCK_RADIUS_DP = 62
+private const val LINE_INSET_DP = 88
+private const val SELECT_SLOP_DP = 10
+private const val LABEL_TOP_FRACTION = 0.30f
+private const val LABEL_BOTTOM_FRACTION = 0.70f
