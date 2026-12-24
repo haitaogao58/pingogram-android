@@ -9,6 +9,7 @@ internal fun MessageSearchFilter.toTdApi(): TdApi.SearchMessagesFilter? =
     when (this) {
         MessageSearchFilter.All -> null
         MessageSearchFilter.PhotoAndVideo -> TdApi.SearchMessagesFilterPhotoAndVideo()
+        MessageSearchFilter.Video -> TdApi.SearchMessagesFilterVideo()
         MessageSearchFilter.Url -> TdApi.SearchMessagesFilterUrl()
     }
 

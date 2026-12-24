@@ -89,7 +89,14 @@ internal class HistoryLoads(
             // its database and syncing — the opening's own exact-page load (and any jump)
             // queued behind it on this lock, and the spinner waited for both. A newer
             // intent owns the window; the local page it replaces would only land stale.
-            if (key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer) {
+            // Stage 7.8: a jump's local read around its target (a Local load naming a
+            // message) is such an intent too: it must render the target on the first
+            // frame, not queue behind the opening fill's server round trip. The local
+            // opening read (no message) still supersedes nothing.
+            if (
+                key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer ||
+                (key.kind == LoadKind.Local && key.messageId != 0L)
+            ) {
                 supersedeOthers(key.history, running)
             }
             running.load.start()
@@ -212,7 +219,10 @@ internal enum class LoadKind {
     Around,
     Newest,
 
-    /** Stage 6.8: the local-only opening read; never shared with (or joined to) a server load. */
+    /**
+     * Stage 6.8: a local-only read — the opening's (no message), or stage 7.8 a jump's around its
+     * target message; never shared with (or joined to) a server load.
+     */
     Local,
 }
 
@@ -285,6 +295,31 @@ internal class HistoryPages(
         // reachedStart stays unproven locally.
         val reachedEnd = key.topic == null && messages.reaches(lastMessageId(key))
         return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = reachedEnd))
+    }
+
+    /**
+     * Stage 7.8: only what TDLib's local database already holds around [messageId], for a jump's
+     * first frame; null when it holds nothing this history shows there. As [localOpening], a
+     * topic/thread reads the chat's local history around the message and keeps what the topic
+     * holds, and a whole chat reads on locally toward older messages to about a screenful when
+     * its first answer is sparse ([filled] asks the topic's own history, which may go to the
+     * server, so a topic never fills). Unlike [around] the page is taken as it is, even when it
+     * does not hold [messageId] or span it — the caller merges the replied message kept in memory
+     * or leaves the window alone, and the exact page fills in behind. Neither end is proven
+     * locally: reachedStart and reachedEnd stay false until that fill lands.
+     */
+    suspend fun localAround(
+        key: HistoryKey,
+        messageId: Long,
+    ): Outcome<HistoryPage?> {
+        val around = localChatPage(key, fromMessageId = messageId, offset = -AROUND_NEWER)
+        if (around is Outcome.Failure) return around
+        var messages = (around as Outcome.Success).value
+        if (key.topic == null && messages.isNotEmpty()) {
+            messages = filled(key, messages)
+        }
+        if (messages.isEmpty()) return Outcome.Success(null)
+        return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = false))
     }
 
     /** One page of the chat's own history from TDLib's local database only, filtered to [key]'s topic. */

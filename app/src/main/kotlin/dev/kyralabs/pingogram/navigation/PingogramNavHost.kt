@@ -235,6 +235,8 @@ private fun NavGraphBuilder.mainGraph(
         chatFolderInvite(navController)
         oauthLogin(navController)
         mediaViewer(navController)
+        // The video feed (Stage 7.8), full screen above the Chats tab.
+        videoFeed(navController)
         stories(navController, shares)
         share(navController)
         // A Conversation widget's "Choose a chat" (board 33), a sheet above whatever shows.

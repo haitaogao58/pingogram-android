@@ -48,6 +48,12 @@ internal class TopicMessageRepository(
         topic: MessageTopic?,
     ): Int = messages.loadLocalOpening(chatId, this.topic)
 
+    override suspend fun loadLocalAround(
+        chatId: Long,
+        messageId: Long,
+        topic: MessageTopic?,
+    ): Int = messages.loadLocalAround(chatId, messageId, this.topic)
+
     override suspend fun loadOlder(
         chatId: Long,
         topic: MessageTopic?,
@@ -62,7 +68,8 @@ internal class TopicMessageRepository(
         chatId: Long,
         messageId: Long,
         topic: MessageTopic?,
-    ) = messages.loadAround(chatId, messageId, this.topic)
+        force: Boolean,
+    ) = messages.loadAround(chatId, messageId, this.topic, force)
 
     override suspend fun loadNewest(
         chatId: Long,

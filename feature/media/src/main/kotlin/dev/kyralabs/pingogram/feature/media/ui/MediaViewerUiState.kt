@@ -163,6 +163,9 @@ enum class DeleteScope {
  * @property heartChosen the user is one of them: the heart is lit.
  * @property mediaAlbumId the album it belongs to, consecutive items sharing one; 0 where it stands alone. The
  *   rail's segment bar counts an album's items, and favoriting takes the whole album.
+ * @property chatId the chat the message is in (Stage 7.8, the video feed, where items come from many chats and
+ *   message ids collide across them: identity is the pair); 0 in the single-chat viewer, which knows its chat.
+ * @property sourceTitle that chat's title for the feed's "来自 …" line; empty in the viewer, which shows no line.
  */
 @Immutable
 data class MediaItem(
@@ -181,6 +184,8 @@ data class MediaItem(
     val heartCount: Int = 0,
     val heartChosen: Boolean = false,
     val mediaAlbumId: Long = 0,
+    val chatId: Long = 0,
+    val sourceTitle: String = "",
 ) {
     override fun toString() = "MediaItem(messageId=$messageId, media=${media::class.simpleName}, …)"
 }

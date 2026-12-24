@@ -96,9 +96,11 @@ internal fun DouyinChrome(
     modifier: Modifier = Modifier,
     onOpenProfile: ((userId: Long) -> Unit)? = null,
     onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
+    // Stage 7.8 刷视频：feed 自带顶栏（返回 + 顺序/随机切换），chrome 不再画返回钮，
+    // ···菜单也不给「切换到原版」（feed 只有抖音版一种形态）。
+    feedMode: Boolean = false,
 ) {
     val item = content.current
-    val actions = content.actions
     Box(modifier.fillMaxSize()) {
         // 底部渐变压暗，左下文案在亮图上可读（非描边/假高光，只是抖音同款 scrim）。
         Box(
@@ -108,8 +110,8 @@ internal fun DouyinChrome(
                 .height(220.dp)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f)))),
         )
-        // 左上小返回箭头（抖音版无顶栏，退出靠它 + 系统返回）。
-        Box(
+        // 左上小返回箭头（抖音版无顶栏，退出靠它 + 系统返回）；feed 的返回在它自己的顶栏。
+        if (!feedMode) Box(
             Modifier
                 .align(Alignment.TopStart)
                 .windowInsetsPadding(WindowInsets.statusBars)
@@ -141,7 +143,7 @@ internal fun DouyinChrome(
                 overflow = TextOverflow.Ellipsis,
             )
             if (item.caption.text.isNotEmpty() && !item.isHidden) {
-                ExpandableCaption(caption = item.caption, key = item.messageId, collapsedLines = 2)
+                ExpandableCaption(caption = item.caption, key = item.chatId * 31 + item.messageId, collapsedLines = 2)
             }
             Text(
                 text = item.date,
@@ -149,6 +151,22 @@ internal fun DouyinChrome(
                 style = douyinTextStyle(12.sp, FontWeight.Normal),
                 maxLines = 1,
             )
+            // Stage 7.8 刷视频来源行：点按跳回原会话定位（ShowInChat，feed 按当前项的
+            // chatId/messageId 回 effect）。查看器 sourceTitle 为空，不显示、无回归。
+            if (item.sourceTitle.isNotEmpty()) {
+                Text(
+                    text = "来自 " + item.sourceTitle,
+                    color = Color.White.copy(alpha = 0.9f),
+                    style = douyinTextStyle(13.sp, FontWeight.Bold),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .padding(top = 4.dp)
+                        .clickable(role = Role.Button, onClickLabel = "在聊天中显示") {
+                            onEvent(MediaViewerEvent.ShowInChat)
+                        },
+                )
+            }
         }
         // 右侧竖排栏；图片缩放时淡出（计划 §2），返回箭头保留。
         AnimatedVisibility(
@@ -159,7 +177,7 @@ internal fun DouyinChrome(
         ) {
             DouyinRail(
                 content, onEvent, canPictureInPicture, toast, moreOpen, onMoreOpenChange,
-                onOpenProfile, onOpenChatInfo,
+                onOpenProfile, onOpenChatInfo, feedMode,
             )
         }
         // 底部：视频细进度条 / 图片相册分段指示。
@@ -193,6 +211,7 @@ private fun DouyinRail(
     onMoreOpenChange: (Boolean) -> Unit,
     onOpenProfile: ((userId: Long) -> Unit)? = null,
     onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
+    feedMode: Boolean = false,
 ) {
     val item = content.current
     val actions = content.actions
@@ -294,7 +313,7 @@ private fun DouyinRail(
                 description = stringResource(R.string.media_more),
                 small = true,
             ) { onMoreOpenChange(true) }
-            DouyinMoreMenu(content, moreOpen, onMoreOpenChange, onEvent)
+            DouyinMoreMenu(content, moreOpen, onMoreOpenChange, onEvent, feedMode)
         }
     }
 }
@@ -309,6 +328,7 @@ private fun DouyinMoreMenu(
     expanded: Boolean,
     onExpandedChange: (Boolean) -> Unit,
     onEvent: (MediaViewerEvent) -> Unit,
+    feedMode: Boolean = false,
 ) {
     val item = content.current
     val actions = content.actions
@@ -364,9 +384,12 @@ private fun DouyinMoreMenu(
                 )
                 add(MenuEntry(UiR.drawable.ic_tune, speedLabel) { showsSpeeds = true })
             }
-            add(MenuEntry(UiR.drawable.ic_star_filled, "切换到原版") {
-                choose(MediaViewerEvent.ToggleMediaStyle)
-            })
+            // feed 无原版可切（Stage 7.8）；删除同理，feed 的 canDelete 恒 false 已不显示。
+            if (!feedMode) {
+                add(MenuEntry(UiR.drawable.ic_star_filled, "切换到原版") {
+                    choose(MediaViewerEvent.ToggleMediaStyle)
+                })
+            }
         }
         val groups = if (actions.canDelete) 2 else 1
         MenuGroup(index = 0, count = groups) {

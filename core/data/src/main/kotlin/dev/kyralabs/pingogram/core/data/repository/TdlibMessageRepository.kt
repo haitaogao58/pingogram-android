@@ -161,7 +161,8 @@ class TdlibMessageRepository
             chatId: Long,
             messageId: Long,
             topic: MessageTopic?,
-        ): Outcome<Unit> = around(HistoryKey(chatId, topic), messageId, prefetch = false)
+            force: Boolean,
+        ): Outcome<Unit> = around(HistoryKey(chatId, topic), messageId, prefetch = false, force = force)
 
         override suspend fun loadNewest(
             chatId: Long,
@@ -185,6 +186,103 @@ class TdlibMessageRepository
                 if (window.messages.isNotEmpty()) Outcome.Success(null) else pages.localOpening(key)
             }
             return store.state.value.windows[key]?.messages?.size ?: 0
+        }
+
+        /**
+         * Stage 7.8: the local-only read around a jump's target. The jump used to wait for the
+         * whole [loadAround] page before anchoring, and a local page that did not span the
+         * target was discarded for a server round trip — seconds on a slow proxy, although the
+         * quoted message was usually already kept in [HistoryWindow.replied] for its quote.
+         * Now TDLib's local page around the target ([HistoryPages.localAround]) replaces the
+         * window at once, with the kept message merged in when the page does not hold it, and
+         * the exact page fills in behind ([loadAround] with `force`). A local page that
+         * neither holds the target nor can be completed from memory leaves the window as it
+         * was — replacing what is shown with a page missing the target would flash it away
+         * before the waiting load lands — and answers 0, so the jump waits as before. Its own
+         * [LoadKind.Local] load naming the message, so it supersedes background loads instead
+         * of queueing behind them ([HistoryLoads]) and never joins a server load.
+         */
+        override suspend fun loadLocalAround(
+            chatId: Long,
+            messageId: Long,
+            topic: MessageTopic?,
+        ): Int {
+            val key = HistoryKey(chatId, topic)
+            loads.load(LoadKey(key, LoadKind.Local, messageId)) { window ->
+                if (window.messages.indexOfId(messageId) >= 0) {
+                    Outcome.Success(null)
+                } else {
+                    // What memory already holds of the target: the replied message kept for
+                    // its quote, with its album's other messages wherever they are kept, so
+                    // merging it never splits an album the local page holds only in part.
+                    val cached = cachedAround(key, window, messageId)
+                    when (val local = pages.localAround(key, messageId)) {
+                        is Outcome.Success -> {
+                            val page = local.value
+                            val messages = page?.messages.orEmpty()
+                            when {
+                                messages.any { it.id == messageId } && cached.all { held ->
+                                    messages.any { it.id == held.id }
+                                } -> {
+                                    Outcome.Success(page)
+                                }
+
+                                cached.isNotEmpty() -> {
+                                    val merged =
+                                        (messages + cached).distinctBy { it.id }.sortedByDescending { it.id }
+                                    Outcome.Success(
+                                        HistoryPage(merged, Kind.Replacing, reachedStart = false, reachedEnd = false),
+                                    )
+                                }
+
+                                else -> {
+                                    Outcome.Success(null)
+                                }
+                            }
+                        }
+
+                        // The kept message alone still places the jump; without it the
+                        // failure stands and the waiting load decides.
+                        is Outcome.Failure -> {
+                            if (cached.isEmpty()) {
+                                local
+                            } else {
+                                val merged = cached.sortedByDescending { it.id }
+                                Outcome.Success(
+                                    HistoryPage(merged, Kind.Replacing, reachedStart = false, reachedEnd = false),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+            val messages = store.state.value.windows[key]?.messages
+            return if (messages != null && messages.indexOfId(messageId) >= 0) messages.size else 0
+        }
+
+        /**
+         * Message [messageId] as this chat's windows keep it ([HistoryWindow.message]: loaded, or
+         * kept in [HistoryWindow.replied] for a quote), with the other messages of its album, for
+         * [loadLocalAround] to merge into the local page; empty when memory does not hold it or
+         * [key]'s history does not ([HistoryKey.holds] — a thread's head, say, is shown by the
+         * conversation itself, never by its history).
+         */
+        private fun cachedAround(
+            key: HistoryKey,
+            window: HistoryWindow,
+            messageId: Long,
+        ): List<Message> {
+            val windows = store.state.value.windowsOf(key.chatId)
+            val target =
+                window.message(messageId)
+                    ?: windows.firstNotNullOfOrNull { it.message(messageId) }
+                    ?: return emptyList()
+            if (!key.holds(target)) return emptyList()
+            if (target.mediaAlbumId == 0L) return listOf(target)
+            val kept =
+                windows.flatMap { it.messages + it.replied.values }
+                    .filter { it.mediaAlbumId == target.mediaAlbumId && key.holds(it) }
+            return (listOf(target) + kept).distinctBy { it.id }
         }
 
         /**
@@ -235,16 +333,21 @@ class TdlibMessageRepository
                 ?.let { it.messages.isNotEmpty() || it.reachedStart } ==
                 true
 
-        /** The page around [messageId]; a [prefetch] one reads on locally to a screenful, and stops when left alone. */
+        /**
+         * The page around [messageId]; a [prefetch] one reads on locally to a screenful, and stops when left alone.
+         * A [force] one loads even when the window holds the message: stage 7.8's jump already shows it from the
+         * local read, and this page is the exact context filling in behind that first frame.
+         */
         private suspend fun around(
             key: HistoryKey,
             messageId: Long,
             prefetch: Boolean,
+            force: Boolean = false,
         ): Outcome<Unit> =
             loads.load(LoadKey(key, LoadKind.Around, messageId), cancellable = prefetch) { window ->
                 // A stale window (stage 5.3) refetches its page: edits made while the chat was closed were
                 // not reported, and the kept messages only bridge until this answer replaces them.
-                if (!window.stale && window.messages.indexOfId(messageId) >= 0) {
+                if (!force && !window.stale && window.messages.indexOfId(messageId) >= 0) {
                     Outcome.Success(null)
                 } else {
                     pages.around(key, messageId, fill = prefetch)

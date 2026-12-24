@@ -7,11 +7,13 @@ import dev.kyralabs.pingogram.core.navigation.ForwardRoute
 import dev.kyralabs.pingogram.core.navigation.MakeStickerRoute
 import dev.kyralabs.pingogram.core.navigation.MediaViewerRoute
 import dev.kyralabs.pingogram.core.navigation.TextStyleRoute
+import dev.kyralabs.pingogram.core.navigation.VideoFeedRoute
 import dev.kyralabs.pingogram.feature.chat.navigation.ForwardNotices
 import dev.kyralabs.pingogram.feature.chat.navigation.forwardSheet
 import dev.kyralabs.pingogram.feature.chat.navigation.textStyleSheet
 import dev.kyralabs.pingogram.feature.media.navigation.makeStickerScreen
 import dev.kyralabs.pingogram.feature.media.navigation.mediaViewerScreen
+import dev.kyralabs.pingogram.feature.media.navigation.videoFeedScreen
 
 /**
  * The media viewer, which closing removes from the back stack only while it is there, and the forward sheet its Forward
@@ -44,4 +46,32 @@ internal fun NavGraphBuilder.mediaViewer(navController: NavHostController) {
     forwardSheet(onClose = { navController.popBackStack<ForwardRoute>(inclusive = true) })
     textStyleSheet(onClose = { navController.popBackStack<TextStyleRoute>(inclusive = true) })
     makeStickerScreen(onClose = { navController.popBackStack<MakeStickerRoute>(inclusive = true) })
+}
+
+/**
+ * The video feed (Stage 7.8 刷视频), full screen above the Chats tab (it is in `FULL_SCREEN`, so no navigation
+ * bar or rail shows over it). "Show in chat" pushes the conversation above the feed instead of replacing it
+ * (unlike the viewer's [showMessageInChat], which pops the viewer first): back from the conversation returns to
+ * the feed where it left off, and the feed's view model and player survive below. The conversation itself is not
+ * full screen, so the navigation bar shows over it as usual, and hides again back on the feed. Forward opens the
+ * same sheet as the viewer's, above the feed; after forwarding to one chat, the feed's snackbar opens that chat
+ * above the feed, so back still returns here.
+ */
+internal fun NavGraphBuilder.videoFeed(navController: NavHostController) {
+    videoFeedScreen(
+        onBack = { navController.popBackStack<VideoFeedRoute>(inclusive = true) },
+        onShowInChat = { chatId, messageId ->
+            navController.navigate(ChatRoute(chatId, messageId)) { launchSingleTop = true }
+        },
+        onForward = { chatId, messageIds ->
+            navController.navigate(ForwardRoute(chatId, messageIds)) { launchSingleTop = true }
+        },
+        onOpenProfile = navController::navigateToProfile,
+        onOpenChatInfo = navController::navigateToChatInfo,
+        notices = { snackbarHostState ->
+            ForwardNotices(snackbarHostState) { chatId ->
+                navController.navigate(ChatRoute(chatId)) { launchSingleTop = true }
+            }
+        },
+    )
 }

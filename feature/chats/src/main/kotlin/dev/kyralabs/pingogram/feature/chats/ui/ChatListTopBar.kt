@@ -216,6 +216,8 @@ internal fun ChatListTopBar(
                         HeaderUnansweredButton(summary, onClick = { actions?.openUnanswered?.invoke() })
                         HeaderDownloadsButton(onClick = { actions?.openDownloads?.invoke() })
                         HeaderSearchButton(actions)
+                        // Stage 7.8: 刷视频常驻入口，与搜索/铅笔/头像同款 36dp 玻璃圆钮。
+                        HeaderVideoFeedButton(actions)
                         HeaderNewChatButton(actions)
                         HeaderAccountButton(summary, actions)
                     }

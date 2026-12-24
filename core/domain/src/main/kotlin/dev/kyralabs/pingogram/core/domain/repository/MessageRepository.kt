@@ -68,12 +68,15 @@ interface MessageRepository {
      * loaded already; otherwise a page around it replaces the loaded messages, a few newer and more older ones, which
      * reaches the chat's newest message only if the page does. For the first unread message and for messages found or
      * replied to far back, so the history never loads every page up to them. A message that no longer exists leaves
-     * the messages around where it was.
+     * the messages around where it was. With [force] the page loads even when the message is loaded already: stage 7.8
+     * shows a jump's target from the local read first ([loadLocalAround]) and fills the exact context in behind it,
+     * which the already-loaded shortcut would otherwise skip.
      */
     suspend fun loadAround(
         chatId: Long,
         messageId: Long,
         topic: MessageTopic? = null,
+        force: Boolean = false,
     ): Outcome<Unit>
 
     /**
@@ -95,6 +98,20 @@ interface MessageRepository {
      */
     suspend fun loadLocalOpening(
         chatId: Long,
+        topic: MessageTopic? = null,
+    ): Int = 0
+
+    /**
+     * Stage 7.8: like [loadLocalOpening], but around message [messageId] of chat [chatId], for a jump to it (a
+     * tapped quote, a search or pinned hit far back): only what is already on the device — TDLib's local page around
+     * it, and the replied message kept in memory when that page does not hold it — replaces [history], so the jump
+     * renders and highlights it on its first frame while [loadAround] with `force` fills the exact context in behind.
+     * Never waits for the server. Answers how many messages [history] then holds around it, or 0 when nothing local
+     * could place the message, leaving the history as it was for the waiting [loadAround]. The default reads nothing.
+     */
+    suspend fun loadLocalAround(
+        chatId: Long,
+        messageId: Long,
         topic: MessageTopic? = null,
     ): Int = 0
 

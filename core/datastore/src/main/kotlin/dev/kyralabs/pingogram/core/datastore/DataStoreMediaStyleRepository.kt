@@ -32,9 +32,22 @@ class DataStoreMediaStyleRepository
                 .map { it[DOUYIN_STYLE] ?: true }
                 .distinctUntilChanged()
 
-        override suspend fun setDouyinStyle(enabled: Boolean): Outcome<Unit> =
+        override suspend fun setDouyinStyle(enabled: Boolean): Outcome<Unit> = save(DOUYIN_STYLE, enabled)
+
+        override val videoFeedRandom: Flow<Boolean> =
+            dataStore.data
+                .catch { error -> if (error is IOException) emit(emptyPreferences()) else throw error }
+                .map { it[VIDEO_FEED_RANDOM] ?: false }
+                .distinctUntilChanged()
+
+        override suspend fun setVideoFeedRandom(random: Boolean): Outcome<Unit> = save(VIDEO_FEED_RANDOM, random)
+
+        private suspend fun save(
+            key: Preferences.Key<Boolean>,
+            value: Boolean,
+        ): Outcome<Unit> =
             try {
-                dataStore.edit { it[DOUYIN_STYLE] = enabled }
+                dataStore.edit { it[key] = value }
                 Outcome.Success(Unit)
             } catch (error: IOException) {
                 Outcome.Failure(DomainError.Unknown(code = 0, message = "Settings not saved: ${error.message}"))
@@ -43,3 +56,6 @@ class DataStoreMediaStyleRepository
 
 // The key in the settings file; renaming it loses what users saved under it.
 private val DOUYIN_STYLE = booleanPreferencesKey("media.douyin_style")
+
+// Stage 7.8: the video feed shuffles (true) or goes newest first (false, the default).
+private val VIDEO_FEED_RANDOM = booleanPreferencesKey("media.video_feed_random")

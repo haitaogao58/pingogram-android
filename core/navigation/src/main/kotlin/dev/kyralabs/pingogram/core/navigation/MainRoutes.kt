@@ -547,6 +547,14 @@ data class MediaViewerRoute(
 )
 
 /**
+ * The video feed (Stage 7.8, 刷视频), `:feature:media`: every video of the chats the user joined, newest first or
+ * shuffled, in the Douyin-style chrome. Pushed full screen above the Chats tab, without the navigation bar or rail;
+ * "Show in chat" pushes the conversation above it, so back returns to the feed.
+ */
+@Serializable
+data object VideoFeedRoute
+
+/**
  * The full-screen stories viewer, read only (`docs/ROADMAP.md` M6), `:feature:media`, opened on the active stories of
  * chat [chatId] from the rings above the chat list: at story [storyId], or without one at the first the user has not
  * seen. Swiping sideways moves to the other chats of the stories list. With [albumId] (board 11b), it plays that

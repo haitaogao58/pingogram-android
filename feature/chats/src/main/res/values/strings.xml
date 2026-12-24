@@ -20,6 +20,8 @@
     <string name="chat_list_pinned">Pinned</string>
     <!-- The header's search button, for its tooltip and screen readers. -->
     <string name="chat_list_search">Search</string>
+    <!-- The header's video-feed button (Stage 7.8), for its tooltip and screen readers. -->
+    <string name="chat_list_video_feed">Video feed</string>
     <!-- The header's avatar of the signed-in user, which opens Settings, for its tooltip and screen readers. -->
     <string name="chat_list_your_profile">Your profile</string>
     <!-- The connection pill under the title while not connected. -->

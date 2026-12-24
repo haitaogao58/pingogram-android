@@ -222,6 +222,25 @@ private fun Modifier.keepingSize(kept: KeptSize): Modifier =
         layout(width, height) { placeable.place(0, 0) }
     }
 
+/**
+ * The header's video-feed button (Stage 7.8 刷视频): a [TopBarAction] with the play symbol, between search and
+ * the new-chat pencil, always there. Opens the feed ([ChatListHeaderActions.openVideoFeed]); without [actions]
+ * (previews, tests) it does nothing.
+ */
+@Composable
+internal fun HeaderVideoFeedButton(actions: ChatListHeaderActions?) {
+    TopBarAction(
+        label = stringResource(R.string.chat_list_video_feed),
+        onClick = { actions?.openVideoFeed?.invoke() },
+        modifier = Modifier.testTag(CHAT_LIST_VIDEO_FEED_TEST_TAG),
+    ) {
+        Icon(painterResource(UiR.drawable.ic_play_arrow_filled), contentDescription = null)
+    }
+}
+
+/** The header's video-feed button, for tests. */
+internal const val CHAT_LIST_VIDEO_FEED_TEST_TAG = "chat_list_video_feed"
+
 /** The header's search button, for the Baseline Profile's journeys. */
 internal const val CHAT_LIST_SEARCH_TEST_TAG = "chat_list_search"
 

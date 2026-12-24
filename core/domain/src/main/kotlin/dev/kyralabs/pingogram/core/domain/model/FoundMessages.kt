@@ -26,6 +26,9 @@ enum class MessageSearchFilter {
     /** Photos and videos only; with a blank query, every photo and video. */
     PhotoAndVideo,
 
+    /** Videos only (Stage 7.8, the video feed); with a blank query, every video. */
+    Video,
+
     /** Messages with a link only; with a blank query, every message with one. */
     Url,
 }

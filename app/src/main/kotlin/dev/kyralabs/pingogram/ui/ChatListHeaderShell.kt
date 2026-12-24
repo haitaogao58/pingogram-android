@@ -14,6 +14,7 @@ import dev.kyralabs.pingogram.core.navigation.FocusRoute
 import dev.kyralabs.pingogram.core.navigation.MentionsRoute
 import dev.kyralabs.pingogram.core.navigation.NewChatRoute
 import dev.kyralabs.pingogram.core.navigation.UnansweredRoute
+import dev.kyralabs.pingogram.core.navigation.VideoFeedRoute
 import dev.kyralabs.pingogram.feature.chats.navigation.ChatListHeaderActions
 import dev.kyralabs.pingogram.feature.chats.navigation.GlobalSearchState
 import dev.kyralabs.pingogram.navigation.TopLevelDestination
@@ -58,6 +59,7 @@ internal fun rememberChatListHeaderActions(
             openDownloads = { navController.navigate(DownloadsRoute) { launchSingleTop = true } },
             openFocus = { navController.navigate(FocusRoute) { launchSingleTop = true } },
             openBackup = { navController.navigate(BackupRoute(restore = it)) { launchSingleTop = true } },
+            openVideoFeed = { navController.navigate(VideoFeedRoute) { launchSingleTop = true } },
         )
     }
 }

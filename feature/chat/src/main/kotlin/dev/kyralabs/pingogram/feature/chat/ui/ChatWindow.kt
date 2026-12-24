@@ -9,6 +9,7 @@ import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.domain.model.Chat
 import dev.kyralabs.pingogram.core.domain.model.ChatHistory
 import dev.kyralabs.pingogram.core.domain.repository.MessageRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
@@ -42,8 +43,10 @@ import kotlinx.coroutines.withTimeoutOrNull
  *   ([onNearOldestChanged]), one at a time, until the start; newer ones while the newest loaded message is near
  *   ([onNearNewestChanged]) and the history does not reach the chat's newest message. A failure shows; nothing is
  *   retried by itself: [retry], or the end coming near again, tries again.
- * - **Jumps**: [showMessage] anchors a loaded message at once, and loads the messages around one far back first, as
- *   the older pages' indicator shows; [ChatEffect.MessageUnavailable] when it no longer exists. [showNewest] loads the
+ * - **Jumps**: [showMessage] anchors a loaded message at once; one far back anchors from the local read around it
+ *   on its first frame, highlighted, while the exact page fills in behind it silently (stage 7.8), and only when
+ *   nothing local holds it loads the messages around it first, as the older pages' indicator shows;
+ *   [ChatEffect.MessageUnavailable] when it no longer exists. [showNewest] loads the
  *   newest page in place of the loaded one. A new jump, or leaving the screen, cancels the one still loading. While a
  *   jump loads, the old messages stay; the new ones and the anchor show in one state ([ShownWindow]), so the list never
  *   draws them where the old ones were.
@@ -553,65 +556,204 @@ internal class ChatWindow(
 
     /**
      * Shows message [messageId] with a new anchor: at once when it is loaded; [ChatEffect.MessageUnavailable] when it
-     * is not but lies among the loaded messages, which are consecutive, so it was deleted; otherwise after loading the
-     * messages around it ([MessageRepository.loadAround]) with the older pages' indicator, and the error if that fails.
+     * is not but lies among the loaded messages, which are consecutive, so it was deleted; otherwise [jumpFar]: the
+     * local read around it anchors it on the first frame when it holds it (stage 7.8), and only a jump nothing local
+     * can place waits for the messages around it ([MessageRepository.loadAround]) with the older pages' indicator,
+     * and the error if that fails.
      */
     fun showMessage(messageId: Long) {
         startJump { job ->
+            val startedAt = System.currentTimeMillis()
             val messages = history.first().messages
+            val inWindow = messages.findById(messageId) != null
+            OpenChatLog.log("jump-start kind=$topicKind inWindow=$inWindow")
             when {
-                messages.findById(messageId) != null -> {
+                inWindow -> {
                     showLoaded(AnchorTarget.Message(messageId))
+                    OpenChatLog.log(
+                        "jump-done kind=$topicKind source=local result=Success attempts=0 " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
                 }
 
                 messages.isNotEmpty() && messageId > messages.last().id && messageId < messages.first().id -> {
                     onEffect(ChatEffect.MessageUnavailable)
+                    OpenChatLog.log(
+                        "jump-done kind=$topicKind source=local result=Unavailable attempts=0 " +
+                            "elapsed=${System.currentTimeMillis() - startedAt}ms",
+                    )
                 }
 
                 else -> {
-                    mutableState.update { it.copy(isFindingMessage = true) }
-                    OpenChatLog.log("page-indicator kind=$topicKind edge=older source=jump-to-message")
-                    val result =
-                        try {
-                            // Stage 7.3: the jump indicator is bounded; past the
-                            // timeout it ends as an error, never a resident spinner.
-                            withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
-                                var loaded = repository.loadAround(chatId, messageId)
-                                // Stage 7.1: a queued around-load superseded by a newer jump skips
-                                // its fetch and still answers success; if this jump is still the
-                                // current one and its message is not in the window, load once more
-                                // (now the newest intent) instead of anchoring to a missing message.
-                                if (
-                                    loaded is Outcome.Success && jump === job &&
-                                    repository.history(chatId).first().messages.findById(messageId) == null
-                                ) {
-                                    loaded = repository.loadAround(chatId, messageId)
-                                }
-                                loaded
-                            } ?: Outcome.Failure(DomainError.Network)
-                        } finally {
-                            if (jump === job) mutableState.update { it.copy(isFindingMessage = false) }
-                        }
-                    when (result) {
-                        // Stage 6.9: a jump replaced by a newer one (or left) must not toast:
-                        // its failure belongs to a request nobody is waiting for any more.
-                        is Outcome.Failure -> {
-                            if (jump === job) {
-                                onEffect(ChatEffect.ShowError(result.error, source = "user:jump-to-message"))
-                            } else {
-                                ErrorToastGuard.silent("jump-superseded", result.error)
-                            }
-                        }
-
-                        // Stage 7.2: a superseded jump answers success too; only the
-                        // current jump may anchor.
-                        is Outcome.Success -> {
-                            if (jump === job) showLoaded(AnchorTarget.Message(messageId), unavailable = true)
-                        }
-                    }
+                    jumpFar(messageId, job, startedAt)
                 }
             }
         }
+    }
+
+    /**
+     * Stage 7.8: a jump to a message outside the loaded window (a tapped quote far back, a search, pinned or
+     * mention hit), in two stages. It used to wait for the whole [MessageRepository.loadAround] page before
+     * anchoring, and a local page that did not span the target was discarded for a server round trip — seconds on
+     * a slow proxy over a message the quote already showed. First the local read around the target
+     * ([MessageRepository.loadLocalAround]: TDLib's local database, and the replied message kept in memory): when
+     * it places the target, that window anchors at once, centred and highlighted, with no finding indicator, and
+     * the exact page fills in behind it ([fillJumpContext]). Only when nothing local holds the target does the
+     * jump wait as before, indicator and `user:jump-to-message` error included.
+     */
+    private suspend fun jumpFar(
+        messageId: Long,
+        job: Job,
+        startedAt: Long,
+    ) {
+        val localStartedAt = System.currentTimeMillis()
+        // Bounded well under the waiting path's timeout: a local read that has not answered
+        // by then is queueing inside a TDLib that is not ready, and the jump shows its
+        // indicator and waits for the exact page instead of sitting silent. That page's
+        // load supersedes the local one still running.
+        val count =
+            withTimeoutOrNull(LOCAL_JUMP_TIMEOUT_MILLIS) { repository.loadLocalAround(chatId, messageId) } ?: 0
+        val localHistory = repository.history(chatId).first()
+        val hasTarget = localHistory.messages.findById(messageId) != null
+        OpenChatLog.log(
+            "jump-local kind=$topicKind count=$count hasTarget=$hasTarget " +
+                "elapsed=${System.currentTimeMillis() - localStartedAt}ms",
+        )
+        // A jump replaced by a newer one (or left) while the local read ran must not anchor:
+        // its window is the newer jump's to replace.
+        if (jump !== job) return
+        if (hasTarget) {
+            // The one new anchor of this jump, with the local window as its snapshot, so the
+            // target and its highlight show in the same state (stage 7.7's hide-until-anchored
+            // then waits only for that layout). The background fill merges through the
+            // history flow under this anchor: no second anchor, no alpha flash, no restarted
+            // highlight.
+            showLoaded(AnchorTarget.Message(messageId), snapshot = localHistory)
+            fillJumpContext(messageId, job, startedAt)
+            return
+        }
+        mutableState.update { it.copy(isFindingMessage = true) }
+        OpenChatLog.log("page-indicator kind=$topicKind edge=older source=jump-to-message")
+        var attempts = 0
+        val result =
+            try {
+                // Stage 7.3: the jump indicator is bounded; past the
+                // timeout it ends as an error, never a resident spinner.
+                withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                    attempts++
+                    var loaded = repository.loadAround(chatId, messageId)
+                    // Stage 7.1: a queued around-load superseded by a newer jump skips
+                    // its fetch and still answers success; if this jump is still the
+                    // current one and its message is not in the window, load once more
+                    // (now the newest intent) instead of anchoring to a missing message.
+                    if (
+                        loaded is Outcome.Success && jump === job &&
+                        repository.history(chatId).first().messages.findById(messageId) == null
+                    ) {
+                        attempts++
+                        loaded = repository.loadAround(chatId, messageId)
+                    }
+                    loaded
+                } ?: Outcome.Failure(DomainError.Network)
+            } finally {
+                if (jump === job) mutableState.update { it.copy(isFindingMessage = false) }
+            }
+        when (result) {
+            // Stage 6.9: a jump replaced by a newer one (or left) must not toast:
+            // its failure belongs to a request nobody is waiting for any more.
+            is Outcome.Failure -> {
+                if (jump === job) {
+                    onEffect(ChatEffect.ShowError(result.error, source = "user:jump-to-message"))
+                } else {
+                    ErrorToastGuard.silent("jump-superseded", result.error)
+                }
+            }
+
+            // Stage 7.2: a superseded jump answers success too; only the
+            // current jump may anchor.
+            is Outcome.Success -> {
+                if (jump === job) showLoaded(AnchorTarget.Message(messageId), unavailable = true)
+            }
+        }
+        val label =
+            when {
+                jump !== job -> "Superseded"
+                result is Outcome.Failure -> "Failure"
+                repository.history(chatId).first().messages.findById(messageId) == null -> "Unavailable"
+                else -> "Success"
+            }
+        OpenChatLog.log(
+            "jump-done kind=$topicKind source=server result=$label attempts=$attempts " +
+                "elapsed=${System.currentTimeMillis() - startedAt}ms",
+        )
+    }
+
+    /**
+     * Stage 7.8: the exact page around a jump target already shown from the local read, filling in behind it
+     * ([MessageRepository.loadAround] with `force`, which the already-loaded shortcut would otherwise skip). It
+     * never re-anchors — the history flow merges the page under the provisional anchor — and a failure is silent:
+     * the target stays shown on its local context, nothing rolls back, and near-end paging still reaches the rest.
+     * Only a page that lands without the target says so ([ChatEffect.MessageUnavailable]): it was deleted after
+     * the quote kept it. A newer jump cancels this segment with its own; the guards keep it from anchoring or
+     * toasting over that jump meanwhile.
+     */
+    private suspend fun fillJumpContext(
+        messageId: Long,
+        job: Job,
+        startedAt: Long,
+    ) {
+        val backgroundStartedAt = System.currentTimeMillis()
+        var attempts = 0
+        val result =
+            try {
+                withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                    attempts++
+                    var loaded = repository.loadAround(chatId, messageId, force = true)
+                    // Stage 7.1, in the background segment: a fill superseded by a newer
+                    // intent answers success without its page; if this jump is still the
+                    // current one and the window lost the target meanwhile, load once more.
+                    if (
+                        loaded is Outcome.Success && jump === job &&
+                        repository.history(chatId).first().messages.findById(messageId) == null
+                    ) {
+                        attempts++
+                        loaded = repository.loadAround(chatId, messageId, force = true)
+                    }
+                    loaded
+                }
+            } catch (cancelled: CancellationException) {
+                OpenChatLog.log(
+                    "jump-background kind=$topicKind result=Cancelled " +
+                        "elapsed=${System.currentTimeMillis() - backgroundStartedAt}ms",
+                )
+                throw cancelled
+            }
+        val present = repository.history(chatId).first().messages.findById(messageId) != null
+        val label =
+            when {
+                jump !== job -> "Superseded"
+                result == null -> "Timeout"
+                result is Outcome.Failure -> "Failure"
+                !present -> "Unavailable"
+                else -> "Success"
+            }
+        if (jump === job) {
+            when {
+                result is Outcome.Failure -> ErrorToastGuard.silent("jump-background", result.error)
+                result == null -> ErrorToastGuard.silent("jump-background", "Timeout")
+                !present -> onEffect(ChatEffect.MessageUnavailable)
+            }
+        } else if (result is Outcome.Failure) {
+            ErrorToastGuard.silent("jump-background-superseded", result.error)
+        }
+        OpenChatLog.log(
+            "jump-background kind=$topicKind result=$label " +
+                "elapsed=${System.currentTimeMillis() - backgroundStartedAt}ms",
+        )
+        OpenChatLog.log(
+            "jump-done kind=$topicKind source=provisional+server result=$label attempts=$attempts " +
+                "elapsed=${System.currentTimeMillis() - startedAt}ms",
+        )
     }
 
     /**
@@ -897,6 +1039,14 @@ private suspend fun MessageRepository.loadFor(
  * ends on cached history or the error state, never on an endless spinner.
  */
 private const val OPEN_TIMEOUT_MILLIS = 10_000L
+
+/**
+ * Stage 7.8: bound on a jump's local read around its target before the jump falls back to
+ * waiting for the exact page with its indicator. The read itself is a local database page
+ * (milliseconds once TDLib is ready); past this it is queueing inside a TDLib that is not,
+ * and silence would read as a dead tap.
+ */
+private const val LOCAL_JUMP_TIMEOUT_MILLIS = 2_000L
 
 /**
  * Stage 7.3: bound on one older/newer page (and one live catch-up page). Past it the

@@ -44,6 +44,8 @@ internal fun Message.toMediaItem(
     senderAvatarFileId: Int? = null,
     senderChatId: Long? = null,
     senderIsChat: Boolean = false,
+    chatId: Long = 0,
+    sourceTitle: String = "",
 ): MediaItem? {
     val media = content.toViewerMedia() ?: return null
     val heart = interactionInfo.heartReaction()
@@ -63,6 +65,8 @@ internal fun Message.toMediaItem(
         heartCount = heart?.totalCount ?: 0,
         heartChosen = heart?.isChosen ?: false,
         mediaAlbumId = mediaAlbumId,
+        chatId = chatId,
+        sourceTitle = sourceTitle,
     )
 }
 

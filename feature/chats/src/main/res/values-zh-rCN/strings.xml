@@ -11,6 +11,7 @@
     </plurals>
     <string name="chat_list_pinned">置顶</string>
     <string name="chat_list_search">搜索</string>
+    <string name="chat_list_video_feed">刷视频</string>
     <string name="chat_list_your_profile">你的个人资料</string>
     <string name="chat_list_waiting_for_network">等待网络…</string>
     <string name="chat_list_connecting_to_proxy">正在连接代理…</string>

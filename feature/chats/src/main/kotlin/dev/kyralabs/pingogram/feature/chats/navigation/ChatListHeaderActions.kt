@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
  * - **Focus**: the Focus switcher's "Manage" opens Settings → Focus ([openFocus], board 31).
  * - **Restore**: the restore card above the list opens Backup & restore restoring a backup ([openBackup], by its
  *   document URI; `docs/adr/0039-local-backup-and-restore.md`).
+ * - **Video feed**: its button opens the video feed ([openVideoFeed], Stage 7.8 刷视频), always there.
  */
 @Stable
 class ChatListHeaderActions(
@@ -43,6 +44,8 @@ class ChatListHeaderActions(
     val openDownloads: () -> Unit = {},
     val openFocus: () -> Unit = {},
     val openBackup: (document: String) -> Unit = {},
+    /** "刷视频" from the header's play button (Stage 7.8): the video feed of every joined chat. */
+    val openVideoFeed: () -> Unit = {},
 ) {
     /** Search shows, docked or as its own destination: the search button is away. */
     val isSearchOpen: Boolean get() = searchOpen.value
