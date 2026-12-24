@@ -32,6 +32,7 @@ import dev.kyralabs.pingogram.core.domain.model.ReactionType
 import dev.kyralabs.pingogram.core.domain.model.SendOptions
 import dev.kyralabs.pingogram.core.domain.model.SharedFile
 import dev.kyralabs.pingogram.core.domain.model.User
+import dev.kyralabs.pingogram.core.domain.model.VideoFeedMode
 import dev.kyralabs.pingogram.core.domain.repository.ChatMediaRepository
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
 import dev.kyralabs.pingogram.core.domain.repository.FileRepository
@@ -123,11 +124,15 @@ import kotlin.random.Random
  *   Secret chats never take part in that search. Only `MessageContent.Video` that is not secret is kept (a second,
  *   client-side filter); a batch thinned by it keeps pulling, at most [MAX_PAGES_PER_BATCH] pages. Album videos
  *   appear one by one.
- * - **Modes**: sequential keeps the search's newest-first order and appends near the end. Random pulls several
- *   pages (the first batch [RANDOM_FIRST_BATCH], later ones [RANDOM_NEXT_BATCH]), shuffles them truly, and never
- *   repeats a video within a run (the seen set of [FeedKey]s); at the end of the search it starts a fresh round
- *   from the top still avoiding the seen set, and only when that finds nothing new is the run exhausted. The mode
- *   is the saved [MediaStyleRepository.videoFeedRandom] preference; switching restarts the feed and saves it.
+ * - **Modes** (Stage 8.4): forward keeps the search's newest-first order, starts at the newest video and
+ *   appends older batches at the end as the user swipes up. Reverse stores each batch oldest-first, also starts
+ *   at the newest video (the last item), and prepends older batches at the beginning as the user swipes down to
+ *   older videos (swiping up returns towards newer ones); the current index shifts with a prepend so the video
+ *   on screen does not change. Random pulls several pages (the first batch [RANDOM_FIRST_BATCH], later ones
+ *   [RANDOM_NEXT_BATCH]), shuffles them truly, and never repeats a video within a run (the seen set of
+ *   [FeedKey]s); at the end of the search it starts a fresh round from the top still avoiding the seen set, and
+ *   only when that finds nothing new is the run exhausted. The mode is the saved
+ *   [MediaStyleRepository.videoFeedMode] preference; switching restarts the feed and saves it.
  * - **Identity** is the [FeedKey] pair everywhere; the viewer's single-chat helpers keyed by message id alone
  *   (`MediaSharing`, `MediaDeletion`) are not reused, so share/save/forward/favorite/heart/comments are done here
  *   against the current item's own chat. Favoriting takes the single video, not its album (the album's other
@@ -365,7 +370,7 @@ class VideoFeedViewModel internal constructor(
             commentsState,
         ) { (feed, items), files, playback, actions, comments ->
             VideoFeedUiState(
-                random = feed.random,
+                mode = feed.mode,
                 session = feed.session,
                 phase = when (val phase = feed.phase) {
                     FeedPhase.Loading -> VideoFeedUiState.Phase.Loading
@@ -404,9 +409,9 @@ class VideoFeedViewModel internal constructor(
             combine(feed, files) { feed, files -> feed to files }.collect { (state, states) -> focus(state, states) }
         }
         viewModelScope.launch {
-            // The saved mode decides the first run; later changes are this screen's own switch.
-            val random = mediaStyleRepository.videoFeedRandom.first()
-            if (generation == 0) start(random)
+            // The saved mode decides the first run; later changes are this screen's own menu.
+            val mode = mediaStyleRepository.videoFeedMode.first()
+            if (generation == 0) start(mode)
         }
     }
 
@@ -422,14 +427,14 @@ class VideoFeedViewModel internal constructor(
         feed.value = state.copy(currentIndex = index)
     }
 
-    /** The mode switch: the feed restarts in the other mode, and the choice is saved. */
-    fun setRandom(random: Boolean) {
-        if (feed.value.random == random && generation > 0) return
+    /** The mode menu: the feed restarts in [mode] from its first video, and the choice is saved. */
+    fun setMode(mode: VideoFeedMode) {
+        if (feed.value.mode == mode && generation > 0) return
         viewModelScope.launch {
-            mediaStyleRepository.setVideoFeedRandom(random)
+            mediaStyleRepository.setVideoFeedMode(mode)
                 .onFailure { error -> effectChannel.showError(error, "user:video-feed-mode") }
         }
-        start(random)
+        start(mode)
     }
 
     /** "Try again" of the empty/error states, or after a silent paging failure. */
@@ -441,7 +446,7 @@ class VideoFeedViewModel internal constructor(
             }
 
             FeedPhase.Loading -> Unit
-            FeedPhase.Empty, is FeedPhase.Failed -> start(feed.value.random)
+            FeedPhase.Empty, is FeedPhase.Failed -> start(feed.value.mode)
         }
     }
 
@@ -516,8 +521,8 @@ class VideoFeedViewModel internal constructor(
         }
     }
 
-    /** A fresh run in [random] mode (or not): everything loaded goes, the first batch loads. */
-    private fun start(random: Boolean) {
+    /** A fresh run in [mode]: everything loaded goes, the first batch loads. */
+    private fun start(mode: VideoFeedMode) {
         generation++
         val gen = generation
         loadJob?.cancel()
@@ -529,9 +534,9 @@ class VideoFeedViewModel internal constructor(
         revealed.value = emptySet()
         overrides.value = Overrides()
         pendingAction.value = null
-        feed.value = Feed(random = random, session = gen)
+        feed.value = Feed(mode = mode, session = gen)
         loadJob = viewModelScope.launch {
-            val want = if (random) RANDOM_FIRST_BATCH else PAGE_BATCH
+            val want = if (mode == VideoFeedMode.Random) RANDOM_FIRST_BATCH else PAGE_BATCH
             when (val batch = fetchBatch(gen, want)) {
                 is Outcome.Success -> {
                     if (gen != generation) return@launch
@@ -552,15 +557,23 @@ class VideoFeedViewModel internal constructor(
         }
     }
 
-    /** The next batch loads while the current item is within [PREFETCH_DISTANCE] of the end. */
+    /**
+     * The next batch loads while the current item is within [PREFETCH_DISTANCE] of the end the user is moving
+     * towards: the list end in forward and random mode, the list start (older videos) in reverse mode.
+     */
     private fun maybeLoadMore() {
         val state = feed.value
         if (state.phase != FeedPhase.Ready || state.loadingMore || state.exhausted || failedMore) return
-        if (state.currentIndex < state.entries.size - PREFETCH_DISTANCE) return
+        val nearContinuation = when (state.mode) {
+            VideoFeedMode.Reverse -> state.currentIndex < PREFETCH_DISTANCE
+            VideoFeedMode.Forward, VideoFeedMode.Random ->
+                state.currentIndex >= state.entries.size - PREFETCH_DISTANCE
+        }
+        if (!nearContinuation) return
         val gen = generation
         feed.update { it.copy(loadingMore = true) }
         loadJob = viewModelScope.launch {
-            val want = if (state.random) RANDOM_NEXT_BATCH else PAGE_BATCH
+            val want = if (state.mode == VideoFeedMode.Random) RANDOM_NEXT_BATCH else PAGE_BATCH
             when (val batch = fetchBatch(gen, want)) {
                 is Outcome.Success -> {
                     if (gen != generation) return@launch
@@ -586,7 +599,8 @@ class VideoFeedViewModel internal constructor(
      * Up to [want] videos from the search, pulling at most [MAX_PAGES_PER_BATCH] pages of 30: secret and
      * already-seen videos are filtered out, so a thinned batch keeps pulling. In random mode the batch is
      * shuffled and its keys join the seen set; at the end of the search a fresh round starts from the top,
-     * still avoiding the seen set, once per batch. A failure with something already collected returns that.
+     * still avoiding the seen set, once per batch. In reverse mode the batch is turned oldest-first. A failure
+     * with something already collected returns that.
      */
     private suspend fun fetchBatch(
         gen: Int,
@@ -598,7 +612,7 @@ class VideoFeedViewModel internal constructor(
         var restarted = false
         while (collected.size < want && pages < MAX_PAGES_PER_BATCH) {
             if (reachedEnd) {
-                if (!feed.value.random || restarted) break
+                if (feed.value.mode != VideoFeedMode.Random || restarted) break
                 // A fresh round from the top, avoiding everything this run already showed.
                 restarted = true
                 reachedEnd = false
@@ -626,11 +640,17 @@ class VideoFeedViewModel internal constructor(
         return Outcome.Success(finishBatch(collected))
     }
 
-    /** [collected] ready to append: shuffled and marked seen in random mode, as found otherwise. */
-    private fun finishBatch(collected: List<FeedEntry>): List<FeedEntry> {
-        if (!feed.value.random) return collected
-        seen += collected.map { it.key }
-        return collected.shuffled(Random.Default)
+    /**
+     * [collected] ready to join the feed: shuffled and marked seen in random mode, turned oldest-first in
+     * reverse mode (the search hands it over newest-first), as found in forward mode.
+     */
+    private fun finishBatch(collected: List<FeedEntry>): List<FeedEntry> = when (feed.value.mode) {
+        VideoFeedMode.Forward -> collected
+        VideoFeedMode.Reverse -> collected.reversed()
+        VideoFeedMode.Random -> {
+            seen += collected.map { it.key }
+            collected.shuffled(Random.Default)
+        }
     }
 
     /** [batch] joins the feed (the first batch makes it ready); its chats become known. */
@@ -656,11 +676,24 @@ class VideoFeedViewModel internal constructor(
             }
         }
         feed.update { state ->
+            // Reverse mode: the first batch is oldest-first and starts on its last item (the newest video);
+            // later, older batches prepend, and the index shifts by their size so the current video stays put.
+            val reverse = state.mode == VideoFeedMode.Reverse
+            val first = state.entries.isEmpty()
             state.copy(
-                entries = (state.entries + batch).toImmutableList(),
+                entries = if (reverse && !first) {
+                    (batch + state.entries).toImmutableList()
+                } else {
+                    (state.entries + batch).toImmutableList()
+                },
+                currentIndex = when {
+                    reverse && first -> batch.lastIndex
+                    reverse -> state.currentIndex + batch.size
+                    else -> state.currentIndex
+                },
                 phase = FeedPhase.Ready,
                 loadingMore = false,
-                exhausted = reachedEnd && !state.random,
+                exhausted = reachedEnd && state.mode != VideoFeedMode.Random,
             )
         }
     }
@@ -1157,7 +1190,7 @@ private data class Feed(
     val entries: ImmutableList<FeedEntry> = persistentListOf(),
     val currentIndex: Int = 0,
     val phase: FeedPhase = FeedPhase.Loading,
-    val random: Boolean = false,
+    val mode: VideoFeedMode = VideoFeedMode.Forward,
     val session: Int = 0,
     val loadingMore: Boolean = false,
     val exhausted: Boolean = false,

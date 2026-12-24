@@ -2,6 +2,7 @@ package dev.kyralabs.pingogram.feature.media.ui.feed
 
 import androidx.compose.runtime.Immutable
 import dev.kyralabs.pingogram.core.common.result.DomainError
+import dev.kyralabs.pingogram.core.domain.model.VideoFeedMode
 import dev.kyralabs.pingogram.feature.media.ui.MediaViewerUiState
 
 /**
@@ -19,13 +20,13 @@ internal data class FeedKey(
  * viewer's own [MediaViewerUiState.Content] shape (count null: a feed has no "3 of 120"), so the Douyin chrome,
  * the comment drawer and the pages are the viewer's, unchanged.
  *
- * @property random the mode: shuffled (true) or newest first (false), the saved preference.
+ * @property mode forward, reverse or random traversal (Stage 8.4), the saved preference.
  * @property session which run of the feed this is; it changes on every (re)start — mode switch, retry — so the
  *   pager starts again at the first item instead of keeping a page of the run before.
  */
 @Immutable
 data class VideoFeedUiState(
-    val random: Boolean = false,
+    val mode: VideoFeedMode = VideoFeedMode.Forward,
     val session: Int = 0,
     val phase: Phase = Phase.Loading,
 ) {

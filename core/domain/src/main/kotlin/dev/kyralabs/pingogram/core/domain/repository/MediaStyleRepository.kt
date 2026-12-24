@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.core.domain.repository
 
 import dev.kyralabs.pingogram.core.common.result.Outcome
+import dev.kyralabs.pingogram.core.domain.model.VideoFeedMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 
@@ -18,11 +19,11 @@ interface MediaStyleRepository {
     suspend fun setDouyinStyle(enabled: Boolean): Outcome<Unit>
 
     /**
-     * Whether the video feed (Stage 7.8) shuffles instead of going newest first, then every change. Sequential
-     * (false) by default. The default implementation keeps test fakes working; the DataStore one overrides it.
+     * How the video feed traverses videos (Stage 8.4: forward, reverse or random), then every change. Forward
+     * by default. The default implementation keeps test fakes working; the DataStore one overrides it.
      */
-    val videoFeedRandom: Flow<Boolean> get() = flowOf(false)
+    val videoFeedMode: Flow<VideoFeedMode> get() = flowOf(VideoFeedMode.Forward)
 
-    /** Saves [videoFeedRandom]; fails with `DomainError.Unknown` if it cannot be written (a full disk). */
-    suspend fun setVideoFeedRandom(random: Boolean): Outcome<Unit> = Outcome.Success(Unit)
+    /** Saves [videoFeedMode]; fails with `DomainError.Unknown` if it cannot be written (a full disk). */
+    suspend fun setVideoFeedMode(mode: VideoFeedMode): Outcome<Unit> = Outcome.Success(Unit)
 }

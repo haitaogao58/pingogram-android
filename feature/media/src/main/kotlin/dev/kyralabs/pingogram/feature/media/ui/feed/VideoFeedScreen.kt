@@ -38,7 +38,12 @@ import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuGroup
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuDefaults
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -57,7 +62,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -79,6 +83,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.compose.PlayerSurface
 import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
 import dev.kyralabs.pingogram.core.common.ErrorToastGuard
+import dev.kyralabs.pingogram.core.domain.model.VideoFeedMode
 import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.ui.file.ExternalFileResult
 import dev.kyralabs.pingogram.core.ui.file.mimeTypeOfFile
@@ -87,6 +92,7 @@ import dev.kyralabs.pingogram.core.ui.file.tdlibFileUri
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassFrosted
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
@@ -165,7 +171,7 @@ internal fun VideoFeedRoute(
             state = state,
             onEvent = viewModel::onEvent,
             onPageSettled = viewModel::onPageSettled,
-            onRandomChange = viewModel::setRandom,
+            onModeChange = viewModel::setMode,
             onRetry = viewModel::retry,
             onBack = onBack,
             modifier = modifier.testTag(VIDEO_FEED_TEST_TAG),
@@ -189,8 +195,9 @@ internal const val VIDEO_FEED_TEST_TAG = "video_feed"
 
 /**
  * The feed itself: a vertical pager of videos in the Douyin chrome (the viewer's pages and rail), a glass top
- * bar of its own (back, and the 顺序/随机 switch), and glass capsule states while the first batch loads, when
- * there is nothing, and when loading failed — never a full-screen spinner. The pager is keyed by the composite
+ * bar of its own (back, the current mode, and the top-right mode menu), and glass capsule states while the
+ * first batch loads, when there is nothing, and when loading failed — never a full-screen spinner. The pager
+ * is keyed by the composite
  * (chatId, messageId), keeps one page beyond the viewport, and reports the settled page by index.
  */
 @Suppress("LongParameterList") // State, events, navigation and the player's surface.
@@ -199,7 +206,7 @@ internal fun VideoFeedScreen(
     state: VideoFeedUiState,
     onEvent: (MediaViewerEvent) -> Unit,
     onPageSettled: (Int) -> Unit,
-    onRandomChange: (Boolean) -> Unit,
+    onModeChange: (VideoFeedMode) -> Unit,
     onRetry: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -212,6 +219,7 @@ internal fun VideoFeedScreen(
     PingogramDarkTheme {
         val backdrop = rememberGlassBackdrop()
         var moreOpen by remember { mutableStateOf(false) }
+        var modeMenuOpen by remember { mutableStateOf(false) }
         // Stage 8.0 双指清屏 + 长按两侧调速锁定（与媒体抖音版共用覆盖层）。
         val immersive = rememberDouyinImmersiveState()
         val toastScope = rememberCoroutineScope()
@@ -223,7 +231,7 @@ internal fun VideoFeedScreen(
         val immersiveGestures = rememberDouyinImmersiveGestures(
             enabled = readyContent != null &&
                 readyContent.current.media is ViewerMedia.Clip &&
-                readyContent.comments is MediaCommentsState.Closed && !moreOpen,
+                readyContent.comments is MediaCommentsState.Closed && !moreOpen && !modeMenuOpen,
             currentSpeed = readyContent?.actions?.speed ?: 1f,
             onEvent = onEvent,
             state = immersive,
@@ -263,7 +271,8 @@ internal fun VideoFeedScreen(
                                 phase = phase,
                                 onEvent = onEvent,
                                 onPageSettled = onPageSettled,
-                                pagingEnabled = content.comments is MediaCommentsState.Closed && !moreOpen,
+                                pagingEnabled = content.comments is MediaCommentsState.Closed &&
+                                    !moreOpen && !modeMenuOpen,
                                 onDoubleTapHeart = {
                                     heartBurstKey++
                                     if (!content.current.heartChosen) onEvent(MediaViewerEvent.ToggleHeart)
@@ -310,8 +319,10 @@ internal fun VideoFeedScreen(
                                     .padding(bottom = 96.dp),
                             )
 
-                            phase.exhausted &&
-                                content.currentIndex == content.items.lastIndex -> FeedCapsule(
+                            phase.exhausted && content.currentIndex == when (state.mode) {
+                                VideoFeedMode.Reverse -> 0
+                                VideoFeedMode.Forward, VideoFeedMode.Random -> content.items.lastIndex
+                            } -> FeedCapsule(
                                 text = "已刷完",
                                 modifier = Modifier.align(Alignment.BottomCenter)
                                     .windowInsetsPadding(WindowInsets.navigationBars)
@@ -321,8 +332,10 @@ internal fun VideoFeedScreen(
                     }
                 }
                 if (!immersive.clearScreen) FeedTopBar(
-                    random = state.random,
-                    onRandomChange = onRandomChange,
+                    mode = state.mode,
+                    menuOpen = modeMenuOpen,
+                    onMenuOpenChange = { modeMenuOpen = it },
+                    onModeChange = onModeChange,
                     onBack = onBack,
                     modifier = Modifier.align(Alignment.TopCenter),
                 )
@@ -352,12 +365,19 @@ private fun FeedPager(
     val content = phase.content
     val currentItems by rememberUpdatedState(content.items)
     val currentOnPageSettled by rememberUpdatedState(onPageSettled)
-    // A fresh run (mode switch, retry) starts at its first item; coming back from a conversation or profile
-    // pushed above the feed recomposes this with the view model's current item, so the feed resumes where it
-    // left off instead of jumping to the first video.
+    // A fresh run (mode switch, retry) starts at the view model's starting item (the newest video; the last
+    // item in reverse mode); coming back from a conversation or profile pushed above the feed recomposes this
+    // with the view model's current item, so the feed resumes where it left off.
     val pagerState = remember(state.session) { PagerState(content.currentIndex) { currentItems.size } }
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }.collect { page -> currentOnPageSettled(page) }
+    }
+    // Reverse mode prepends older batches and shifts the current index by their size; move the pager with it
+    // so the video on screen stays the same instead of jumping to whatever now sits at the old page.
+    LaunchedEffect(pagerState, content.currentIndex, content.items.size) {
+        if (pagerState.settledPage != content.currentIndex) {
+            pagerState.scrollToPage(content.currentIndex)
+        }
     }
     VerticalPager(
         state = pagerState,
@@ -386,11 +406,17 @@ private fun FeedPager(
     }
 }
 
-/** The feed's own top bar: a glass back circle and the glass 顺序/随机 switch, sampling the video. */
+/**
+ * The feed's own top bar: a glass back circle at the left, the current mode as a glass capsule in the middle,
+ * and the glass 调节 circle at the top right opening the one mode menu （正着刷/反着刷/随机刷， Stage 8.4).
+ * Hidden with the rest of the top bar in clear-screen mode by the caller.
+ */
 @Composable
 private fun FeedTopBar(
-    random: Boolean,
-    onRandomChange: (Boolean) -> Unit,
+    mode: VideoFeedMode,
+    menuOpen: Boolean,
+    onMenuOpenChange: (Boolean) -> Unit,
+    onModeChange: (VideoFeedMode) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -415,43 +441,130 @@ private fun FeedTopBar(
                 modifier = Modifier.size(22.dp),
             )
         }
-        Row(
+        Box(
             Modifier
                 .align(Alignment.Center)
                 .canonicalGlass(
                     shape = RoundedCornerShape(50),
                     tint = GlassTint.TopBar,
                     sampling = GlassSampling.Half,
-                ).padding(3.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ).padding(horizontal = 18.dp, vertical = 10.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            FeedModeSegment(text = "顺序", selected = !random) { onRandomChange(false) }
-            FeedModeSegment(text = "随机", selected = random) { onRandomChange(true) }
+            Text(
+                text = mode.label,
+                color = Color.White,
+                style = douyinTextStyle(14.sp, FontWeight.Bold),
+            )
+        }
+        Box(Modifier.align(Alignment.CenterEnd)) {
+            Box(
+                Modifier
+                    .size(40.dp)
+                    .canonicalGlass(shape = CircleShape, tint = GlassTint.TopBar, sampling = GlassSampling.Half)
+                    .clickable(role = Role.Button, onClickLabel = "调节刷视频模式") { onMenuOpenChange(true) }
+                    .semantics { contentDescription = "调节刷视频模式" },
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(UiR.drawable.ic_tune),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            FeedModeMenu(
+                expanded = menuOpen,
+                selected = mode,
+                onDismiss = { onMenuOpenChange(false) },
+                onPick = { picked ->
+                    onMenuOpenChange(false)
+                    onModeChange(picked)
+                },
+            )
         }
     }
 }
 
-/** One side of the mode switch: the chosen side is a white pill, the other bare glass. No border either way. */
+/** The three feed modes as the menu lists them, with what each one does. */
+private val FeedModes =
+    listOf(
+        Triple(VideoFeedMode.Forward, "正着刷", "最新优先，上滑看更旧"),
+        Triple(VideoFeedMode.Reverse, "反着刷", "从最新下滑看更旧，上滑回更新"),
+        Triple(VideoFeedMode.Random, "随机刷", "打乱顺序，上滑开刷"),
+    )
+
+/** A mode's name for the top-bar capsule. */
+private val VideoFeedMode.label: String
+    get() = FeedModes.first { it.first == this }.second
+
+/**
+ * The mode menu anchored to the top-right 调节 button: one frosted canonical-glass group （薄 tint、真折射、
+ * 零描边， as the Stage 8.2 filter menu), the current mode glass-highlighted with a check.
+ */
 @Composable
-private fun FeedModeSegment(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit,
+private fun FeedModeMenu(
+    expanded: Boolean,
+    selected: VideoFeedMode,
+    onDismiss: () -> Unit,
+    onPick: (VideoFeedMode) -> Unit,
 ) {
-    Box(
-        Modifier
-            .clip(RoundedCornerShape(50))
-            .background(if (selected) Color.White.copy(alpha = 0.9f) else Color.Transparent)
-            .clickable(role = Role.Button, onClickLabel = text) { onClick() }
-            .semantics { contentDescription = text }
-            .padding(horizontal = 18.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = text,
-            color = if (selected) Color.Black else Color.White,
-            style = douyinTextStyle(14.sp, FontWeight.Bold),
-        )
+    CompositionLocalProvider(LocalGlassFrosted provides true) {
+        DropdownMenuPopup(expanded = expanded, onDismissRequest = onDismiss) {
+            DropdownMenuGroup(
+                shapes = MenuDefaults.groupShape(index = 0, count = 1),
+                modifier =
+                    Modifier.canonicalGlass(
+                        shape = MenuDefaults.groupShape(index = 0, count = 1).shape,
+                        tint = GlassTint.Menu,
+                        sampling = GlassSampling.Fallback,
+                    ),
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+            ) {
+                FeedModes.forEachIndexed { index, (mode, label, description) ->
+                    val isCurrent = mode == selected
+                    DropdownMenuItem(
+                        onClick = { onPick(mode) },
+                        text = {
+                            Text(
+                                label,
+                                style =
+                                    if (isCurrent) {
+                                        MaterialTheme.typography.labelLargeEmphasized
+                                    } else {
+                                        MaterialTheme.typography.labelLarge
+                                    },
+                            )
+                        },
+                        supportingText = { Text(description) },
+                        shape = MenuDefaults.itemShape(index, FeedModes.size).shape,
+                        trailingContent =
+                            if (isCurrent) {
+                                { Icon(painter = painterResource(UiR.drawable.ic_check), contentDescription = null) }
+                            } else {
+                                null
+                            },
+                        colors =
+                            MenuDefaults.itemColors().copy(
+                                containerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent,
+                            ),
+                        modifier =
+                            if (isCurrent) {
+                                Modifier.canonicalGlass(
+                                    shape = MenuDefaults.itemShape(index, FeedModes.size).shape,
+                                    tint = GlassTint.Selected,
+                                    sampling = GlassSampling.Fallback,
+                                )
+                            } else {
+                                Modifier
+                            },
+                    )
+                }
+            }
+        }
     }
 }
 
