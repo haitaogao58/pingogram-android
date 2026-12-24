@@ -85,6 +85,15 @@ class TdlibFileRepository
             fileId: Int,
             priority: DownloadPriority,
         ): Outcome<Unit> {
+            // Stage 8.1: a download the user cancelled or paused is not restarted by auto download or prefetch
+            // this session; asking for it again (Requested) clears the mark. Visible (the user is looking at
+            // the media) still downloads, as before.
+            if (priority != DownloadPriority.Requested && priority != DownloadPriority.Visible &&
+                transfers.isUserCancelled(fileId)
+            ) {
+                return Outcome.Success(Unit)
+            }
+            if (priority == DownloadPriority.Requested) transfers.clearUserCancelled(fileId)
             // The user's own downloads are transfers that keep the app running in the background (FR-N4).
             if (priority == DownloadPriority.Requested) return transfers.download(fileId, priority.tdlibPriority)
             // The whole file (offset 0, no limit), answered at once rather than when the download completes.
@@ -107,11 +116,13 @@ class TdlibFileRepository
             fileId: Int,
             chatId: Long,
             messageId: Long,
-        ): Outcome<Unit> =
-            transfers.follow(fileId) {
+        ): Outcome<Unit> {
+            transfers.clearUserCancelled(fileId)
+            return transfers.follow(fileId) {
                 val priority = DownloadPriority.Requested.tdlibPriority
                 client.request(TdApi.AddFileToDownloads(fileId, chatId, messageId, priority))
             }
+        }
 
         override suspend fun cancelDownload(fileId: Int): Outcome<Unit> =
             client.request(TdApi.CancelDownloadFile(fileId, false)).map {}
@@ -119,7 +130,9 @@ class TdlibFileRepository
         override suspend fun pauseDownload(fileId: Int): Outcome<Unit> {
             // TDLib downloads a file on its downloads list under the list's own download id, which cancelDownloadFile
             // (the plain download's, 0) does not reach: only toggleDownloadIsPaused stops it. A file not on the list
-            // is refused there, which leaves it to the cancel.
+            // is refused there, which leaves it to the cancel. Marked user-cancelled (stage 8.1), so auto download
+            // and prefetch do not restart it this session.
+            transfers.markUserCancelled(listOf(fileId))
             client.request(TdApi.ToggleDownloadIsPaused(fileId, true))
             return cancelDownload(fileId)
         }

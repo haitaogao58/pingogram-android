@@ -90,11 +90,13 @@ class TdlibDownloadsRepository
             fileId: Int,
             chatId: Long,
             messageId: Long,
-        ): Outcome<Unit> =
-            transfers.follow(fileId) {
+        ): Outcome<Unit> {
+            transfers.clearUserCancelled(fileId)
+            return transfers.follow(fileId) {
                 val priority = DownloadPriority.Requested.tdlibPriority
                 client.request(TdApi.AddFileToDownloads(fileId, chatId, messageId, priority))
             }
+        }
 
         override suspend fun setPaused(
             fileIds: Collection<Int>,
@@ -102,15 +104,37 @@ class TdlibDownloadsRepository
         ): Outcome<Unit> =
             all(fileIds) { fileId ->
                 val toggle = suspend { client.request(TdApi.ToggleDownloadIsPaused(fileId, paused)).map { } }
-                if (paused) toggle() else transfers.resuming(listOf(fileId), toggle)
+                if (paused) {
+                    // Stage 8.1: pausing the list entry alone left a plain download of the same file (auto
+                    // download, prefetch, streaming) running, so the row read paused while bytes kept coming.
+                    // Stop that download too and mark it, so prefetch does not restart it this session.
+                    transfers.markUserCancelled(listOf(fileId))
+                    client.request(TdApi.CancelDownloadFile(fileId, false))
+                    toggle()
+                } else {
+                    transfers.clearUserCancelled(fileId)
+                    transfers.resuming(listOf(fileId), toggle)
+                }
             }
 
         override suspend fun setAllPaused(paused: Boolean): Outcome<Unit> {
             val toggle = suspend { client.request(TdApi.ToggleAllDownloadsArePaused(paused)).map { } }
-            if (paused) return toggle()
+            if (paused) {
+                // As setPaused: also stop each file's plain download and mark it user-cancelled (stage 8.1).
+                val active = downloadingFiles()
+                if (active is Outcome.Success) {
+                    transfers.markUserCancelled(active.value)
+                    all(active.value) { client.request(TdApi.CancelDownloadFile(it, false)).map { } }
+                }
+                return toggle()
+            }
             // The paused files are found first, so each is followed from before TDLib resumes it.
             return when (val found = pausedFiles()) {
-                is Outcome.Success -> transfers.resuming(found.value, toggle)
+                is Outcome.Success -> {
+                    found.value.forEach(transfers::clearUserCancelled)
+                    transfers.resuming(found.value, toggle)
+                }
+
                 is Outcome.Failure -> found
             }
         }
@@ -118,7 +142,15 @@ class TdlibDownloadsRepository
         override suspend fun remove(
             fileIds: Collection<Int>,
             deleteFromPhone: Boolean,
-        ): Outcome<Unit> = all(fileIds) { client.request(TdApi.RemoveFileFromDownloads(it, deleteFromPhone)).map { } }
+        ): Outcome<Unit> {
+            // Stage 8.1: removing (the row's Cancel) must stop the file for real: off the list, its plain
+            // download cancelled, and marked so auto download and prefetch do not restart it this session.
+            transfers.markUserCancelled(fileIds)
+            return all(fileIds) { fileId ->
+                client.request(TdApi.CancelDownloadFile(fileId, false))
+                client.request(TdApi.RemoveFileFromDownloads(fileId, deleteFromPhone)).map { }
+            }
+        }
 
         override suspend fun clearDownloaded(deleteFromPhone: Boolean): Outcome<Unit> =
             client.request(TdApi.RemoveAllFilesFromDownloads(false, true, deleteFromPhone)).map { }
@@ -133,8 +165,14 @@ class TdlibDownloadsRepository
         }
 
         /** The files of the list's paused downloads, every page of them. */
-        private suspend fun pausedFiles(): Outcome<List<Int>> {
-            val paused = mutableListOf<Int>()
+        private suspend fun pausedFiles(): Outcome<List<Int>> = listedFiles { it.isPaused }
+
+        /** The files of the list's downloads still running, every page of them. */
+        private suspend fun downloadingFiles(): Outcome<List<Int>> = listedFiles { !it.isPaused }
+
+        /** The files of the list's downloading part that [take] accepts, every page of them. */
+        private suspend fun listedFiles(take: (TdApi.FileDownload) -> Boolean): Outcome<List<Int>> {
+            val files = mutableListOf<Int>()
             var offset = ""
             do {
                 val found =
@@ -142,10 +180,10 @@ class TdlibDownloadsRepository
                         is Outcome.Success -> page.value
                         is Outcome.Failure -> return page
                     }
-                found.files.filter { it.isPaused }.mapTo(paused) { it.fileId }
+                found.files.filter(take).mapTo(files) { it.fileId }
                 offset = found.nextOffset.orEmpty()
             } while (offset.isNotEmpty())
-            return Outcome.Success(paused)
+            return Outcome.Success(files)
         }
     }
 

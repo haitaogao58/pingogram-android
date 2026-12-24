@@ -111,7 +111,7 @@
     <!-- The percentage of a transfer, short enough for the status bar chip of a Live Update (Android 16). -->
     <string name="transfer_percent">%d%%</string>
     <!-- Cancels every transfer: downloads stop, messages being sent are deleted. -->
-    <string name="transfer_cancel">Cancel</string>
+    <string name="transfer_cancel">Cancel download</string>
     <!-- The notifications of a chat export (Export chat): while it runs, then once it ended. -->
     <!-- %1$s is the chat's name. -->
     <string name="chat_export_notification_title">Exporting %1$s</string>

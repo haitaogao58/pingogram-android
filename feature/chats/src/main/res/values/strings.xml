@@ -377,6 +377,9 @@
     <string name="downloads_a11y_downloaded">%1$s, %2$s, %3$s, downloaded %4$s</string>
     <string name="downloads_show_in_chat">Show in chat</string>
     <string name="downloads_pause">Pause</string>
+    <string name="downloads_cancel_download">Cancel download</string>
+    <string name="downloads_show_full_file_name">Show full file name</string>
+    <string name="downloads_copy_file_name">Copy file name</string>
     <string name="downloads_resume">Resume</string>
     <!-- Snackbars once files left the list; %1$s: how much space their deletion freed, e.g. "12.4 MB" -->
     <plurals name="downloads_removed">

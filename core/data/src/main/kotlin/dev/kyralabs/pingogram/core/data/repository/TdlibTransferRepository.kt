@@ -67,6 +67,27 @@ class TdlibTransferRepository private constructor(
 
     private val store = UpdateStore(client, scope, TRANSFER_UPDATES, TransferState(), TransferState::reduce)
 
+    /**
+     * Files whose download the user cancelled or paused this session (stage 8.1): automatic downloads
+     * ([dev.kyralabs.pingogram.core.domain.model.DownloadPriority.Prefetch]: chat auto-download, media and
+     * video-feed prefetch) must not restart them behind the user's back. An explicit new download clears the mark.
+     * Session only, never persisted: file ids mean nothing to the next TDLib instance.
+     */
+    private val userCancelled = HashSet<Int>()
+
+    /** Marks [fileIds] as cancelled or paused by the user; see [userCancelled]. */
+    internal fun markUserCancelled(fileIds: Collection<Int>) {
+        synchronized(userCancelled) { userCancelled.addAll(fileIds) }
+    }
+
+    /** Clears the user-cancelled mark of [fileId]: the user asked for it again. */
+    internal fun clearUserCancelled(fileId: Int) {
+        synchronized(userCancelled) { userCancelled.remove(fileId) }
+    }
+
+    /** Whether the user cancelled or paused [fileId] this session and has not asked for it again. */
+    internal fun isUserCancelled(fileId: Int): Boolean = synchronized(userCancelled) { fileId in userCancelled }
+
     override val transfers: StateFlow<Transfers> =
         combine(store.state, storyPosts?.uploads ?: flowOf(persistentListOf())) { state, stories ->
             state.summary() + stories.sending()
@@ -121,11 +142,15 @@ class TdlibTransferRepository private constructor(
 
     override suspend fun cancelAll(): Outcome<Unit> {
         val state = store.state.value
+        // Stage 8.1: a file on TDLib's downloads list downloads under the list's own download id, which
+        // cancelDownloadFile does not reach, so cancelling only that left list downloads running (the
+        // notification's Cancel did nothing for them). Take each off the list as well, and mark it
+        // user-cancelled so prefetch does not restart it this session.
+        markUserCancelled(state.downloads.keys)
         val requests =
-            state.downloads.keys.map { fileId -> TdApi.CancelDownloadFile(fileId, false) } +
-                state.uploads.entries
-                    .groupBy({ it.value.chatId }, { it.key })
-                    .map { (chatId, messageIds) -> TdApi.DeleteMessages(chatId, messageIds.toLongArray(), true) }
+            state.uploads.entries
+                .groupBy({ it.value.chatId }, { it.key })
+                .map { (chatId, messageIds) -> TdApi.DeleteMessages(chatId, messageIds.toLongArray(), true) }
         // All at once, every one tried, so one that fails leaves no other transfer running.
         val stories =
             storyPosts
@@ -136,7 +161,16 @@ class TdlibTransferRepository private constructor(
                 .map { it.storyId }
         val results =
             coroutineScope {
-                val messages = requests.map { async { client.request(it) } }
+                val downloads =
+                    state.downloads.keys.map { fileId ->
+                        async {
+                            // Off the list first (refused where it never was, which is fine), then the plain
+                            // download cancelled: both download ids stop.
+                            client.request(TdApi.RemoveFileFromDownloads(fileId, false))
+                            client.request(TdApi.CancelDownloadFile(fileId, false))
+                        }
+                    }
+                val messages = downloads + requests.map { async { client.request(it) } }
                 val posts = storyPosts?.takeIf { stories.isNotEmpty() }?.let { async { it.cancel(stories) } }
                 messages.awaitAll() + listOfNotNull(posts?.await())
             }

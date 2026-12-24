@@ -134,6 +134,11 @@ sealed interface DownloadsEvent {
         val paused: Boolean,
     ) : DownloadsEvent
 
+    /** A row's cancel button or menu: file [fileId]'s download stops for real and it leaves the list (stage 8.1). */
+    data class Cancel(
+        val fileId: Int,
+    ) : DownloadsEvent
+
     /** The top bar's [BulkAction]. */
     data class Bulk(
         val action: BulkAction,

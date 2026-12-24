@@ -276,6 +276,9 @@
     <string name="downloads_a11y_downloaded">%1$s，%2$s，%3$s，%4$s 已下载</string>
     <string name="downloads_show_in_chat">在对话中显示</string>
     <string name="downloads_pause">暂停</string>
+    <string name="downloads_cancel_download">取消下载</string>
+    <string name="downloads_show_full_file_name">显示完整文件名</string>
+    <string name="downloads_copy_file_name">复制文件名</string>
     <string name="downloads_resume">继续</string>
     <plurals name="downloads_removed">
         <item quantity="other">已移除 %d 个文件</item>

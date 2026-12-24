@@ -130,6 +130,7 @@ class DownloadsViewModel internal constructor(
             DownloadsEvent.Retry -> pager.load(uiState.value.filter)
             is DownloadsEvent.Open -> openMessage(event.row)
             is DownloadsEvent.SetPaused -> act { repository.setPaused(listOf(event.fileId), event.paused) }
+            is DownloadsEvent.Cancel -> act { repository.remove(listOf(event.fileId), deleteFromPhone = false) }
             is DownloadsEvent.Bulk -> act { repository.setAllPaused(event.action == BulkAction.PauseAll) }
             DownloadsEvent.OpenAutomaticDownload -> effectChannel.trySend(DownloadsEffect.OpenAutomaticDownload)
             is DownloadsEvent.ToggleSelected -> selection.toggle(event.row.entry)

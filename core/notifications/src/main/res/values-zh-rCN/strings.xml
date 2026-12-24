@@ -83,7 +83,7 @@
     </plurals>
     <string name="transfer_progress">%1$s / %2$s</string>
     <string name="transfer_percent">%d%%</string>
-    <string name="transfer_cancel">取消</string>
+    <string name="transfer_cancel">取消下载</string>
     <string name="chat_export_notification_title">正在导出 %1$s</string>
     <plurals name="chat_export_notification_messages">
         <item quantity="other">%s 条消息</item>
