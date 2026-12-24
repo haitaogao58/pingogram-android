@@ -107,8 +107,6 @@ internal fun CommunityEntryRow(
                 ),
             colors = listItemColors(selected = menuOpen, grouped = true),
             contentPadding = insetContentPadding(insets),
-            // Stage 8.5: solid surface row, same as the chat rows.
-            solidContainer = true,
             leadingContent = { CommunityAvatar(entry) },
             supportingContent = { Text(summary, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             trailingContent = { CommunityEntryEnd(entry, raised = menuOpen) },

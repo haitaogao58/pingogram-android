@@ -144,11 +144,6 @@ internal fun ChatListItem(
             shapes = listItemShapes(rounded = selected || open || dragged, segment = segment),
             colors = listItemColors(selected || open, grouped = segment != null),
             contentPadding = contentPadding,
-            // Stage 8.5 (owner: 行下面的渐变半圆图层去掉, 直接纯色
-            // 白底): the row is a solid surface container now — no
-            // aurora refraction, no tint veil. Selected/open and the
-            // pinned group keep their opaque tonal containers.
-            solidContainer = true,
             content = headline,
         )
     } else {
@@ -164,7 +159,6 @@ internal fun ChatListItem(
             supportingContent = supporting,
             colors = listItemColors(selected = false, grouped = segment != null),
             contentPadding = contentPadding,
-            solidContainer = true,
             content = headline,
         )
     }
@@ -177,7 +171,7 @@ internal fun ChatListItem(
  */
 @Composable
 internal fun rowInsets(): PaddingValues =
-    // Rows are separate solid pieces (stage 8.5) with the background
+    // Rows are separate glass pieces with the background
     // showing in the gaps: medium at the sides, 3 dp above/below
     // (6 dp between rows). Content padding shrinks by the same insets
     // (insetContentPadding), so text stays where it was.
@@ -199,10 +193,9 @@ internal fun insetContentPadding(insets: PaddingValues): PaddingValues {
 }
 
 /**
- * The list item's colors, or its selected colors in place of its resting ones. Stage 8.5: every state is an opaque
- * solid container — resting `surface`, the pinned/community group `surfaceContainer`, selected/open the selected
- * container — so no aurora gradient or arc shows through a row. A row being swiped draws its container itself
- * ([ChatListItem]), at once.
+ * The list item's colors, or its selected colors in place of its resting ones. The glass row itself carries the
+ * visible container; these colors name the resting, pinned/community-group and selected/open states for the
+ * content and for a row being swiped, which draws its container itself ([ChatListItem]), at once.
  */
 @Composable
 internal fun listItemColors(
@@ -228,11 +221,7 @@ internal fun listItemColors(
             colors.copy(containerColor = MaterialTheme.colorScheme.surfaceContainer, contentColor = colors.contentColor)
         }
 
-        else -> {
-            // Stage 8.5: resting rows are solid surface (pure white in
-            // the light theme, pure dark surface in the dark theme).
-            colors.copy(containerColor = MaterialTheme.colorScheme.surface, contentColor = colors.contentColor)
-        }
+        else -> colors
     }
 }
 

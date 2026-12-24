@@ -3,7 +3,7 @@ package dev.kyralabs.pingogram.feature.chats.ui
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialPlainTooltip as PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TooltipAnchorPosition
@@ -40,8 +40,8 @@ internal fun EditFoldersButton(
         state = rememberTooltipState(),
         modifier = modifier,
     ) {
-        // Stage 8.5: plain icon button on the solid folder shell —
-        // no glass circle sampling the aurora behind it.
+        // Stage 8.6: the glass circle button again, sampling the
+        // recorded list over the page's solid surface.
         IconButton(
             onClick = onClick,
             enabled = enabled,

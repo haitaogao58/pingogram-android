@@ -1,5 +1,6 @@
 package dev.kyralabs.pingogram.feature.chats.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -72,6 +73,7 @@ import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialButton as Button
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialSnackbarHost as SnackbarHost
 import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
+import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
 import dev.kyralabs.pingogram.core.ui.glass.glassContentSource
 import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.illustration.Illustrations
@@ -175,18 +177,43 @@ internal fun ChatListScreen(
     // Stage 3.2 perf: one recording per screen (the list's); the header
     // samples it too instead of recording the whole body a second time.
     val listBackdrop = rememberGlassBackdrop()
+    // Stage 8.6 (owner correction: 我说的不是对话栏, 对话栏后面的极光
+    // 背景去掉, 对话栏肯定要液态玻璃): only the main chat list page
+    // drops the aurora/custom-wallpaper background for a solid theme
+    // surface (pure white in light, pure dark in dark). Its glass rows
+    // must sample that same solid scene, not the shell's recorded
+    // aurora, so the page records its own solid backdrop below and
+    // provides it to everything on the page. The archive (same screen,
+    // pushed destination) and every other page keep the aurora and the
+    // shell backdrop untouched.
+    val solidPage = state.kind == ChatListKind.Chats
+    val pageSurface = MaterialTheme.colorScheme.surface
+    val pageBackdrop = rememberGlassBackdrop()
+    val inheritedBackdrop = LocalGlassBackdrop.current
     val insets = contentWindowInsets(state.kind, selectionMode = selection != null)
     // Equal while only the rows change: the bar then skips.
     val topBar = state.topBar
     // Stage 4.7 (owner recording, tab switches): the page root paints
-    // its own opaque aurora. Relying on the shell's aurora behind the
-    // NavHost left this destination transparent, so while NavHost
+    // its own opaque background. Relying on the shell's aurora behind
+    // the NavHost left this destination transparent, so while NavHost
     // composed the incoming and outgoing tabs together the old tab
-    // showed through the gaps and thin sheet veil as a ghost. The
-    // aurora bitmap is the process-wide shared one (stage 4.3), same
-    // pixels as the shell's, so the visible scene does not strengthen;
-    // rows still refract the background backdrop recording.
-    Box(modifier.glassAuroraBackground()) {
+    // showed through the gaps and thin sheet veil as a ghost. Stage
+    // 8.6: on the main chat list that opaque root is the solid theme
+    // surface instead of the aurora — no gradient, no arcs, no custom
+    // wallpaper behind the rows — and the recorded solid layer inside
+    // it is what the page's liquid glass refracts. The archive keeps
+    // the shared aurora root and the shell's background recording.
+    Box(if (solidPage) modifier.background(pageSurface) else modifier.glassAuroraBackground()) {
+        if (solidPage) {
+            // The solid scene the rows refract: recorded full-page at
+            // the same origin as the content above it, painted in the
+            // same surface colour as the root, so sampled scene and
+            // visible scene match (the floating bar's relationship).
+            Box(Modifier.fillMaxSize().glassBackdropSource(pageBackdrop).background(pageSurface))
+        }
+        CompositionLocalProvider(
+            LocalGlassBackdrop provides if (solidPage) pageBackdrop else inheritedBackdrop,
+        ) {
         Scaffold(
             modifier = Modifier.nestedScroll(pullReveal.connection),
             // The sheet paints the top bar's container around itself (ContentSheet), so nothing lies under it; the
@@ -249,6 +276,7 @@ internal fun ChatListScreen(
                 pullReveal,
             )
           }
+        }
         }
         // Stage 4.1: the selection toolbar is a glass pill sampling the
         // recorded list rows, the folder bar's exact source and position.
@@ -329,19 +357,17 @@ private fun ChatListBody(
     val showsTabs = uiState.kind == ChatListKind.Chats && uiState.folderTabs.isNotEmpty()
     val tabsAtBottom = LocalChatSwipes.current.folderTabsAtBottom
     val folderBar = remember { FolderBarSpace() }
+    val solidPage = uiState.kind == ChatListKind.Chats
+    val pageSurface = MaterialTheme.colorScheme.surface
     ContentSheet(
         innerPadding.withTop(0.dp),
         Modifier.consumeWindowInsets(innerPadding),
-        // Stage 4.3: thinner veil than the default 0.52 — the rows are
-        // liquid glass refracting the aurora now, and the gaps between
-        // them must show that aurora, not a white sheet (owner
-        // recording: pale flat cards). Row text contrast is carried
-        // by the ChatRow tint role over the sampled aurora.
-        // Stage 4.4 (owner: 对话列表没有背景，验证不了): 0.28 still
-        // buried the aurora under the gaps; 0.10 veil + 0.08 surround
-        // let the colour flow between and around the rows.
-        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
-        surround = Color.Transparent, // stage 6.7: no grey corner marks over the wallpaper
+        // Stage 8.6: on the main chat list the sheet is the solid
+        // theme surface itself — the gaps between the glass rows show
+        // pure surface, no aurora gradient or arcs. The archive keeps
+        // the stage 4.4 thin veil over its aurora.
+        color = if (solidPage) pageSurface else MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+        surround = if (solidPage) pageSurface else Color.Transparent,
     ) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).
         // Stage 2.1: extra bottom room so the last rows rest clear of the
@@ -371,7 +397,23 @@ private fun ChatListBody(
                 // Stage 2.6: the list is recorded; the folder bar floats over
                 // it as a sibling sampling that recording, so rows bend at
                 // its rim while scrolling (the floating bar's relationship).
-                Box(Modifier.fillMaxSize().glassContentSource(listBackdrop).folderSwipe(uiState, folderSwitch, neighbours, onEvent)) {
+                // Stage 8.6: the recorded list the folder bar, header
+                // buttons and selection toolbar refract sits on the
+                // solid surface on the main list (glassContentSource
+                // would paint the aurora back into the recording and
+                // into the gaps); the archive keeps the aurora source.
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (solidPage) {
+                                Modifier.glassBackdropSource(listBackdrop).background(pageSurface)
+                            } else {
+                                Modifier.glassContentSource(listBackdrop)
+                            },
+                        )
+                        .folderSwipe(uiState, folderSwitch, neighbours, onEvent),
+                ) {
                     folderLists.of(state.selectedFolderId)(
                         FolderListArgs(
                             state = state,

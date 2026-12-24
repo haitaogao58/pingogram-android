@@ -661,15 +661,10 @@ fun GlassMaterialListItem(
     contentPadding: PaddingValues = ListItemDefaults.ContentPadding,
     glassTint: GlassTint = GlassTint.Row,
     glassSampling: GlassSampling = GlassSampling.Half,
-    // Stage 8.5 (owner: 对话列表行下面的渐变半圆图层去掉, 直接纯色白底):
-    // a solid row draws no glass at all — no backdrop sampling, no tint
-    // veil, no rim — just the caller's opaque container colour in the
-    // row shape. Opt-in only; every other row keeps the glass.
-    solidContainer: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
-        modifier = if (solidContainer) modifier.clip(GlassRowShape) else modifier.glassRow(glassTint, glassSampling),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -677,7 +672,7 @@ fun GlassMaterialListItem(
         supportingContent = supportingContent,
         verticalAlignment = verticalAlignment,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        colors = if (solidContainer) colors else colors.copy(containerColor = Color.Transparent),
+        colors = colors.copy(containerColor = Color.Transparent),
         contentPadding = contentPadding,
         content = content,
     )
@@ -701,14 +696,11 @@ fun GlassMaterialListItem(
     interactionSource: MutableInteractionSource? = null,
     glassTint: GlassTint = GlassTint.Row,
     glassSampling: GlassSampling = GlassSampling.Half,
-    // Stage 8.5: see the non-clickable overload — solid rows skip the
-    // glass entirely and rest on the caller's opaque container colour.
-    solidContainer: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     MaterialListItem(
         onClick = onClick,
-        modifier = if (solidContainer) modifier.clip(GlassRowShape) else modifier.glassRow(glassTint, glassSampling),
+        modifier = modifier.glassRow(glassTint, glassSampling),
         enabled = enabled,
         leadingContent = leadingContent,
         trailingContent = trailingContent,
@@ -718,7 +710,7 @@ fun GlassMaterialListItem(
         onLongClick = onLongClick,
         onLongClickLabel = onLongClickLabel,
         shapes = shapes.copy(shape = GlassRowShape, pressedShape = GlassRowShape, selectedShape = GlassRowShape),
-        colors = if (solidContainer) colors else colors.copy(containerColor = Color.Transparent),
+        colors = colors.copy(containerColor = Color.Transparent),
         contentPadding = contentPadding,
         content = content,
     )

@@ -118,8 +118,6 @@ internal fun ArchiveRow(
                 shapes = listItemShapes(rounded = menuOpen || dragged),
                 colors = listItemColors(selected = menuOpen),
                 contentPadding = insetContentPadding(insets),
-                // Stage 8.5: solid surface row, same as the chat rows.
-                solidContainer = true,
                 leadingContent = { ArchiveIcon() },
                 trailingContent = { if (entry.unreadCount > 0) ArchiveUnreadCount(entry.unreadCount) },
             ) { ArchiveTitle(title, unread = entry.unreadCount > 0) }

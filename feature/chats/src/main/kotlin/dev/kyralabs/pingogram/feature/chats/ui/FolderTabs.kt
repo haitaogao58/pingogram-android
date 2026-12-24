@@ -4,7 +4,6 @@ import androidx.compose.material3.MenuDefaults
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -58,7 +57,10 @@ import dev.kyralabs.pingogram.core.ui.component.folderIconDrawable
 import dev.kyralabs.pingogram.core.ui.component.rememberTabScroll
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialBadge as Badge
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialToggleButton as ToggleButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassSprings
+import dev.kyralabs.pingogram.core.ui.glass.GlassTint
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
 import dev.kyralabs.pingogram.core.ui.theme.growInHorizontally
@@ -117,14 +119,19 @@ internal fun FolderTabs(
         remember(menu, canEditFolders, enabled, haptics, resources, onAction) {
             TabMenu(menu, canEditFolders, enabled, haptics, resources, onAction)
         }
-    // Stage 8.5 (owner: 渐变半圆图层去掉, 直接纯色白底): the folder
-    // shell is a solid surface capsule, same as the chat rows below
-    // it — no aurora refraction, no tint veil, no rim.
+    // Stage 8.6 (owner correction: 对话栏肯定要液态玻璃, 去掉的是它
+    // 后面的极光背景): the folder shell is liquid glass again — the
+    // canonical thin-tint, true-refraction, zero-rim capsule, sampling
+    // the recorded list over the chat list page's solid surface.
     Box(
         modifier =
             modifier
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surface, CircleShape),
+                .canonicalGlass(
+                    shape = CircleShape,
+                    tint = GlassTint.TopBar,
+                    sampling = GlassSampling.Half,
+                ),
     ) {
         Row(
             modifier =
@@ -262,9 +269,13 @@ private fun FolderButton(
                     if (selected) {
                         Modifier
                             .clip(CircleShape)
-                            // Stage 8.5: the selected chip is solid
-                            // secondaryContainer on the solid shell.
-                            .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape)
+                            // Stage 8.6: the selected chip is the
+                            // SelectedStrong glass indicator again.
+                            .canonicalGlass(
+                                shape = CircleShape,
+                                tint = GlassTint.SelectedStrong,
+                                sampling = GlassSampling.Fallback,
+                            )
                     } else {
                         Modifier
                     },

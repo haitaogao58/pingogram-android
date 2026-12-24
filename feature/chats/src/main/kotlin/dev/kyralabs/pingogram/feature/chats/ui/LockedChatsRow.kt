@@ -40,8 +40,6 @@ internal fun LockedChatsRow(
         enabled = enabled,
         colors = listItemColors(selected = false),
         contentPadding = insetContentPadding(insets),
-        // Stage 8.5: solid surface row, same as the chat rows.
-        solidContainer = true,
         leadingContent = {
             Avatar(
                 photo = null,
