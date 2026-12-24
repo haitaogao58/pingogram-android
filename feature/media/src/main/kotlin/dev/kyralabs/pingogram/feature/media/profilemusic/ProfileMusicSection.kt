@@ -171,7 +171,7 @@ internal fun ProfileMusicContent(
     onAdd: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val track = content.currentTrack ?: return
+    val track = content.currentTrack
     Surface(
         modifier = modifier.fillMaxWidth().padding(top = MaterialTheme.spacing.small),
         shape = MaterialTheme.shapes.extraLarge,
