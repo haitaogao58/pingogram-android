@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -63,7 +64,6 @@ import java.util.Locale
 internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val spacing = MaterialTheme.spacing
-    val params = GlassSettings.params
     // Stage 5.6: always copy from the CURRENT params, never the
     // composition snapshot — a stale snapshot rolled sibling sliders
     // back while dragging (背景模糊/消息模糊/极光强度串扰).
@@ -106,7 +106,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             GlassPreviewCard()
             GlassParamSlider(
                 label = "折射高度",
-                value = params.refractionHeight,
+                select = { it.refractionHeight },
                 range = 0f..48f,
                 format = { "%.0f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(refractionHeight = v) } },
@@ -114,7 +114,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "折射量",
-                value = params.refractionAmount,
+                select = { it.refractionAmount },
                 range = 0f..56f,
                 format = { "%.0f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(refractionAmount = v) } },
@@ -122,7 +122,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "色散",
-                value = params.chromaticAberration,
+                select = { it.chromaticAberration },
                 range = 0f..1.5f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(chromaticAberration = v) } },
@@ -130,7 +130,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "高光强度",
-                value = params.highlight,
+                select = { it.highlight },
                 range = 0f..2f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(highlight = v) } },
@@ -138,7 +138,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "白边强度",
-                value = params.rimIntensity.coerceIn(0f, 2f),
+                select = { it.rimIntensity.coerceIn(0f, 2f) },
                 range = 0f..2f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(rimIntensity = v) } },
@@ -146,7 +146,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "表面底色",
-                value = params.tintScale,
+                select = { it.tintScale },
                 range = 0f..3f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(tintScale = v) } },
@@ -154,7 +154,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "顶部光泽",
-                value = params.sheen,
+                select = { it.sheen },
                 range = 0f..0.4f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(sheen = v) } },
@@ -162,7 +162,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "背景模糊",
-                value = params.blur,
+                select = { it.blur },
                 range = 0f..12f,
                 format = { "%.1f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(blur = v) } },
@@ -170,7 +170,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "消息模糊",
-                value = params.messageBlur.coerceIn(0f, 24f),
+                select = { it.messageBlur.coerceIn(0f, 24f) },
                 range = 0f..24f,
                 format = { "%.0f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(messageBlur = v) } },
@@ -178,7 +178,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "置顶栏底色",
-                value = params.pinnedBarOpacity.coerceIn(0f, 0.85f),
+                select = { it.pinnedBarOpacity.coerceIn(0f, 0.85f) },
                 range = 0f..0.85f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
                 onChange = { v -> update { it.copy(pinnedBarOpacity = v) } },
@@ -186,7 +186,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "饱和度",
-                value = params.saturation,
+                select = { it.saturation },
                 range = 0.5f..2.5f,
                 format = { "%.2f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(saturation = v) } },
@@ -194,7 +194,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             )
             GlassParamSlider(
                 label = "极光强度",
-                value = params.backgroundStrength,
+                select = { it.backgroundStrength },
                 range = 0f..1.5f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
                 onChange = { v -> update { it.copy(backgroundStrength = v) } },
@@ -222,7 +222,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             }
             GlassParamSlider(
                 label = "壁纸模糊",
-                value = params.backgroundBlur.coerceIn(0f, 20f),
+                select = { it.backgroundBlur.coerceIn(0f, 20f) },
                 range = 0f..20f,
                 format = { "%.0f".format(Locale.US, it) },
                 onChange = { v -> update { it.copy(backgroundBlur = v) } },
@@ -255,7 +255,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
             }
             GlassParamSlider(
                 label = "Q弹强度",
-                value = params.bounce,
+                select = { it.bounce },
                 range = 0f..1f,
                 format = { "%.0f%%".format(Locale.US, it * 100f) },
                 onChange = { v -> update { it.copy(bounce = v) } },
@@ -269,13 +269,26 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
 @Composable
 private fun GlassParamSlider(
     label: String,
-    value: Float,
+    select: (GlassParams) -> Float,
     range: ClosedFloatingPointRange<Float>,
     format: (Float) -> String,
     onChange: (Float) -> Unit,
     onFinished: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Stage 9.5 (owner: 界面乱跳的比较多，就是整体界面): each row
+    // reads GlassSettings.params itself, so dragging one slider
+    // recomposes that row (and redraws the glass surfaces, which read
+    // params in the draw phase) instead of the whole section — the
+    // parent used to read params and rebuilt every slider, the
+    // preview card and its backdrop on every drag frame. The label
+    // row is a fixed height and the value a fixed width, so a value
+    // changing digit count (9 -> 10, 99% -> 100%) cannot shift the
+    // label or the rows under it.
+    val value = select(GlassSettings.params)
+    Row(
+        Modifier.fillMaxWidth().height(24.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(
             text = label,
             modifier = Modifier.weight(1f),
@@ -285,9 +298,11 @@ private fun GlassParamSlider(
         )
         Text(
             text = format(value),
+            modifier = Modifier.width(56.dp),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.primary,
             maxLines = 1,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End,
         )
     }
     GlassSlider(

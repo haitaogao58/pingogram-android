@@ -1,22 +1,25 @@
 package dev.kyralabs.pingogram.core.ui.glass
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -50,56 +53,66 @@ fun GlassProgressBar(
     showKnob: Boolean = false,
 ) {
     val fill = if (fillColor == Color.Unspecified) MaterialTheme.colorScheme.primary else fillColor
-    val fraction = progress().coerceIn(0f, 1f)
-    val bufferedFraction = buffered?.invoke()?.coerceIn(0f, 1f) ?: 0f
-    BoxWithConstraints(
-        modifier = modifier.fillMaxWidth().height(maxOf(height, if (showKnob) 20.dp else height)),
+    // Stage 9.5 (owner: 界面乱跳的比较多，就是整体界面……都有进度条):
+    // the bar used to read progress in composition and lay the fill
+    // and knob out by fraction, so every playback tick recomposed and
+    // re-laid-out the bar — and toggling the knob (video scrub start)
+    // changed the container height 6dp -> 20dp, shoving the chrome
+    // around it. Now the container height is fixed whether the knob
+    // shows or not, the fill is painted in the draw phase and the
+    // knob moved in the layer phase: a progress tick redraws this
+    // bar only and never touches layout.
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(maxOf(height, 20.dp))
+            .onSizeChanged { widthPx = it.width.toFloat() },
         contentAlignment = Alignment.CenterStart,
     ) {
-        val trackWidth = maxWidth
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(height)
                 .clip(RoundedCornerShape(50))
-                .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback),
-        ) {
-            if (bufferedFraction > fraction) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(bufferedFraction)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(fill.copy(alpha = 0.35f)),
-                )
-            }
-            if (fraction > 0f) {
-                Box(
-                    Modifier
-                        .fillMaxWidth(fraction)
-                        .fillMaxHeight()
-                        .clip(RoundedCornerShape(50))
-                        .background(
-                            Brush.horizontalGradient(
+                .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
+                .drawWithContent {
+                    drawContent()
+                    val fraction = progress().coerceIn(0f, 1f)
+                    val bufferedFraction = buffered?.invoke()?.coerceIn(0f, 1f) ?: 0f
+                    if (bufferedFraction > fraction) {
+                        drawRect(
+                            color = fill.copy(alpha = 0.35f),
+                            size = Size(size.width * bufferedFraction, size.height),
+                        )
+                    }
+                    if (fraction > 0f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
                                 listOf(fill.copy(alpha = 0.85f), fill.copy(alpha = 0.95f)),
                             ),
-                        ),
-                )
-            }
-        }
-        if (showKnob) {
-            Box(
-                Modifier
-                    .offset(x = (trackWidth * fraction - 10.dp).coerceIn(0.dp, trackWidth - 20.dp))
-                    .size(20.dp)
-                    .clip(CircleShape)
-                    .canonicalGlass(
-                        shape = CircleShape,
-                        tint = GlassTint.Selected,
-                        sampling = GlassSampling.Fallback,
-                    ),
-            )
-        }
+                            size = Size(size.width * fraction, size.height),
+                        )
+                    }
+                },
+        )
+        Box(
+            Modifier
+                .size(20.dp)
+                .graphicsLayer {
+                    val fraction = progress().coerceIn(0f, 1f)
+                    val knobPx = 20.dp.toPx()
+                    translationX = (widthPx * fraction - knobPx / 2f)
+                        .coerceIn(0f, (widthPx - knobPx).coerceAtLeast(0f))
+                    alpha = if (showKnob) 1f else 0f
+                }
+                .clip(CircleShape)
+                .canonicalGlass(
+                    shape = CircleShape,
+                    tint = GlassTint.Selected,
+                    sampling = GlassSampling.Fallback,
+                ),
+        )
     }
 }
 

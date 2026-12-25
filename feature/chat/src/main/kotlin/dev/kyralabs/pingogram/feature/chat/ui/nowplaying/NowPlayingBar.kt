@@ -127,15 +127,16 @@ private fun Titles(
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.labelLarge,
         )
-        pill.subtitle?.let { subtitle ->
-            Text(
-                text = subtitle.resolve(),
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodySmall,
-            )
-        }
+        // Stage 9.5: the subtitle line always occupies its height,
+        // so a track with a performer and one without (or voice vs
+        // song) cannot change the pill height and shove the chat.
+        Text(
+            text = pill.subtitle?.resolve() ?: " ",
+            color = colors.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 

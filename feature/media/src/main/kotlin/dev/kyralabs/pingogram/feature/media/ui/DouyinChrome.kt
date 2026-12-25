@@ -184,12 +184,17 @@ internal fun DouyinChrome(
             )
         }
         // 底部：视频细进度条 / 图片相册分段指示。
+        // Stage 9.5: fixed height whether the page shows the video
+        // progress bar, the album segments or neither, so flipping
+        // pages (or playback arriving late) cannot shove the chrome.
         Box(
             Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .windowInsetsPadding(WindowInsets.navigationBars)
+                .height(40.dp)
                 .padding(horizontal = 2.dp, vertical = 6.dp),
+            contentAlignment = Alignment.Center,
         ) {
             val playback = content.playback?.takeIf { it.messageId == item.messageId }
             when {

@@ -38,6 +38,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedback
@@ -154,10 +155,18 @@ internal fun DouyinImmersiveOverlay(
                     current = adjusting ?: 1f,
                     crossed = state.crossedLine,
                 )
+                // Stage 9.5: fixed 128dp, swelling by layer scale —
+                // the 118 -> 128dp layout size change made the whole
+                // overlay jump the moment the finger entered the lock.
                 Box(
                     Modifier
                         .align(Alignment.Center)
-                        .size(if (state.fingerInLock) 128.dp else 118.dp)
+                        .size(128.dp)
+                        .graphicsLayer {
+                            val scale = if (state.fingerInLock) 1f else 118f / 128f
+                            scaleX = scale
+                            scaleY = scale
+                        }
                         .canonicalGlass(
                             shape = CircleShape,
                             tint = GlassTint.TopBar,

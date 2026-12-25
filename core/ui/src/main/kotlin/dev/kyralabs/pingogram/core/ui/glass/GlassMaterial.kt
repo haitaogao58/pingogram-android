@@ -63,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
@@ -1297,33 +1298,38 @@ fun GlassMaterialSlider(
                 // Material track. Material still owns the mechanics
                 // (drag, steps, accessibility); only the drawing is
                 // glass. The thumb above is already a glass disc.
-                val span = (st.valueRange.endInclusive - st.valueRange.start)
-                    .takeIf { it > 0f } ?: 1f
-                val fraction = ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
+                // Stage 9.5: the fill is painted in the draw phase
+                // (reading st.value there), not laid out by fraction
+                // in composition — a drag or a playback tick must not
+                // re-lay-out the track or the page around it.
                 Box(
                     Modifier
                         .fillMaxWidth()
                         .height(12.dp)
                         .clip(RoundedCornerShape(50))
-                        .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback),
-                ) {
-                    if (fraction > 0f) {
-                        Box(
-                            Modifier
-                                .fillMaxWidth(fraction)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    Brush.horizontalGradient(
+                        .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
+                        .drawWithContent {
+                            drawContent()
+                            val span = (st.valueRange.endInclusive - st.valueRange.start)
+                                .takeIf { it > 0f } ?: 1f
+                            val fraction =
+                                ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
+                            if (fraction > 0f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
                                         listOf(
                                             scheme.primary.copy(alpha = 0.85f),
                                             scheme.primary.copy(alpha = 0.95f),
                                         ),
                                     ),
-                                ),
-                        )
-                    }
-                }
+                                    size = androidx.compose.ui.geometry.Size(
+                                        size.width * fraction,
+                                        size.height,
+                                    ),
+                                )
+                            }
+                        },
+                )
             }
         },
     )

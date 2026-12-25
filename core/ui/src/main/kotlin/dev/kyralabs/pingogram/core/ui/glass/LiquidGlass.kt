@@ -26,7 +26,6 @@ import android.net.Uri
 import android.os.Build
 import android.util.Log
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -65,6 +64,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -75,6 +75,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
@@ -1790,6 +1792,15 @@ fun GlassBottomBar(
 /**
  * Liquid-glass progress slider (iOS 26 style): a glass capsule track with a
  * glowing mint fill and a droplet thumb that swells while dragging.
+ *
+ * Stage 9.5 (owner: 其实是界面乱跳的比较多，就是整体界面……都有进度条):
+ * the layout is fixed — 40dp tall, 12dp track, 30dp thumb — whatever the
+ * finger or the value does. The fill is painted in the draw phase and
+ * the thumb moved/scaled in the layer phase, so a drag (or a playback
+ * tick feeding [value]) redraws this slider only and never re-lays-out
+ * itself or the page around it. The old BoxWithConstraints +
+ * fraction-width fill + offset thumb re-laid-out on every frame, and
+ * the track height animation (12 -> 18dp) pushed its neighbours.
  */
 @Composable
 fun GlassSlider(
@@ -1808,6 +1819,10 @@ fun GlassSlider(
     // the finger and the stale value. The external value still updates
     // live (the preview follows), it just cannot move the thumb until
     // the drag ends and the value settles.
+    // Stage 9.5: "settles" is now literal — the drag fraction is kept
+    // after the finger lifts until the external value catches up to it
+    // (or a short timeout), instead of clearing at once and snapping
+    // the thumb back to the stale value for a frame or two.
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     // Stage 5.6: pointerInput below is keyed only by valueRange, so the
     // gesture lambdas captured the FIRST onValueChange — which closed
@@ -1823,33 +1838,42 @@ fun GlassSlider(
     // onto the real range — the thumb chased the finger at the wrong
     // ratio and jumped. Divide by the real span.
     val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
-    val fraction = dragFraction
-        ?: ((value - valueRange.start) / span).coerceIn(0f, 1f)
-    val trackSpec = remember {
-        Snapshot.withoutReadObservation {
-            spring<androidx.compose.ui.unit.Dp>(dampingRatio = GlassSprings.slideDamping, stiffness = 500f)
+    val externalFraction = ((value - valueRange.start) / span).coerceIn(0f, 1f)
+    LaunchedEffect(dragFraction, externalFraction, dragging) {
+        val held = dragFraction
+        if (held != null && !dragging) {
+            if (kotlin.math.abs(externalFraction - held) < 0.01f) {
+                dragFraction = null
+            } else {
+                kotlinx.coroutines.delay(350)
+                if (!dragging) dragFraction = null
+            }
         }
     }
+    val fractionState = rememberUpdatedState(dragFraction ?: externalFraction)
     val thumbSpec = remember {
         Snapshot.withoutReadObservation {
             spring<Float>(dampingRatio = GlassSprings.popDamping, stiffness = 500f)
         }
     }
-    val trackHeight by animateDpAsState(
-        targetValue = if (dragging) 18.dp else 12.dp,
-        animationSpec = trackSpec,
-        label = "glassSliderTrack",
-    )
     val thumbScale by animateFloatAsState(
         targetValue = if (dragging) 1.3f else 1f,
         animationSpec = thumbSpec,
         label = "glassSliderThumb",
     )
+    val trackScale by animateFloatAsState(
+        targetValue = if (dragging) 1.5f else 1f,
+        animationSpec = thumbSpec,
+        label = "glassSliderTrack",
+    )
+    var widthPx by remember { mutableFloatStateOf(0f) }
+    val fillColor = MaterialTheme.colorScheme.primary
 
-    BoxWithConstraints(
+    Box(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
+            .onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(valueRange) {
                 fun update(x: Float) {
                     val f = (x / size.width).coerceIn(0f, 1f)
@@ -1859,7 +1883,6 @@ fun GlassSlider(
                 detectTapGestures { offset ->
                     update(offset.x)
                     currentOnValueChangeFinished()
-                    dragFraction = null
                 }
             }
             .pointerInput(valueRange) {
@@ -1873,12 +1896,10 @@ fun GlassSlider(
                     onDragEnd = {
                         dragging = false
                         currentOnValueChangeFinished()
-                        dragFraction = null
                     },
                     onDragCancel = {
                         dragging = false
                         currentOnValueChangeFinished()
-                        dragFraction = null
                     },
                 ) { change, _ ->
                     change.consume()
@@ -1889,37 +1910,39 @@ fun GlassSlider(
             },
         contentAlignment = Alignment.CenterStart,
     ) {
-        val trackWidth = maxWidth
-        // Glass track.
+        // Glass track, fixed 12dp; it swells by layer scale while
+        // dragging instead of by layout height.
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(trackHeight)
+                .height(12.dp)
+                .graphicsLayer { scaleY = trackScale }
                 .clip(RoundedCornerShape(50))
                 .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
-        ) {
-            // Glowing fill.
-            Box(
-                modifier = Modifier
-                    .width(trackWidth * fraction)
-                    .fillMaxHeight()
-                    .clip(RoundedCornerShape(50))
-                    .background(
-                        Brush.horizontalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
-                                MaterialTheme.colorScheme.primary.copy(alpha = 0.95f),
-                            )
+                .drawWithContent {
+                    drawContent()
+                    val fraction = fractionState.value
+                    if (fraction > 0f) {
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    fillColor.copy(alpha = 0.85f),
+                                    fillColor.copy(alpha = 0.95f),
+                                ),
+                            ),
+                            size = androidx.compose.ui.geometry.Size(size.width * fraction, size.height),
                         )
-                    )
-            )
-        }
-        // Droplet thumb.
+                    }
+                },
+        )
+        // Droplet thumb, moved in the layer phase only.
         Box(
             modifier = Modifier
-                .offset(x = (trackWidth * fraction - 15.dp).coerceIn(0.dp, trackWidth - 30.dp))
                 .size(30.dp)
                 .graphicsLayer {
+                    val thumbPx = 30.dp.toPx()
+                    translationX = (widthPx * fractionState.value - thumbPx / 2f)
+                        .coerceIn(0f, (widthPx - thumbPx).coerceAtLeast(0f))
                     scaleX = thumbScale
                     scaleY = thumbScale
                 }
@@ -1930,7 +1953,7 @@ fun GlassSlider(
                     // A 30 dp thumb refracting with a 28 dp lens fringes;
                     // the droplet is fallback glass with a clean rim.
                     sampling = GlassSampling.Fallback,
-                )
+                ),
         )
     }
 }

@@ -1,9 +1,7 @@
 package dev.kyralabs.pingogram.core.ui.music
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -18,10 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -34,6 +32,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -127,6 +126,9 @@ fun MusicVinylPlayer(
             VinylDisc(coverFileId, isPlaying, Modifier.align(Alignment.CenterHorizontally))
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // Stage 9.5: both lines always occupy their height, so
+                // switching between a track with a performer and one
+                // without cannot shove the seek bar and controls.
                 Column(Modifier.weight(1f)) {
                     Text(
                         title.ifBlank { "音频" },
@@ -135,15 +137,13 @@ fun MusicVinylPlayer(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (performer.isNotBlank()) {
-                        Text(
-                            performer,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    Text(
+                        performer.ifBlank { " " },
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
                 GlassRoundButton(
                     if (isFavourite) R.drawable.ic_favorite_filled else R.drawable.ic_favorite,
@@ -209,17 +209,26 @@ private fun VinylDisc(
     isPlaying: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "vinyl")
-    val angle by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(tween(18_000, easing = LinearEasing), RepeatMode.Restart),
-        label = "vinylAngle",
-    )
+    // Stage 9.5: the angle accumulates only while playing and holds
+    // where it stopped on pause; the old infinite transition snapped
+    // back to 0 the moment isPlaying went false, so the disc visibly
+    // jumped on every pause. Read in the layer phase only.
+    val angle = remember { Animatable(0f) }
+    LaunchedEffect(isPlaying) {
+        if (isPlaying) {
+            while (true) {
+                angle.animateTo(
+                    angle.value + 360f,
+                    tween(18_000, easing = LinearEasing),
+                )
+                angle.snapTo(angle.value % 360f)
+            }
+        }
+    }
     Box(
         modifier
             .size(300.dp)
-            .graphicsLayer { rotationZ = if (isPlaying) angle else 0f },
+            .graphicsLayer { rotationZ = angle.value },
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
@@ -283,9 +292,20 @@ private fun SeekBar(
                 dragging = -1f
             },
         )
+        // Stage 9.5: fixed-width clocks, so 9:59 -> 10:00 cannot
+        // shift the row while playing or scrubbing.
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(formatClock((shown * durationSeconds).toInt()), style = MaterialTheme.typography.labelMedium)
-            Text(formatClock(durationSeconds), style = MaterialTheme.typography.labelMedium)
+            Text(
+                formatClock((shown * durationSeconds).toInt()),
+                modifier = Modifier.width(56.dp),
+                style = MaterialTheme.typography.labelMedium,
+            )
+            Text(
+                formatClock(durationSeconds),
+                modifier = Modifier.width(56.dp),
+                style = MaterialTheme.typography.labelMedium,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+            )
         }
     }
 }
@@ -302,8 +322,11 @@ private fun ModeButton(
             MusicPlayMode.Shuffle -> "随机"
             MusicPlayMode.Reverse -> "列表反转"
         }
+    // Stage 9.5: fixed width — the label changes length per mode
+    // (随机 vs 单首循环) and used to shove the whole control row.
     Box(
         Modifier
+            .width(88.dp)
             .height(44.dp)
             .clip(RoundedCornerShape(50))
             .canonicalGlass(RoundedCornerShape(50), GlassTint.Surface, GlassSampling.Half)
@@ -344,7 +367,9 @@ private fun QueueSheet(
     onRemoveFavourite: (Int) -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    Column(Modifier.fillMaxWidth().heightIn(max = 520.dp).padding(horizontal = 20.dp)) {
+    // Stage 9.5: fixed sheet height — switching 正在播放/音乐收藏 or
+    // an empty list used to resize the sheet and jump the content.
+    Column(Modifier.fillMaxWidth().height(520.dp).padding(horizontal = 20.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
             SheetTab("正在播放", tab == 0) { tab = 0 }
             SheetTab("音乐收藏", tab == 1) { tab = 1 }
@@ -358,7 +383,7 @@ private fun QueueSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            LazyColumn(Modifier.fillMaxWidth()) {
+            LazyColumn(Modifier.fillMaxWidth().weight(1f)) {
                 itemsIndexed(tracks, key = { _, track -> track.key }) { index, track ->
                     Row(
                         Modifier

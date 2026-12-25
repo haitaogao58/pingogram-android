@@ -80,6 +80,16 @@ internal fun MediaCommentsDrawer(
     if (state is MediaCommentsState.Closed) return
     val close = { onEvent(MediaViewerEvent.CloseComments) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
+    // Stage 9.5: the drawer used to appear at full height in one
+    // frame — the whole lower screen jumped. It now slides in by
+    // layer translation only (no layout change, video untouched).
+    val enterOffset = remember { androidx.compose.animation.core.Animatable(1f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        enterOffset.animateTo(
+            0f,
+            androidx.compose.animation.core.tween(280, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        )
+    }
     val scope = rememberCoroutineScope()
     val closeThresholdPx = with(LocalDensity.current) { 120.dp.toPx() }
     Box(modifier.fillMaxSize()) {
@@ -103,7 +113,7 @@ internal fun MediaCommentsDrawer(
                 .fillMaxWidth()
                 .fillMaxHeight(0.62f)
                 .imePadding()
-                .graphicsLayer { translationY = dragOffset.coerceAtLeast(0f) }
+                .graphicsLayer { translationY = dragOffset.coerceAtLeast(0f) + enterOffset.value * size.height }
                 .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
                 .background(Color.White)
                 // 抽屉本体吞掉点按，避免穿透到上面的关闭层。
