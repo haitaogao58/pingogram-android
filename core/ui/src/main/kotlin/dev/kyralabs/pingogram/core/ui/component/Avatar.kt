@@ -178,7 +178,7 @@ fun Avatar(
                 contentDescription = null,
                 modifier =
                     Modifier.matchParentSize().graphicsLayer {
-                        shape = clipShape
+                        this.shape = clipShape
                         clip = true
                     },
                 contentScale = ContentScale.Crop,
