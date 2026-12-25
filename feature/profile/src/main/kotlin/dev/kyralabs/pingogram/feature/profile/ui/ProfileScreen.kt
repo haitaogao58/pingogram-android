@@ -114,6 +114,7 @@ internal fun ProfileScreen(
     onEditContact: (() -> Unit)? = null,
     onExportChat: (() -> Unit)? = null,
     onChatWallpaper: (() -> Unit)? = null,
+    onEditLocalIdentity: (() -> Unit)? = null,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     twoPanes: Boolean = rememberTwoPanes(),
     gridState: LazyGridState = rememberLazyGridState(),
@@ -135,6 +136,7 @@ internal fun ProfileScreen(
             onExportChat,
             onChatWallpaper,
             storiesTab,
+            onEditLocalIdentity = onEditLocalIdentity,
             profileMusic,
             notes,
         )
@@ -156,6 +158,7 @@ internal class ProfilePageParts(
     val onExportChat: (() -> Unit)? = null,
     val onChatWallpaper: (() -> Unit)? = null,
     val stories: StoriesTab? = null,
+    val onEditLocalIdentity: (() -> Unit)? = null,
     val profileMusic: ProfileMusicSlot? = null,
     /** "On this phone" (`REQUIREMENTS.md` FR-X20); the route gives it to bots and people who are not contacts. */
     val notes: ChatNoteSlot? = null,
@@ -369,6 +372,7 @@ private fun LazyGridScope.profileItems(
         (actions.contact != null && page.onEditContact != null) ||
             page.onExportChat != null ||
             page.onChatWallpaper != null ||
+            page.onEditLocalIdentity != null ||
             actions.isBlocked != null ||
             actions.canReport
     if (hasMore) {
@@ -380,6 +384,7 @@ private fun LazyGridScope.profileItems(
                 onEditContact = page.onEditContact,
                 onExportChat = page.onExportChat,
                 onChatWallpaper = page.onChatWallpaper,
+                onEditLocalIdentity = page.onEditLocalIdentity,
             )
         }
     }

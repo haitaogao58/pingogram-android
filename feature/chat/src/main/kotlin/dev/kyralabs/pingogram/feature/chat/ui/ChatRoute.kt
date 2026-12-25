@@ -629,6 +629,10 @@ internal fun ChatEffects(
     val updateWebView by rememberUpdatedState(LocalWebViewUpdateLauncher.current)
     // Stage 7.7: the full-file-name dialog, held here so it outlives the menu that asked for it.
     var fileName by remember { mutableStateOf<String?>(null) }
+    // Stage 9.6: the local identity editor, held here so it outlives the menu that asked for it.
+    var localIdentityUserId by remember { mutableStateOf<Long?>(null) }
+    val localIdentityEditor: LocalIdentityEditorViewModel = hiltViewModel()
+    val localIdentityOverride by localIdentityEditor.override.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(effects) {
         var snackbar: Job? = null
@@ -688,6 +692,12 @@ internal fun ChatEffects(
 
                     is ChatEffect.ShowFileName -> {
                         fileName = effect.name
+                        ""
+                    }
+
+                    is ChatEffect.EditLocalIdentity -> {
+                        localIdentityEditor.open(effect.userId)
+                        localIdentityUserId = effect.userId
                         ""
                     }
 
@@ -789,6 +799,20 @@ internal fun ChatEffects(
                     }
             }
         }
+    }
+    localIdentityUserId?.let {
+        dev.kyralabs.pingogram.core.ui.component.LocalIdentityEditDialog(
+            initial = localIdentityOverride,
+            onSave = { override ->
+                localIdentityEditor.save(override)
+                localIdentityUserId = null
+            },
+            onRestore = {
+                localIdentityEditor.restore()
+                localIdentityUserId = null
+            },
+            onDismiss = { localIdentityUserId = null },
+        )
     }
     fileName?.let { name ->
         FileNameDialog(

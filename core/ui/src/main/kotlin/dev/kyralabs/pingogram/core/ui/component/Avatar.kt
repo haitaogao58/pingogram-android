@@ -17,7 +17,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,6 +51,7 @@ import coil3.request.ImageRequest
 import coil3.request.transformations
 import dev.kyralabs.pingogram.core.domain.model.FileRef
 import dev.kyralabs.pingogram.core.domain.model.ProfilePhoto
+import dev.kyralabs.pingogram.core.domain.repository.LocalIdentityState
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.image.TdlibFileImage
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
@@ -122,6 +125,10 @@ fun Avatar(
     onSelection: Boolean = false,
     account: Int? = null,
 ) {
+    // Stage 9.6: a local identity override's album picture replaces the real avatar on this device
+    // only. A private chat's id is its user's, so the row and the profile follow the same override.
+    val localOverrides by LocalIdentityState.overrides.collectAsState()
+    val localAvatarUri = localOverrides[id]?.avatarUri?.takeIf { it.isNotBlank() }
     val fileId = photo?.small?.id
     // From 0 while the photo loads to 1 once it shows; starts over for another photo.
     val photoAlpha = if (fileId != null) remember(fileId) { Animatable(0f) } else null
@@ -165,7 +172,18 @@ fun Avatar(
             photoAlpha = photoAlpha,
             modifier = Modifier.matchParentSize().fadingOutAs(photoAlpha),
         )
-        if (fileId != null && photoAlpha != null) {
+        if (localAvatarUri != null) {
+            AsyncImage(
+                model = localAvatarUri,
+                contentDescription = null,
+                modifier =
+                    Modifier.matchParentSize().graphicsLayer {
+                        shape = clipShape
+                        clip = true
+                    },
+                contentScale = ContentScale.Crop,
+            )
+        } else if (fileId != null && photoAlpha != null) {
             AvatarPhoto(
                 image = TdlibFileImage(fileId, account = account),
                 size = size,

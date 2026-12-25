@@ -40,6 +40,7 @@ internal class ChatMessageEvents(
             is ChatEvent.ToggleReaction -> messageActions.toggleReaction(event.messageId, event.label)
             is ChatEvent.Forward -> messageActions.forward(event.messageId)
             is ChatEvent.ShowFileName -> messageActions.showFileName(event.messageId)
+            is ChatEvent.EditLocalIdentity -> messageActions.editLocalIdentity(event.messageId)
             is ChatEvent.OpenNextChannel -> nextChannels.open(event.next)
             ChatEvent.ChangePlaybackSpeed -> playback.changeSpeed()
             is ForwardEvent -> forwarding.onEvent(event)

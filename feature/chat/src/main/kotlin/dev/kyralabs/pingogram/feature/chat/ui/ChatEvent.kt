@@ -420,6 +420,11 @@ sealed interface ChatEvent {
         val messageId: Long,
     ) : ChatEvent
 
+    /** Edit how message [messageId]'s sender looks on this device only (stage 9.6). */
+    data class EditLocalIdentity(
+        val messageId: Long,
+    ) : ChatEvent
+
     /**
      * A pull past the newest message of a read channel or forum topic, or a screen reader's action, asks to open
      * [next], the next unread channel or topic ([ChatViewModel.nextChannel]), in this one's place.

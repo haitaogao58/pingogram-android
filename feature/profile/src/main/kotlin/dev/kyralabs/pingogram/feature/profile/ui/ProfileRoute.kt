@@ -11,7 +11,9 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +70,7 @@ internal fun ProfileRoute(
     onOpenMiniApp: ((MiniAppRoute) -> Unit)? = null,
     viewModel: ProfileViewModel = hiltViewModel(),
     notesViewModel: ChatNoteViewModel = hiltViewModel(),
+    localIdentityEditor: LocalIdentityEditorViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val media by viewModel.media.collectAsStateWithLifecycle()
@@ -98,6 +101,11 @@ internal fun ProfileRoute(
         onOpenMiniApp = onOpenMiniApp,
     )
     val userId = (state as? ProfileUiState.Content)?.header?.userId
+    // Stage 9.6: local identity editing, never for one's own account.
+    var localIdentityOpen by remember { mutableStateOf(false) }
+    val localIdentityOverride by localIdentityEditor.override.collectAsStateWithLifecycle()
+    val canEditLocalIdentity =
+        userId != null && (state as? ProfileUiState.Content)?.actions?.isSelf == false
     val exportChatId = (state as? ProfileUiState.Content)?.actions?.exportChatId
     ProvideProfileHeader((state as? ProfileUiState.Content)?.header) {
         ProfileScreen(
@@ -116,6 +124,29 @@ internal fun ProfileRoute(
             stories = stories,
             profileMusic = profileMusic,
             notes = ChatNoteSlot(notes, notesViewModel::onEvent).takeIf { hasLocalNotes(state) },
+            onEditLocalIdentity =
+                if (canEditLocalIdentity) {
+                    {
+                        userId?.let(localIdentityEditor::open)
+                        localIdentityOpen = true
+                    }
+                } else {
+                    null
+                },
+        )
+    }
+    if (localIdentityOpen) {
+        dev.kyralabs.pingogram.core.ui.component.LocalIdentityEditDialog(
+            initial = localIdentityOverride,
+            onSave = { override ->
+                localIdentityEditor.save(override)
+                localIdentityOpen = false
+            },
+            onRestore = {
+                localIdentityEditor.restore()
+                localIdentityOpen = false
+            },
+            onDismiss = { localIdentityOpen = false },
         )
     }
     ProfileDialogs((state as? ProfileUiState.Content)?.dialog, viewModel::onEvent)

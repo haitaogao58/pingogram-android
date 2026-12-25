@@ -109,6 +109,11 @@ sealed interface ChatEffect {
         override fun toString() = "ShowFileName(length=${name.length})"
     }
 
+    /** Open the local identity editor for [userId] (stage 9.6), on this device only. */
+    data class EditLocalIdentity(
+        val userId: Long,
+    ) : ChatEffect
+
     /** The user started a reply or an edit: the composer's text field takes the focus, which opens the keyboard. */
     data object FocusComposer : ChatEffect
 

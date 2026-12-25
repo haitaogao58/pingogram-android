@@ -115,6 +115,7 @@
     <!-- Opens the export page of the chat (Export chat): its history into a folder the user picks. -->
     <string name="profile_export_chat">导出对话</string>
     <string name="profile_chat_wallpaper">此对话的壁纸</string>
+    <string name="profile_edit_local_identity">本地编辑信息</string>
     <!-- Block confirmation. %1$s is the person's name. -->
     <string name="profile_block_title">拉黑 %1$s？</string>
     <string name="profile_block_text">对方将无法向你发送消息或给你打电话，也看不到你的最后上线时间和头像变更。</string>

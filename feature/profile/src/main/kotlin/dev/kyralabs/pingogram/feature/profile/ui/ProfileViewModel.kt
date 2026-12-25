@@ -611,7 +611,7 @@ class ProfileViewModel internal constructor(
             header = header(user),
             info =
                 ProfileInfo(
-                    bio = bio(info, isBot),
+                    bio = user.localBio?.let { FormattedText(it, persistentListOf()) } ?: bio(info, isBot),
                     isBot = isBot,
                     usernames = user.usernames,
                     phoneNumber = phoneNumber,

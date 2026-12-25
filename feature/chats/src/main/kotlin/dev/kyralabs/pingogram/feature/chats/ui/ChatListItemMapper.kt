@@ -56,7 +56,9 @@ internal class RowSnapshot(
 
     /** The user's own name for [chat], unless it is a contact's private chat, whose contact name shows (FR-X20). */
     fun localNameOf(chat: Chat): String? =
-        localNames.shownName(chat.id, isContact = chat.userId?.let(users::get)?.isContact == true)
+        // Stage 9.6: a local identity name shows even for a contact's private chat.
+        chat.userId?.let(users::get)?.localIdentityName
+            ?: localNames.shownName(chat.id, isContact = chat.userId?.let(users::get)?.isContact == true)
 
     /** Whether [chat]'s last message has a muted word, which its preview then says instead of its text (FR-X21). */
     fun isLastMessageMuted(chat: Chat): Boolean = chat.lastMessage?.let { mutes?.invoke(chat, it, me) } == true

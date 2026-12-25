@@ -359,6 +359,7 @@ internal fun ProfileMoreGroup(
     onEditContact: (() -> Unit)? = null,
     onExportChat: (() -> Unit)? = null,
     onChatWallpaper: (() -> Unit)? = null,
+    onEditLocalIdentity: (() -> Unit)? = null,
 ) {
     val error = MaterialTheme.colorScheme.error
     val rows = mutableListOf<ProfileRow>()
@@ -375,6 +376,12 @@ internal fun ProfileMoreGroup(
         rows +=
             ProfileRow("wallpaper") {
                 ActionRow(stringResource(R.string.profile_chat_wallpaper), it, onClick = onChatWallpaper)
+            }
+    }
+    if (onEditLocalIdentity != null) {
+        rows +=
+            ProfileRow("local-identity") {
+                ActionRow(stringResource(R.string.profile_edit_local_identity), it, onClick = onEditLocalIdentity)
             }
     }
     actions.isBlocked?.let { isBlocked ->

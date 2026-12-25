@@ -11,6 +11,7 @@ import dev.kyralabs.pingogram.core.domain.model.FoundEvent
 import dev.kyralabs.pingogram.core.domain.model.Message
 import dev.kyralabs.pingogram.core.domain.model.MessageContent
 import dev.kyralabs.pingogram.core.domain.model.MessageProperties
+import dev.kyralabs.pingogram.core.domain.model.MessageSender
 import dev.kyralabs.pingogram.core.domain.model.Poll
 import dev.kyralabs.pingogram.core.domain.model.Reaction
 import dev.kyralabs.pingogram.core.domain.model.ReactionType
@@ -327,6 +328,12 @@ internal class ChatMessageActions(
             message.fileName?.let { onEffect(ChatEffect.ShowFileName(it)) }
         }
 
+    /** Opens the local identity editor for message [messageId]'s sender (stage 9.6). */
+    fun editLocalIdentity(messageId: Long) =
+        act(messageId, MessageAction.EditLocalIdentity) { _, message, _ ->
+            (message.sender as? MessageSender.User)?.let { onEffect(ChatEffect.EditLocalIdentity(it.userId)) }
+        }
+
     fun edit(messageId: Long) =
         act(messageId, MessageAction.Edit) { _, message, properties ->
             composer.edit(message, message.replaceMedia(properties.canEditMedia))
@@ -615,6 +622,8 @@ internal fun ActionContext.actionsOf(
         if (properties.canBeForwarded) add(MessageAction.Forward)
         // Stage 7.7: a file's or song's bubble truncates its name; the menu shows it whole.
         if (message.fileName != null) add(MessageAction.ShowFileName)
+        // Stage 9.6: another user's message can restyle its sender on this device only.
+        if (!message.isOutgoing && message.sender is MessageSender.User) add(MessageAction.EditLocalIdentity)
         if (properties.canBeEdited && canWrite && message.editTarget != null) add(MessageAction.Edit)
         addAll(pollActions(message, properties))
         if (message.stickerSetId != 0L) add(MessageAction.StickerSet)

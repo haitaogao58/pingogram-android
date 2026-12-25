@@ -167,6 +167,9 @@ enum class MessageAction {
     /** Show its file's full name, untruncated, with a copy button (stage 7.7); a named file or song only. */
     ShowFileName,
 
+    /** Edit how the sender looks on this device only (stage 9.6); another user's message only. */
+    EditLocalIdentity,
+
     /** Bookmark it on this device, with tags and a note (`bookmarks.BookmarkSheetViewModel`, the owner's board 34). */
     Bookmark,
 

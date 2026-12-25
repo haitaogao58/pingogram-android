@@ -17,6 +17,7 @@ import dev.kyralabs.pingogram.core.domain.repository.ContactSyncSettingsReposito
 import dev.kyralabs.pingogram.core.domain.repository.DeviceContactsRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeywordAlertsRepository
 import dev.kyralabs.pingogram.core.domain.repository.LinkPreviewSettingsRepository
+import dev.kyralabs.pingogram.core.domain.repository.LocalIdentityRepository
 import dev.kyralabs.pingogram.core.domain.repository.LockedChatIdsRepository
 import dev.kyralabs.pingogram.core.domain.repository.PasscodeRepository
 import dev.kyralabs.pingogram.core.domain.repository.PushTokenSource
@@ -65,6 +66,9 @@ interface AccountDependencies {
     fun contactSyncSettingsRepository(): ContactSyncSettingsRepository
 
     fun lockedChatIdsRepository(): LockedChatIdsRepository
+
+    /** Stage 9.6: the local identity overrides are the app's settings, read per account slot. */
+    fun localIdentityRepository(): LocalIdentityRepository
 
     /** Keyword alerts' words and where they look are the app's; each account matches its own messages with them. */
     fun keywordAlertsRepository(): KeywordAlertsRepository

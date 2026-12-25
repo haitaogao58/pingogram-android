@@ -61,6 +61,15 @@ data class User(
     val hasMainMiniApp: Boolean = false,
     /** A bot with inline mode, which "@bot query" calls in any chat (td_api.tl `userTypeBot.is_inline`). */
     val isInlineBot: Boolean = false,
+    /**
+     * Stage 9.6: the name this device shows instead of the real one (local identity override), null
+     * without one. When set, [firstName] already carries it and [lastName] is empty.
+     */
+    val localIdentityName: String? = null,
+    /** Stage 9.6: the bio this device shows instead of the real one; null without an override. */
+    val localBio: String? = null,
+    /** Stage 9.6: the album picture this device shows as the avatar (content URI); null without one. */
+    val localAvatarUri: String? = null,
 ) {
     override fun toString() = "User(id=$id, type=$type, status=$status, …)"
 }
