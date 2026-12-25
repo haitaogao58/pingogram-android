@@ -1,5 +1,7 @@
 package dev.kyralabs.pingogram.core.data.repository
 
+import dev.kyralabs.pingogram.core.common.OpenChatLog
+import dev.kyralabs.pingogram.core.common.result.DomainError
 import dev.kyralabs.pingogram.core.common.result.Outcome
 import dev.kyralabs.pingogram.core.common.result.getOrNull
 import dev.kyralabs.pingogram.core.common.result.map
@@ -17,6 +19,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
@@ -93,9 +96,14 @@ internal class HistoryLoads(
             // message) is such an intent too: it must render the target on the first
             // frame, not queue behind the opening fill's server round trip. The local
             // opening read (no message) still supersedes nothing.
+            // Stage 9.0: the local opening read supersedes too. It is the first frame the
+            // user is waiting for and answers from the local database; queueing it behind
+            // a hung server fetch holding the lock was how a poisoned load spread to
+            // other channels — whole-page "no connection" over local history that was
+            // never even read. The superseded fill answers silent success as before.
             if (
                 key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer ||
-                (key.kind == LoadKind.Local && key.messageId != 0L)
+                key.kind == LoadKind.Local
             ) {
                 supersedeOthers(key.history, running)
             }
@@ -151,30 +159,38 @@ internal class HistoryLoads(
         fetch: suspend (HistoryWindow) -> Outcome<HistoryPage?>,
     ): Running {
         val aroundSeq = if (key.kind == LoadKind.Around) aroundSeqs.incrementAndGet() else 0L
-        return Running(
-            scope.async(start = CoroutineStart.LAZY) {
-                val self = coroutineContext[Job]
-                try {
-                    chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock {
-                        // Superseded while queued: a newer jump owns the window now, and this
-                        // page would only replace it with a stale one nobody is waiting for.
-                        if (
-                            loads[key]?.superseded == true ||
-                            (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq)
-                        ) {
-                            Outcome.Success(Unit)
-                        } else {
-                            loadPage(key.history, fetch)
+        val running =
+            Running(
+                scope.async(start = CoroutineStart.LAZY) {
+                    val self = coroutineContext[Job]
+                    try {
+                        chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock {
+                            // Superseded while queued: a newer jump owns the window now, and this
+                            // page would only replace it with a stale one nobody is waiting for.
+                            if (
+                                loads[key]?.superseded == true ||
+                                (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq)
+                            ) {
+                                Outcome.Success(Unit)
+                            } else {
+                                loadPage(key.history, fetch)
+                            }
                         }
+                    } finally {
+                        // Unless a newer load took its place after a prefetch stopped this one.
+                        loads.computeIfPresent(key) { _, entry -> entry.takeUnless { it.load === self } }
                     }
-                } finally {
-                    // Unless a newer load took its place after a prefetch stopped this one.
-                    loads.computeIfPresent(key) { _, entry -> entry.takeUnless { it.load === self } }
-                }
-            },
-            key = key,
-            aroundSeq = aroundSeq,
-        )
+                },
+                key = key,
+                aroundSeq = aroundSeq,
+            )
+        // Stage 9.0: remove the entry on any completion, including a lazy load cancelled
+        // before it ever ran (its finally inside the block then never executes, and the
+        // dead entry stayed in the process-wide map).
+        running.load.invokeOnCompletion {
+            loads.computeIfPresent(key) { _, entry -> entry.takeUnless { it === running } }
+        }
+        return running
     }
 
     private suspend fun loadPage(
@@ -188,7 +204,26 @@ internal class HistoryLoads(
                 ?.takeIf { it.loadId == loadId }
         var page: Outcome<HistoryPage?>? = null
         try {
-            page = if (window == null) Outcome.Success(null) else fetch(window)
+            // Stage 9.0: one budget for the whole fetch. Its steps each had their own
+            // 30s request timeout (last-message lookup, then the page), so a hung topic
+            // load held this history's serial lock for a minute or more: every later
+            // opening/paging of the chat queued behind it, the spinner/error state
+            // persisted for the whole run, and recovery waited on those timeouts
+            // expiring by themselves (owner: 没清后台就很莫名其妙的又好了). Past the
+            // budget the fetch is cancelled, the lock frees, and the caller's silent
+            // retry asks again — recovery in seconds, attributed in the log.
+            page =
+                if (window == null) {
+                    Outcome.Success(null)
+                } else {
+                    withTimeoutOrNull(LOAD_FETCH_TIMEOUT_MILLIS) { fetch(window) }
+                        ?: Outcome.Failure(DomainError.Network).also {
+                            OpenChatLog.log(
+                                "load-timeout kind=${history.topic?.javaClass?.simpleName ?: "chat"} " +
+                                    "budgetMs=$LOAD_FETCH_TIMEOUT_MILLIS",
+                            )
+                        }
+                }
         } finally {
             // A stopped load ends with nothing, so the window takes changes again as before.
             store.update { cache -> cache.finishingLoad(history, loadId, page?.getOrNull()) }
@@ -278,6 +313,16 @@ internal class HistoryPages(
             messages = filled(key, messages)
         }
         val topic = key.topic
+        if (topic != null && topic !is MessageTopic.Thread && messages.size < SCREENFUL) {
+            // Stage 9.0: a forum topic's messages are rarely in the chat's newest page,
+            // so the filtered first read came back empty and the opening fell into the
+            // cold server path — pinned bar up, centre spinner, nothing rendered —
+            // although the topic's history was in the local database all along. Read on
+            // locally, page by page toward older messages, until a screenful of the
+            // topic's own messages is held or the local history runs out. Local only:
+            // the server is still never asked for the first frame.
+            messages = filledTopicLocally(key, messages)
+        }
         if (topic is MessageTopic.Thread && messages.size < SCREENFUL) {
             val around = localChatPage(key, fromMessageId = topic.threadId, offset = -AROUND_NEWER)
             if (around is Outcome.Success) {
@@ -321,6 +366,45 @@ internal class HistoryPages(
         if (messages.isEmpty()) return Outcome.Success(null)
         return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = false))
     }
+
+    /**
+     * Stage 9.0: [messages] (the topic's, from the newest local page) with the topic's
+     * older local messages read on until about a screenful: each next local page starts
+     * at the oldest raw message of the previous one, filtered to the topic, bounded by
+     * [MAX_TOPIC_LOCAL_READS] pages and by the local history running out (an empty page
+     * or a cursor that stops moving).
+     */
+    private suspend fun filledTopicLocally(
+        key: HistoryKey,
+        messages: List<Message>,
+    ): List<Message> {
+        var held = messages
+        var cursor = 0L
+        var reads = 0
+        while (held.size < SCREENFUL && reads < MAX_TOPIC_LOCAL_READS) {
+            reads++
+            val page = localChatPageRaw(key, fromMessageId = cursor, offset = 0)
+            if (page !is Outcome.Success) break
+            val (filtered, oldestRawId, rawCount) = page.value
+            if (rawCount == 0 || oldestRawId == 0L || oldestRawId == cursor) break
+            cursor = oldestRawId
+            held = (held + filtered).distinctBy { it.id }.sortedByDescending { it.id }
+        }
+        return held
+    }
+
+    /** One local page: the topic's messages in it, its oldest raw message id, and its raw size. */
+    private suspend fun localChatPageRaw(
+        key: HistoryKey,
+        fromMessageId: Long,
+        offset: Int,
+    ): Outcome<Triple<List<Message>, Long, Int>> =
+        client
+            .requestWhenReady(TdApi.GetChatHistory(key.chatId, fromMessageId, offset, PAGE_SIZE, true))
+            .map { history ->
+                val raw = history.messages.filterNotNull().map { it.toMessage() }
+                Triple(raw.filter(key::holds), raw.lastOrNull()?.id ?: 0L, raw.size)
+            }
 
     /** One page of the chat's own history from TDLib's local database only, filtered to [key]'s topic. */
     private suspend fun localChatPage(
@@ -534,6 +618,12 @@ private fun List<Message>.reaches(lastMessageId: Long): Boolean = lastMessageId 
 private const val PAGE_SIZE = 50
 
 /**
+ * Stage 9.0: total budget for one history fetch (last-message lookup + page) while it
+ * holds the history's serial lock; past it the lock frees and silent retries take over.
+ */
+private const val LOAD_FETCH_TIMEOUT_MILLIS = 20_000L
+
+/**
  * How many of a page around a message are newer than it: enough for a few screens of unread messages below the first
  * one, with older ones above to scroll back to.
  */
@@ -544,6 +634,9 @@ private const val SCREENFUL = 20
 
 /** The most local reads a prefetched page adds, however few messages each brings. */
 private const val MAX_FILL_READS = 5
+
+/** Stage 9.0: most local pages a topic's opening reads through for its own messages. */
+private const val MAX_TOPIC_LOCAL_READS = 10
 
 /** A last message id no page reaches. */
 private const val UNKNOWN_LAST_MESSAGE = Long.MAX_VALUE

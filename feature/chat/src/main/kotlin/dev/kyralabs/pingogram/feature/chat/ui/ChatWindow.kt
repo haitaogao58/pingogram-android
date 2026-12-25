@@ -122,6 +122,21 @@ internal class ChatWindow(
     private var olderInFlight = false
     private var newerInFlight = false
 
+    /**
+     * Stage 9.0: the page-load jobs themselves, so a flag left set by a cancelled load (the
+     * poisoned-process spinner: once it appeared it stayed for the whole run, over messages
+     * that did render, and only killing the app cleared it) can be told from a load that is
+     * really running and reset on re-entry. The flags are also cleared in a finally now.
+     */
+    private var olderJob: Job? = null
+    private var newerJob: Job? = null
+
+    /** Stage 9.0: the silent newer-page retry waiting out its backoff, if any. */
+    private var newerRetry: Job? = null
+
+    /** Stage 9.0: consecutive newer-page failures, for the newer-fail log and its recovery line. */
+    private var newerFailures = 0
+
     /** Stage 7.6: the silent/deferred auto-page log lines already written, once per edge. */
     private var loggedSilentOlder = false
     private var loggedSilentNewer = false
@@ -130,13 +145,26 @@ internal class ChatWindow(
      * Loads the messages the conversation opens at, and shows them with their anchor, unless a jump asked for first
      * showed its message; again after a failure.
      */
+    /** Stage 9.0: [open] has run at least once, so re-entry healing may reopen. */
+    private var openedOnce = false
+
     fun open() {
+        openedOnce = true
         watchLive()
         opening?.cancel()
         OpenChatLog.log("open-start kind=$topicKind")
         opening =
             scope.launch {
                 val startedAt = System.currentTimeMillis()
+                // Stage 9.0: one budget for every wait that can hold the central spinner
+                // (local read, chat lookup, pending jump, cold load). Each wait used to get
+                // its own 10s, so a topic whose local page filtered empty could spin for
+                // the sum of them — pinned bar up, no messages, centre spinner — although
+                // every single wait was "bounded". Past the budget the opening ends in the
+                // error state (retry joins the still-running load) or on shown history.
+                fun remainingMillis(): Long =
+                    (OPEN_TOTAL_TIMEOUT_MILLIS - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0)
+
                 // Stage 6.7, history first (owner: 别的项目都是先看见历史消息，然后后加；他这个是先遮罩，
                 // 然后再加载): whatever history is already in memory shows at once, before waiting for the
                 // chat, the target or any load. The old order waited for chat.first(), then required the
@@ -204,7 +232,7 @@ internal class ChatWindow(
                     // already rendered it), or at the opening timeout, which is terminal below.
                     val local = scope.async { repository.loadLocalOpening(chatId) }
                     val localCount =
-                        withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) {
+                        withTimeoutOrNull(remainingMillis().coerceAtLeast(1)) {
                             select {
                                 local.onAwait { it }
                                 watcher.onJoin { repository.history(chatId).first().messages.size }
@@ -217,7 +245,7 @@ internal class ChatWindow(
                     if (localCount > 0) cached = repository.history(chatId).first()
                 }
                 showProvisional(cached)
-                val chat = withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { chat.first() }
+                val chat = withTimeoutOrNull(remainingMillis().coerceAtLeast(1)) { chat.first() }
                 if (chat == null) {
                     Log.i("BGlass", "open chat timeout provisional=${provisional != null}")
                     if (provisional != null) {
@@ -233,7 +261,7 @@ internal class ChatWindow(
                 // A jump asked for before the conversation opened (the pinned messages page's, when the conversation's
                 // view model was cleared while the page showed) is where it opens; the opening follows only a failed
                 // one. Bounded: a stuck jump must not hold the opening (and its spinner) hostage.
-                withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { jump?.join() }
+                withTimeoutOrNull(remainingMillis().coerceAtLeast(1)) { jump?.join() }
                 if (mutableState.value.shown != null && provisional == null) return@launch
                 // Left at the newest message, it opens at the newest message, whatever came since.
                 val left = place.left?.takeIf { it < (chat.lastMessage?.id ?: Long.MAX_VALUE) }
@@ -303,7 +331,9 @@ internal class ChatWindow(
                 // spinning forever on a slow proxy.
                 OpenChatLog.log("cold-open kind=$topicKind spinner source=no-local-history")
                 val result =
-                    withTimeoutOrNull(OPEN_TIMEOUT_MILLIS) { repository.loadFor(chatId, target, unreadAfter) }
+                    withTimeoutOrNull(remainingMillis().coerceAtLeast(1)) {
+                        repository.loadFor(chatId, target, unreadAfter)
+                    }
                 Log.i(
                     "BGlass",
                     "open cold result=${result?.javaClass?.simpleName ?: "timeout"} " +
@@ -326,8 +356,127 @@ internal class ChatWindow(
         // Stage 7.6: near-end auto paging deferred during the opening is re-evaluated once it
         // ends (and again when its sync/catch-up ends); the deferral check inside makes a
         // superseded opening's handler a no-op while its replacement still runs.
-        opening?.invokeOnCompletion { reevaluateNearEnds() }
+        val thisOpening = opening
+        thisOpening?.invokeOnCompletion { cause ->
+            // Stage 9.0: an opening that ends with nothing shown and no error (cancelled
+            // by a superseding path, or a branch that returned early) used to leave the
+            // content mapping on Loading forever in this view model — the spinner that
+            // then met every re-entry until the process was killed. Give it a terminal
+            // error state instead; retry reopens. A newer opening owns the state, and a
+            // shown window is the empty-watchdog's business below.
+            if (opening === thisOpening && mutableState.value.shown == null &&
+                mutableState.value.openError == null
+            ) {
+                OpenChatLog.log(
+                    "topic-empty kind=$topicKind source=opening-ended shown=false " +
+                        "cancelled=${cause != null}",
+                )
+                mutableState.update { it.copy(openError = DomainError.Network) }
+            }
+            reevaluateNearEnds()
+            healEmptyWindow()
+        }
     }
+
+    /**
+     * Stage 9.0: re-entering the conversation heals poisoned in-process state instead of
+     * inheriting it (owner: 只要本次运行时出现基本上就会一直出现，后台划掉就好了).
+     * Page flags whose job is gone are reset, a stuck newer error becomes a silent retry,
+     * and an opening that never landed (nothing shown, nothing running, no error) runs
+     * again. Called on every Started; a healthy conversation is untouched.
+     */
+    fun onReentered() {
+        var healed = false
+        if (olderInFlight && olderJob?.isActive != true) {
+            olderInFlight = false
+            healed = true
+        }
+        if (newerInFlight && newerJob?.isActive != true) {
+            newerInFlight = false
+            healed = true
+        }
+        val state = mutableState.value
+        if (state.isLoading && olderJob?.isActive != true ||
+            state.isLoadingNewer && newerJob?.isActive != true ||
+            state.isFindingMessage && jump?.isActive != true ||
+            state.isFindingNewest && jump?.isActive != true
+        ) {
+            mutableState.update {
+                it.copy(
+                    isLoading = it.isLoading && olderJob?.isActive == true,
+                    isLoadingNewer = it.isLoadingNewer && newerJob?.isActive == true,
+                    isFindingMessage = it.isFindingMessage && jump?.isActive == true,
+                    isFindingNewest = it.isFindingNewest && jump?.isActive == true,
+                )
+            }
+            healed = true
+        }
+        if (healed) OpenChatLog.log("poison-reset kind=$topicKind source=reentered")
+        if (mutableState.value.newerError != null) {
+            mutableState.update { it.copy(newerError = null) }
+            loadNewerPage(indicator = false)
+        }
+        if (openedOnce && mutableState.value.shown == null && opening?.isActive != true) {
+            // Stage 9.0: re-entry retries the opening by itself — including after a
+            // whole-page no-connection error — instead of waiting for a manual retry
+            // tap; the local read renders first, the server fill follows when it can.
+            OpenChatLog.log(
+                "topic-empty kind=$topicKind source=reentered-reopen shown=false " +
+                    "hadError=${mutableState.value.openError != null}",
+            )
+            open()
+        } else {
+            healEmptyWindow()
+        }
+    }
+
+    /**
+     * Stage 9.0: a shown window whose history is empty and has not reached the start maps
+     * to Loading with no terminal state (the 7.7 audit's deferred empty-window self-heal,
+     * now seen with the pinned bar up and the centre spinner resident). Reload the newest
+     * page silently a bounded number of times; still empty after that is the error state
+     * with its retry, never an endless spinner. A truly empty chat reaches the start and
+     * shows its empty state without touching this.
+     */
+    private var emptyHeal: Job? = null
+
+    private fun healEmptyWindow() {
+        if (emptyHeal?.isActive == true || opening?.isActive == true) return
+        if (mutableState.value.shown == null) return
+        emptyHeal =
+            scope.launch {
+                var attempt = 0
+                while (attempt <= EMPTY_HEAL_RETRIES) {
+                    val history = repository.history(chatId).first()
+                    if (history.messages.isNotEmpty() || history.reachedStart) return@launch
+                    if (mutableState.value.shown == null) return@launch
+                    OpenChatLog.log(
+                        "topic-empty kind=$topicKind source=shown-empty attempt=$attempt " +
+                            "reachedEnd=${history.reachedEnd}",
+                    )
+                    if (attempt == EMPTY_HEAL_RETRIES) break
+                    attempt++
+                    val result =
+                        withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewest(chatId) }
+                    if (result is Outcome.Failure) {
+                        ErrorToastGuard.silent("empty-window-heal", result.error)
+                    } else if (result == null) {
+                        ErrorToastGuard.silent("empty-window-heal", "Timeout")
+                    }
+                    if (attempt <= EMPTY_HEAL_RETRIES) {
+                        delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
+                    }
+                }
+                val history = repository.history(chatId).first()
+                if (history.messages.isEmpty() && !history.reachedStart &&
+                    mutableState.value.shown != null
+                ) {
+                    OpenChatLog.log("topic-empty kind=$topicKind source=heal-exhausted shown=true")
+                    mutableState.update { it.copy(openError = DomainError.Network) }
+                }
+            }
+    }
+
 
     /** Whether [onFirstShown] already reported this opening's first screenful. */
     private var firstShownReported = false
@@ -415,13 +564,34 @@ internal class ChatWindow(
                 val lastId = current.lastMessage?.id ?: 0L
                 if (lastId != lastSeenId) {
                     lastSeenId = lastId
-                    maybeCatchUp(current)
+                    // Stage 9.0: sync reaching this chat again after a whole-page
+                    // no-connection error reopens by itself; no manual retry tap.
+                    if (mutableState.value.shown == null && mutableState.value.openError != null &&
+                        opening?.isActive != true
+                    ) {
+                        OpenChatLog.log("topic-empty kind=$topicKind source=sync-reopen shown=false")
+                        open()
+                    } else {
+                        maybeCatchUp(current)
+                    }
                 }
             }
         }
         scope.launch {
             var newestSeenId = 0L
             history.collect { current ->
+                // Stage 9.0: local history landing by any path renders at once, even
+                // after the opening already ended in the no-connection error state —
+                // the error page must never sit over history the device holds.
+                if (mutableState.value.shown == null && current.messages.isNotEmpty() &&
+                    (opening?.isActive != true || mutableState.value.openError != null)
+                ) {
+                    OpenChatLog.log(
+                        "topic-empty kind=$topicKind source=history-landed shown=${current.messages.size}",
+                    )
+                    showLoaded(AnchorTarget.Newest, unavailable = false, snapshot = current)
+                    syncInBackground(AnchorTarget.Newest, NO_UNREAD_DIVIDER)
+                }
                 val newestId = current.messages.firstOrNull()?.id ?: 0L
                 if (newestId != 0L && newestId != newestSeenId) {
                     if (newestSeenId != 0L && mutableState.value.shown != null) {
@@ -442,6 +612,15 @@ internal class ChatWindow(
         catchUp =
             scope.launch {
                 val startedAt = System.currentTimeMillis()
+                // Stage 9.0: one budget for every wait that can hold the central spinner
+                // (local read, chat lookup, pending jump, cold load). Each wait used to get
+                // its own 10s, so a topic whose local page filtered empty could spin for
+                // the sum of them — pinned bar up, no messages, centre spinner — although
+                // every single wait was "bounded". Past the budget the opening ends in the
+                // error state (retry joins the still-running load) or on shown history.
+                fun remainingMillis(): Long =
+                    (OPEN_TOTAL_TIMEOUT_MILLIS - (System.currentTimeMillis() - startedAt)).coerceAtLeast(0)
+
                 var pages = 0
                 while (pages < LIVE_CATCH_UP_PAGES) {
                     val window = repository.history(chatId).first()
@@ -494,7 +673,7 @@ internal class ChatWindow(
         }
         val content = content() as? ChatContent.Content ?: return
         if (isNearOldest && !content.reachedStart) loadOlderPage(indicator = true)
-        if (isNearNewest && !content.reachedEnd) loadNewerPage(indicator = true)
+        if (isNearNewest && !content.reachedEnd) loadNewerPage(indicator = true, userDriven = true)
     }
 
     /**
@@ -531,7 +710,7 @@ internal class ChatWindow(
         val content = content() as? ChatContent.Content
         if (!nearNewest || content == null || content.reachedEnd) return
         when {
-            userDragged -> loadNewerPage(indicator = true)
+            userDragged -> loadNewerPage(indicator = true, userDriven = true)
             openingPhaseActive() -> logSilentPage(older = false, deferred = true)
             else -> loadNewerPage(indicator = false)
         }
@@ -790,10 +969,15 @@ internal class ChatWindow(
     /** Opens again if that failed, and loads the pages that failed; false if nothing failed here. */
     fun retry(): Boolean {
         val state = mutableState.value
-        if (state.openError != null) open()
+        // Stage 9.0: retry also heals a poisoned opening (nothing shown, no error, no
+        // opening running) and a shown-but-empty window, instead of reporting that
+        // nothing failed while the spinner stays.
+        val stuckOpening = state.shown == null && opening?.isActive != true
+        if (state.openError != null || stuckOpening) open()
         if (state.error != null) loadOlderPage()
-        if (state.newerError != null) loadNewerPage()
-        return state.openError != null || state.error != null || state.newerError != null
+        if (state.newerError != null) loadNewerPage(indicator = true, userDriven = true)
+        if (state.shown != null && state.openError == null) healEmptyWindow()
+        return state.openError != null || stuckOpening || state.error != null || state.newerError != null
     }
 
     /**
@@ -838,7 +1022,11 @@ internal class ChatWindow(
      * automatic page loads silently, with no spinner and no error row over the rendered messages.
      */
     private fun loadOlderPage(indicator: Boolean = true) {
-        if (olderInFlight) return
+        if (olderInFlight && olderJob?.isActive == true) return
+        if (olderInFlight) {
+            // Stage 9.0: flag set but its job gone — poisoned state, reset and load.
+            OpenChatLog.log("poison-reset kind=$topicKind edge=older source=stale-flag")
+        }
         olderInFlight = true
         if (indicator) {
             mutableState.update { it.copy(isLoading = true, error = null) }
@@ -847,56 +1035,90 @@ internal class ChatWindow(
             mutableState.update { it.copy(error = null) }
             logSilentPage(older = true, deferred = false)
         }
-        scope.launch {
-            val edgeBefore = repository.history(chatId).first().messages.lastOrNull()?.id
-            // Stage 6.9: a failed page retries quietly with backoff while the edge stays near;
-            // the inline error (with its retry) is only for a failure that outlasts the retries.
-            // Stage 7.3: each attempt is bounded and a timeout is terminal (no quiet
-            // retry rejoining the same hung load), ending in the inline error.
-            var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
-            var attempt = 0
-            while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearOldest) {
-                ErrorToastGuard.silent("history-older-page", result.error)
-                attempt++
-                delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
-                result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
-            }
-            // The repository has applied the page by now; a fresh look tells whether it reached the start.
-            val history = repository.history(chatId).first()
-            // Stage 7.3 root cause of the two resident spinners: a newer page (or a
-            // jump) supersedes this older load, which then answers silent Success
-            // with no page applied (HistoryLoads, stage 7.2). The old code read
-            // that as a loaded page and, the edge still near (a short thread is
-            // near both ends at once), loaded older again — which the next newer
-            // page superseded again, ping-ponging both indicators forever over
-            // already-rendered messages. Only a page that moved the edge may
-            // chain into the next one; no progress stops here, flag cleared.
-            val progressed =
-                edgeBefore != null && (history.messages.lastOrNull()?.id ?: Long.MAX_VALUE) < edgeBefore
-            if (result is Outcome.Success && !progressed && !history.reachedStart) {
-                OpenChatLog.log("older-page kind=$topicKind no-progress (superseded or empty), indicator off")
-            }
-            val pageError =
-                when (result) {
-                    null -> DomainError.Network
-                    is Outcome.Failure -> result.error
-                    is Outcome.Success -> null
+        olderJob =
+            scope.launch {
+                try {
+                    val edgeBefore = repository.history(chatId).first().messages.lastOrNull()?.id
+                    // Stage 6.9: a failed page retries quietly with backoff while the edge stays near;
+                    // the inline error (with its retry) is only for a failure that outlasts the retries.
+                    // Stage 7.3: each attempt is bounded and a timeout is terminal (no quiet
+                    // retry rejoining the same hung load), ending in the inline error.
+                    var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
+                    var attempt = 0
+                    while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearOldest) {
+                        ErrorToastGuard.silent("history-older-page", result.error)
+                        attempt++
+                        delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
+                        result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadOlder(chatId) }
+                    }
+                    // The repository has applied the page by now; a fresh look tells whether it reached the start.
+                    val history = repository.history(chatId).first()
+                    // Stage 7.3 root cause of the two resident spinners: a newer page (or a
+                    // jump) supersedes this older load, which then answers silent Success
+                    // with no page applied (HistoryLoads, stage 7.2). The old code read
+                    // that as a loaded page and, the edge still near (a short thread is
+                    // near both ends at once), loaded older again — which the next newer
+                    // page superseded again, ping-ponging both indicators forever over
+                    // already-rendered messages. Only a page that moved the edge may
+                    // chain into the next one; no progress stops here, flag cleared.
+                    val progressed =
+                        edgeBefore != null && (history.messages.lastOrNull()?.id ?: Long.MAX_VALUE) < edgeBefore
+                    if (result is Outcome.Success && !progressed && !history.reachedStart) {
+                        OpenChatLog.log("older-page kind=$topicKind no-progress (superseded or empty), indicator off")
+                    }
+                    val pageError =
+                        when (result) {
+                            null -> DomainError.Network
+                            is Outcome.Failure -> result.error
+                            is Outcome.Success -> null
+                        }
+                    if (result == null) ErrorToastGuard.silent("history-older-page", "Timeout")
+                    olderInFlight = false
+                    // Stage 7.6: a silent auto page that fails leaves no error row over the messages;
+                    // dragging to the edge (or the retry of a shown error) asks again, with indicator.
+                    val shownError = pageError.takeIf { indicator || userDragged }
+                    mutableState.update { it.copy(isLoading = false, error = shownError) }
+                    if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) {
+                        loadOlderPage(indicator = indicator || userDragged)
+                    }
+                } finally {
+                    // Stage 9.0: a cancelled load must not leave its flag/indicator set for
+                    // the rest of the process (the poisoned spinner). Only the current
+                    // job clears them; a chained successor owns them by then.
+                    if (olderJob === coroutineContext[Job]) {
+                        olderInFlight = false
+                        mutableState.update { it.copy(isLoading = false) }
+                    }
                 }
-            if (result == null) ErrorToastGuard.silent("history-older-page", "Timeout")
-            olderInFlight = false
-            // Stage 7.6: a silent auto page that fails leaves no error row over the messages;
-            // dragging to the edge (or the retry of a shown error) asks again, with indicator.
-            val shownError = pageError.takeIf { indicator || userDragged }
-            mutableState.update { it.copy(isLoading = false, error = shownError) }
-            if (result is Outcome.Success && progressed && !history.reachedStart && isNearOldest) {
-                loadOlderPage(indicator = indicator || userDragged)
             }
-        }
     }
 
-    /** Loads the page after the newest loaded message, as [loadOlderPage] does before the oldest, until the end. */
-    private fun loadNewerPage(indicator: Boolean = true) {
-        if (newerInFlight) return
+    /**
+     * Loads the page after the newest loaded message, as [loadOlderPage] does before the oldest, until the end.
+     *
+     * Stage 9.0 (owner screenshot: messages rendered, 「无法加载更新的消息」+重试 hung at the
+     * bottom): a newer-page failure over shown messages never becomes an inline error row
+     * any more. It used to whenever the user had ever dragged ([userDragged] never resets),
+     * so an automatic background fill failing on a slow proxy scared the reader with an
+     * error under messages that were fine. Failures now retry silently with backoff
+     * ([scheduleNewerRetry]) and fill in when the network returns; only a load the user
+     * drove themselves (dragged to the newest end, tapped retry) that still fails after
+     * every silent retry earns one small capsule ([ChatEffect.ShowError], user: source).
+     */
+    private fun loadNewerPage(
+        indicator: Boolean = true,
+        userDriven: Boolean = false,
+        silentAttempt: Int = 0,
+    ) {
+        if (newerInFlight && newerJob?.isActive == true) return
+        if (newerInFlight) {
+            OpenChatLog.log("poison-reset kind=$topicKind edge=newer source=stale-flag")
+        }
+        // A fresh ask supersedes a pending silent retry; it restarts the backoff itself.
+        if (silentAttempt == 0) {
+            newerRetry?.cancel()
+            newerRetry = null
+        }
         newerInFlight = true
         if (indicator) {
             mutableState.update { it.copy(isLoadingNewer = true, newerError = null) }
@@ -905,39 +1127,101 @@ internal class ChatWindow(
             mutableState.update { it.copy(newerError = null) }
             logSilentPage(older = false, deferred = false)
         }
-        scope.launch {
-            val edgeBefore = repository.history(chatId).first().messages.firstOrNull()?.id
-            // Stage 7.3: bounded attempts, terminal timeout, and only an
-            // edge-moving page chains onward — see loadOlderPage for the
-            // superseded-success ping-pong this stops.
-            var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
-            var attempt = 0
-            while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearNewest) {
-                ErrorToastGuard.silent("history-newer-page", result.error)
-                attempt++
-                delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
-                result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
-            }
-            val history = repository.history(chatId).first()
-            val progressed =
-                edgeBefore != null && (history.messages.firstOrNull()?.id ?: Long.MIN_VALUE) > edgeBefore
-            if (result is Outcome.Success && !progressed && !history.reachedEnd) {
-                OpenChatLog.log("newer-page kind=$topicKind no-progress (superseded or empty), indicator off")
-            }
-            val pageError =
-                when (result) {
-                    null -> DomainError.Network
-                    is Outcome.Failure -> result.error
-                    is Outcome.Success -> null
+        newerJob =
+            scope.launch {
+                try {
+                    val edgeBefore = repository.history(chatId).first().messages.firstOrNull()?.id
+                    // Stage 7.3: bounded attempts, terminal timeout, and only an
+                    // edge-moving page chains onward — see loadOlderPage for the
+                    // superseded-success ping-pong this stops.
+                    var result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
+                    var attempt = 0
+                    while (result is Outcome.Failure && attempt < BACKGROUND_RETRIES && isNearNewest) {
+                        ErrorToastGuard.silent("history-newer-page", result.error)
+                        attempt++
+                        delay(BACKGROUND_RETRY_BASE_MILLIS * attempt)
+                        result = withTimeoutOrNull(PAGE_LOAD_TIMEOUT_MILLIS) { repository.loadNewer(chatId) }
+                    }
+                    val history = repository.history(chatId).first()
+                    val progressed =
+                        edgeBefore != null && (history.messages.firstOrNull()?.id ?: Long.MIN_VALUE) > edgeBefore
+                    if (result is Outcome.Success && !progressed && !history.reachedEnd) {
+                        OpenChatLog.log("newer-page kind=$topicKind no-progress (superseded or empty), indicator off")
+                    }
+                    val pageError =
+                        when (result) {
+                            null -> DomainError.Network
+                            is Outcome.Failure -> result.error
+                            is Outcome.Success -> null
+                        }
+                    if (result == null) ErrorToastGuard.silent("history-newer-page", "Timeout")
+                    newerInFlight = false
+                    // Stage 9.0: no inline newer error over shown messages, ever (see above).
+                    mutableState.update { it.copy(isLoadingNewer = false, newerError = null) }
+                    when {
+                        pageError == null -> {
+                            if (newerFailures > 0) {
+                                OpenChatLog.log(
+                                    "newer-fail kind=$topicKind recovered failures=$newerFailures " +
+                                        "reachedEnd=${history.reachedEnd}",
+                                )
+                                newerFailures = 0
+                            }
+                            if (progressed && !history.reachedEnd && isNearNewest) {
+                                loadNewerPage(indicator = indicator || userDragged, userDriven = userDriven)
+                            }
+                        }
+
+                        history.reachedEnd -> newerFailures = 0
+
+                        else -> scheduleNewerRetry(pageError, userDriven, silentAttempt)
+                    }
+                } finally {
+                    // Stage 9.0: as loadOlderPage — cancellation never poisons the flags.
+                    if (newerJob === coroutineContext[Job]) {
+                        newerInFlight = false
+                        mutableState.update { it.copy(isLoadingNewer = false) }
+                    }
                 }
-            if (result == null) ErrorToastGuard.silent("history-newer-page", "Timeout")
-            newerInFlight = false
-            val shownError = pageError.takeIf { indicator || userDragged }
-            mutableState.update { it.copy(isLoadingNewer = false, newerError = shownError) }
-            if (result is Outcome.Success && progressed && !history.reachedEnd && isNearNewest) {
-                loadNewerPage(indicator = indicator || userDragged)
             }
+    }
+
+    /**
+     * Stage 9.0: one silent newer-page retry after a backoff, counted in the log as
+     * newer-fail; after [NEWER_SILENT_RETRIES] the background fill gives up quietly (the
+     * live watch and the next near-end report ask again), and only a user-driven load
+     * surfaces one small capsule. Success anywhere resets the failure count.
+     */
+    private fun scheduleNewerRetry(
+        error: DomainError,
+        userDriven: Boolean,
+        silentAttempt: Int,
+    ) {
+        newerFailures++
+        ErrorToastGuard.silent("history-newer-page", error)
+        if (silentAttempt >= NEWER_SILENT_RETRIES) {
+            OpenChatLog.log(
+                "newer-fail kind=$topicKind exhausted failures=$newerFailures userDriven=$userDriven",
+            )
+            if (userDriven) {
+                onEffect(ChatEffect.ShowError(error, source = "user:newer-page"))
+            }
+            return
         }
+        val backoff = NEWER_RETRY_BASE_MILLIS shl silentAttempt
+        OpenChatLog.log(
+            "newer-fail kind=$topicKind failures=$newerFailures attempt=${silentAttempt + 1} " +
+                "userDriven=$userDriven nextDelayMs=$backoff",
+        )
+        newerRetry =
+            scope.launch {
+                delay(backoff)
+                newerRetry = null
+                val content = content() as? ChatContent.Content ?: return@launch
+                if (!content.reachedEnd) {
+                    loadNewerPage(indicator = false, userDriven = userDriven, silentAttempt = silentAttempt + 1)
+                }
+            }
     }
 
     companion object {
@@ -1041,6 +1325,21 @@ private suspend fun MessageRepository.loadFor(
 private const val OPEN_TIMEOUT_MILLIS = 10_000L
 
 /**
+ * Stage 9.0: total budget for the opening waits that can hold the central spinner (local
+ * read + chat lookup + pending jump + cold load), instead of 10s each in sequence.
+ */
+private const val OPEN_TOTAL_TIMEOUT_MILLIS = 12_000L
+
+/** Stage 9.0: silent reloads of a shown-but-empty window before its error state. */
+private const val EMPTY_HEAL_RETRIES = 2
+
+/** Stage 9.0: silent newer-page retries (backoff doubling from [NEWER_RETRY_BASE_MILLIS]). */
+private const val NEWER_SILENT_RETRIES = 5
+
+/** Stage 9.0: first silent newer-page retry delay; each next doubles (2s…32s). */
+private const val NEWER_RETRY_BASE_MILLIS = 2_000L
+
+/**
  * Stage 7.8: bound on a jump's local read around its target before the jump falls back to
  * waiting for the exact page with its indicator. The read itself is a local database page
  * (milliseconds once TDLib is ready); past this it is queueing inside a TDLib that is not,
@@ -1061,7 +1360,7 @@ private const val PAGE_LOAD_TIMEOUT_MILLIS = 12_000L
  * read, a sync update) and renders it provisionally. Past the opening and cold-load timeouts, so a
  * late local page still replaces the spinner/error instead of waiting for a retry.
  */
-private const val PROVISIONAL_WATCH_MILLIS = 30_000L
+private const val PROVISIONAL_WATCH_MILLIS = 60_000L
 
 /** Stage 6.7: about one screenful, for the opening's early read report ([ChatWindow.reportFirstShown]). */
 private const val FIRST_SCREENFUL = 20

@@ -37,6 +37,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.IntState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -567,11 +568,29 @@ internal fun ChatBody(
         Box(Modifier.fillMaxSize()) {
             when (content) {
                 ChatContent.Loading -> {
-                    Box(bodyModifier, contentAlignment = Alignment.Center) {
-                        // Stage 6.8: 900ms, past the enter gate (320ms slide + settle) and the
-                        // local-database read, so history that is on the device never shows a
-                        // centre spinner at all; only a true cold open (nothing local) reaches it.
-                        DelayedLoadingIndicator(delay = 900.milliseconds)
+                    // Stage 9.0: the central spinner has a terminal state of its own. The
+                    // opening is budgeted in ChatWindow, but if its state ever sticks in
+                    // this process (the poisoned run: spinner over the pinned bar, every
+                    // re-entry, until the app was killed) the indicator withdraws into
+                    // the error state whose retry reopens and heals the window.
+                    var expired by remember { mutableStateOf(false) }
+                    LaunchedEffect(Unit) {
+                        kotlinx.coroutines.delay(CENTRAL_SPINNER_TIMEOUT_MILLIS)
+                        expired = true
+                    }
+                    if (expired) {
+                        ChatError(
+                            ChatContent.Error(DomainError.Network),
+                            onRetry = { onEvent(ChatEvent.Retry) },
+                            modifier = bodyModifier,
+                        )
+                    } else {
+                        Box(bodyModifier, contentAlignment = Alignment.Center) {
+                            // Stage 6.8: 900ms, past the enter gate (320ms slide + settle) and the
+                            // local-database read, so history that is on the device never shows a
+                            // centre spinner at all; only a true cold open (nothing local) reaches it.
+                            DelayedLoadingIndicator(delay = 900.milliseconds)
+                        }
                     }
                 }
 
@@ -737,3 +756,6 @@ private fun ChatScreenPreview(
 ) {
     PingogramPreview { PreviewImages { ChatScreen(state = state, onEvent = {}, onBack = {}) } }
 }
+
+/** Stage 9.0: longest the central spinner may stay before it ends in the retryable error state. */
+private const val CENTRAL_SPINNER_TIMEOUT_MILLIS = 16_000L

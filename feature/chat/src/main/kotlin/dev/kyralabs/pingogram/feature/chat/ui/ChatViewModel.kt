@@ -1287,6 +1287,10 @@ class ChatViewModel internal constructor(
     private fun setOpen(open: Boolean) {
         if (open == onScreen.value) return
         onScreen.value = open
+        // Stage 9.0: re-entry heals poisoned window state (stuck page flags, a newer
+        // error, an opening that never landed) instead of inheriting it for the whole
+        // process; a healthy conversation is untouched.
+        if (open) window.onReentered()
         if (!open) {
             chatActions.pause()
             composer.flush()
@@ -1417,6 +1421,13 @@ internal fun ChatItemMapper.content(
 
         error != null -> {
             ChatContent.Error(error)
+        }
+
+        // Stage 9.0: shown but empty with an opening error is that error, not Loading
+        // forever (the empty-window heal in ChatWindow sets it once its silent reloads
+        // are exhausted).
+        load.openError != null -> {
+            ChatContent.Error(load.openError)
         }
 
         history.reachedStart -> {
