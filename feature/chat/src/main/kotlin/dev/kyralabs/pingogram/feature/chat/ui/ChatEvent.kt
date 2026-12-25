@@ -425,6 +425,11 @@ sealed interface ChatEvent {
         val messageId: Long,
     ) : ChatEvent
 
+    /** Rewrite what message [messageId] says on this device only (stage 9.7). */
+    data class EditLocalMessageText(
+        val messageId: Long,
+    ) : ChatEvent
+
     /**
      * A pull past the newest message of a read channel or forum topic, or a screen reader's action, asks to open
      * [next], the next unread channel or topic ([ChatViewModel.nextChannel]), in this one's place.

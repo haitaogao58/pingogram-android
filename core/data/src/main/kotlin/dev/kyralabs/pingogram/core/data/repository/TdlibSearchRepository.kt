@@ -20,6 +20,8 @@ import dev.kyralabs.pingogram.core.domain.model.PublicPostSearchLimits
 import dev.kyralabs.pingogram.core.domain.model.UsernameOwner
 import dev.kyralabs.pingogram.core.domain.model.toPrivateChat
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
+import dev.kyralabs.pingogram.core.domain.repository.LocalMessageTextState
+import dev.kyralabs.pingogram.core.domain.repository.withLocalText
 import dev.kyralabs.pingogram.core.domain.repository.SearchRepository
 import dev.kyralabs.pingogram.core.domain.repository.UserRepository
 import dev.kyralabs.pingogram.core.tdlib.TdlibClient
@@ -322,7 +324,9 @@ internal suspend fun ChatRepository.foundMessages(found: TdApi.FoundMessages): F
             .mapNotNull { message ->
                 val chatId = message.chatId
                 if (chatId !in chats) chats[chatId] = getChat(chatId).getOrNull()
-                chats[chatId]?.let { FoundMessage(message.toMessage(), it) }
+                chats[chatId]?.let { chat ->
+                    FoundMessage(message.toMessage().withLocalText(LocalMessageTextState.overrides.value), chat)
+                }
             }
     return FoundMessages(
         messages = messages.toImmutableList(),

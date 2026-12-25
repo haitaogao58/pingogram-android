@@ -633,6 +633,10 @@ internal fun ChatEffects(
     var localIdentityUserId by remember { mutableStateOf<Long?>(null) }
     val localIdentityEditor: LocalIdentityEditorViewModel = hiltViewModel()
     val localIdentityOverride by localIdentityEditor.override.collectAsStateWithLifecycle()
+    // Stage 9.7: the local message-text editor, held here so it outlives the menu that asked for it.
+    var localMessageText by remember { mutableStateOf<ChatEffect.EditLocalMessageText?>(null) }
+    val localMessageTextEditor: LocalMessageTextEditorViewModel = hiltViewModel()
+    val localMessageTextOverride by localMessageTextEditor.override.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     LaunchedEffect(effects) {
         var snackbar: Job? = null
@@ -698,6 +702,12 @@ internal fun ChatEffects(
                     is ChatEffect.EditLocalIdentity -> {
                         localIdentityEditor.open(effect.userId)
                         localIdentityUserId = effect.userId
+                        ""
+                    }
+
+                    is ChatEffect.EditLocalMessageText -> {
+                        localMessageTextEditor.open(effect.chatId, effect.messageId)
+                        localMessageText = effect
                         ""
                     }
 
@@ -812,6 +822,21 @@ internal fun ChatEffects(
                 localIdentityUserId = null
             },
             onDismiss = { localIdentityUserId = null },
+        )
+    }
+    localMessageText?.let { editing ->
+        dev.kyralabs.pingogram.core.ui.component.LocalMessageTextEditDialog(
+            initial = editing.text,
+            hasOverride = localMessageTextOverride != null,
+            onSave = { text ->
+                localMessageTextEditor.save(text)
+                localMessageText = null
+            },
+            onRestore = {
+                localMessageTextEditor.restore()
+                localMessageText = null
+            },
+            onDismiss = { localMessageText = null },
         )
     }
     fileName?.let { name ->

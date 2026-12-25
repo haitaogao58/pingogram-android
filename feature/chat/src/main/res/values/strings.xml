@@ -505,6 +505,7 @@
     <string name="message_action_forward">Forward</string>
     <string name="message_action_show_file_name">Show full file name</string>
     <string name="message_action_edit_local_identity">Edit locally (only you see it)</string>
+    <string name="message_action_edit_local_message_text">Edit this message locally</string>
     <string name="file_name_copy">Copy file name</string>
     <!-- The share button beside a channel post, and its screen readers' action; the actions sheet keeps "Forward". -->
     <string name="message_share">Share</string>

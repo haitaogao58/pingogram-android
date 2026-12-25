@@ -21,6 +21,7 @@ import dev.kyralabs.pingogram.core.domain.model.StickerFormat
 import dev.kyralabs.pingogram.core.domain.model.TextFindings
 import dev.kyralabs.pingogram.core.domain.model.User
 import dev.kyralabs.pingogram.core.domain.repository.MessageActionRepository
+import dev.kyralabs.pingogram.core.domain.repository.localText
 import dev.kyralabs.pingogram.core.ui.text.UiText
 import dev.kyralabs.pingogram.core.ui.text.bidiIsolated
 import dev.kyralabs.pingogram.feature.chat.R
@@ -334,6 +335,14 @@ internal class ChatMessageActions(
             (message.sender as? MessageSender.User)?.let { onEffect(ChatEffect.EditLocalIdentity(it.userId)) }
         }
 
+    /** Opens the local message-text editor for message [messageId] (stage 9.7), prefilled as shown. */
+    fun editLocalMessageText(messageId: Long) =
+        act(messageId, MessageAction.EditLocalMessageText) { _, message, _ ->
+            message.content.localText?.let { shown ->
+                onEffect(ChatEffect.EditLocalMessageText(message.chatId, message.id, shown.text))
+            }
+        }
+
     fun edit(messageId: Long) =
         act(messageId, MessageAction.Edit) { _, message, properties ->
             composer.edit(message, message.replaceMedia(properties.canEditMedia))
@@ -624,6 +633,9 @@ internal fun ActionContext.actionsOf(
         if (message.fileName != null) add(MessageAction.ShowFileName)
         // Stage 9.6: another user's message can restyle its sender on this device only.
         if (!message.isOutgoing && message.sender is MessageSender.User) add(MessageAction.EditLocalIdentity)
+        // Stage 9.7: another's message can say something else on this device only; never one's own,
+        // which the real Edit below is for.
+        if (!message.isOutgoing && message.content.localText != null) add(MessageAction.EditLocalMessageText)
         if (properties.canBeEdited && canWrite && message.editTarget != null) add(MessageAction.Edit)
         addAll(pollActions(message, properties))
         if (message.stickerSetId != 0L) add(MessageAction.StickerSet)

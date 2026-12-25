@@ -25,6 +25,7 @@ import dev.kyralabs.pingogram.core.datastore.DataStoreContactSyncSettingsReposit
 import dev.kyralabs.pingogram.core.datastore.DataStoreDeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeepConnectedRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreLocalIdentityRepository
+import dev.kyralabs.pingogram.core.datastore.DataStoreLocalMessageTextRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreKeywordAlertsRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreMusicLibraryRepository
 import dev.kyralabs.pingogram.core.datastore.DataStoreMutedWordsRepository
@@ -47,6 +48,7 @@ import dev.kyralabs.pingogram.core.domain.repository.ContactSyncSettingsReposito
 import dev.kyralabs.pingogram.core.domain.repository.DeviceNotificationPreferencesRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeepConnectedRepository
 import dev.kyralabs.pingogram.core.domain.repository.LocalIdentityRepository
+import dev.kyralabs.pingogram.core.domain.repository.LocalMessageTextRepository
 import dev.kyralabs.pingogram.core.domain.repository.KeywordAlertsRepository
 import dev.kyralabs.pingogram.core.domain.repository.MusicLibraryRepository
 import dev.kyralabs.pingogram.core.domain.repository.MutedWordsRepository
@@ -111,6 +113,9 @@ interface DataStoreModule {
 
     @Binds
     fun localIdentityRepository(repository: DataStoreLocalIdentityRepository): LocalIdentityRepository
+
+    @Binds
+    fun localMessageTextRepository(repository: DataStoreLocalMessageTextRepository): LocalMessageTextRepository
 
     @Binds
     fun settingsBackupRepository(repository: DataStoreSettingsBackupRepository): SettingsBackupRepository

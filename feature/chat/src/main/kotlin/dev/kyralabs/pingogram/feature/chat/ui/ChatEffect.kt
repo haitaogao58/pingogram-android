@@ -114,6 +114,18 @@ sealed interface ChatEffect {
         val userId: Long,
     ) : ChatEffect
 
+    /**
+     * Open the local message-text editor for message [messageId] of [chatId] (stage 9.7), prefilled
+     * with [text] as shown on this device.
+     */
+    data class EditLocalMessageText(
+        val chatId: Long,
+        val messageId: Long,
+        val text: String,
+    ) : ChatEffect {
+        override fun toString() = "EditLocalMessageText(length=${text.length})"
+    }
+
     /** The user started a reply or an edit: the composer's text field takes the focus, which opens the keyboard. */
     data object FocusComposer : ChatEffect
 

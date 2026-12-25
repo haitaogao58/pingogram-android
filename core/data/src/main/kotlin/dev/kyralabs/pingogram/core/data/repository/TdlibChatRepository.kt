@@ -35,6 +35,11 @@ import dev.kyralabs.pingogram.core.domain.model.NotificationScope
 import dev.kyralabs.pingogram.core.domain.model.UnreadChatCount
 import dev.kyralabs.pingogram.core.domain.model.UnreadMessageCount
 import dev.kyralabs.pingogram.core.domain.repository.ChatRepository
+import dev.kyralabs.pingogram.core.domain.repository.LocalMessageKey
+import dev.kyralabs.pingogram.core.domain.repository.LocalMessageTextRepository
+import dev.kyralabs.pingogram.core.domain.repository.LocalMessageTextState
+import dev.kyralabs.pingogram.core.domain.repository.withLocalText
+import dev.kyralabs.pingogram.core.tdlib.AccountSlot
 import dev.kyralabs.pingogram.core.tdlib.TdlibClient
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.PersistentMap
@@ -49,10 +54,13 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
+import kotlinx.coroutines.flow.stateIn
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
@@ -83,12 +91,20 @@ class TdlibChatRepository
     @Inject
     constructor(
         private val client: TdlibClient,
+        slot: AccountSlot,
+        localMessageText: LocalMessageTextRepository,
         @ApplicationScope private val scope: CoroutineScope,
         @Dispatcher(Default) private val dispatcher: CoroutineDispatcher,
         private val openChats: OpenChats,
     ) : ChatRepository,
         TdlibUpdateCache {
         private val store = UpdateStore(client, scope, CHAT_UPDATES, ChatCache(), ChatCache::reduce)
+
+        // Stage 9.7: this account's local message-text rewrites, applied to each chat's last
+        // message as it leaves here, and mirrored into LocalMessageTextState for previews.
+        private val overrides: StateFlow<Map<LocalMessageKey, String>> =
+            localMessageText.overrides(slot.index.coerceAtLeast(0))
+                .stateIn(scope, SharingStarted.Eagerly, initialValue = emptyMap())
 
         /** Each list's sorted chats, shared by its collectors ([chatList]). */
         private val lists = ConcurrentHashMap<ChatListType, Flow<ImmutableList<Chat>>>()
@@ -98,12 +114,17 @@ class TdlibChatRepository
 
         override fun chatList(list: ChatListType): Flow<ImmutableList<Chat>> =
             lists.computeIfAbsent(list) {
-                store.state
-                    .map { it.chats }
-                    // A new map is a changed chat; a changed folder or count keeps the map.
-                    .distinctUntilChanged { old, new -> old === new }
-                    .map { chats -> chats.sortedIn(list) }
-                    .distinctUntilChanged()
+                val sorted =
+                    store.state
+                        .map { it.chats }
+                        // A new map is a changed chat; a changed folder or count keeps the map.
+                        .distinctUntilChanged { old, new -> old === new }
+                        .map { chats -> chats.sortedIn(list) }
+                        .distinctUntilChanged()
+                combine(sorted, overrides) { chats, local ->
+                    LocalMessageTextState.update(local)
+                    if (local.isEmpty()) chats else chats.map { it.withLocalText(local) }.toImmutableList()
+                }.distinctUntilChanged()
                     .flowOn(dispatcher)
                     // Sorted while anyone collects it, and forgotten when no one does, so it is never stale.
                     .shareIn(scope, SharingStarted.WhileSubscribed(replayExpirationMillis = 0), replay = 1)
@@ -121,21 +142,25 @@ class TdlibChatRepository
                 is Outcome.Failure -> if (result.error == DomainError.NotFound) Outcome.Success(false) else result
             }
 
-        override fun chat(id: Long): Flow<Chat?> = store.state.map { it.chats[id]?.chat }.distinctUntilChanged()
+        override fun chat(id: Long): Flow<Chat?> =
+            combine(store.state, overrides) { state, local -> state.chats[id]?.chat?.withLocalText(local) }
+                .distinctUntilChanged()
 
         override fun knownChat(id: Long): Chat? =
             store.state.value.chats[id]
                 ?.chat
+                ?.withLocalText(overrides.value)
 
         override fun chats(ids: Set<Long>): Flow<Map<Long, Chat>> =
-            store.state
-                .map { state -> ids.mapNotNull { id -> state.chats[id]?.chat?.let { id to it } }.toMap() }
+            combine(store.state, overrides) { state, local ->
+                ids.mapNotNull { id -> state.chats[id]?.chat?.withLocalText(local)?.let { id to it } }.toMap()
+            }
                 // The store keeps an unchanged chat's instance.
                 .distinctUntilChanged { old, new -> old.size == new.size && old.all { (id, chat) -> new[id] === chat } }
 
         override suspend fun getChat(id: Long): Outcome<Chat> {
             val cached = store.state.value.chats[id]
-            if (cached != null) return Outcome.Success(cached.chat)
+            if (cached != null) return Outcome.Success(cached.chat.withLocalText(overrides.value))
             // The answer is not stored: TDLib sends updateNewChat before it, and a later update may overtake it here.
             // Stage 7.3: requestWhenReady, as getChat is an offline request TDLib answers from its database once
             // open; sent before its parameters on a cold start it was refused, and the conversation's mapper
@@ -143,7 +168,11 @@ class TdlibChatRepository
             return when (val result = client.requestWhenReady(TdApi.GetChat(id))) {
                 is Outcome.Success -> {
                     val chat = result.value.toChat(store.state.value.mutedScopes)
-                    if (chat != null) Outcome.Success(chat) else Outcome.Failure(DomainError.NotFound)
+                    if (chat != null) {
+                        Outcome.Success(chat.withLocalText(overrides.value))
+                    } else {
+                        Outcome.Failure(DomainError.NotFound)
+                    }
                 }
 
                 is Outcome.Failure -> {
@@ -157,7 +186,11 @@ class TdlibChatRepository
             when (val result = client.request(TdApi.CreatePrivateChat(userId, false))) {
                 is Outcome.Success -> {
                     val chat = result.value.toChat(store.state.value.mutedScopes)
-                    if (chat != null) Outcome.Success(chat) else Outcome.Failure(DomainError.NotFound)
+                    if (chat != null) {
+                        Outcome.Success(chat.withLocalText(overrides.value))
+                    } else {
+                        Outcome.Failure(DomainError.NotFound)
+                    }
                 }
 
                 is Outcome.Failure -> {
@@ -539,6 +572,13 @@ private fun Chat.withList(
 ): Chat {
     val type = list.toChatListType() ?: return this
     return copy(lists = (if (belongs) lists + type else lists - type).toImmutableSet())
+}
+
+/** [this] chat with a local rewrite of its last message applied (stage 9.7); itself without one. */
+private fun Chat.withLocalText(local: Map<LocalMessageKey, String>): Chat {
+    val last = lastMessage ?: return this
+    val shown = last.withLocalText(local)
+    return if (shown === last) this else copy(lastMessage = shown)
 }
 
 /** The chats in [list], sorted as TDLib requires. */
