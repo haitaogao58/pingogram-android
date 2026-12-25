@@ -127,7 +127,7 @@ internal fun ProfileRoute(
             onEditLocalIdentity =
                 if (canEditLocalIdentity) {
                     {
-                        userId?.let(localIdentityEditor::open)
+                        localIdentityEditor.open(userId)
                         localIdentityOpen = true
                     }
                 } else {
