@@ -15,8 +15,9 @@ import kotlinx.coroutines.flow.Flow
  * draft (FR-C5). Only the chats being observed and the most recently used others stay in memory
  * (`docs/PERFORMANCE.md` §3); everything is dropped when TDLib closes (logout).
  *
- * Every load succeeds once its messages are in [history], or once there is nothing to load. Loads of one chat run one
- * at a time, and calls of the same load while it runs share its outcome. A failure (`DomainError.FloodWait`,
+ * Every load succeeds once its messages are in [history], or once there is nothing to load. Loads of one chat run
+ * concurrently, as TDLib requests do in the official client (stage 9.1); calls of the same load while it runs share
+ * its outcome, and a page superseded by a newer replacing intent may succeed without landing. A failure (`DomainError.FloodWait`,
  * `DomainError.Network`, `DomainError.NotFound`, …) leaves the history as it was. TDLib's local messages come first,
  * the server's only when it has none (`docs/PERFORMANCE.md` §3).
  *

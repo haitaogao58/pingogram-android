@@ -1384,10 +1384,12 @@ internal fun ChatItemMapper.content(
     val error = load.error
     val shown = load.shown
     return when {
-        shown == null -> {
-            load.openError?.let(ChatContent::Error) ?: ChatContent.Loading
-        }
-
+        // Stage 9.1, as the official client: the list is whatever messages the history
+        // holds, driven by TDLib's update stream — rendering them never waits for the
+        // opening state machine to declare a shown window. History that landed by any
+        // path (local read, sync update, a page merge) shows at once, and no loading or
+        // error state covers messages already held. The anchor is the opening's once it
+        // lands; until then the newest message, which the opening then re-anchors from.
         history.messages.isNotEmpty() -> {
             val items =
                 map(
@@ -1414,9 +1416,13 @@ internal fun ChatItemMapper.content(
                 reachedEnd = history.reachedEnd,
                 isLoadingNewer = load.isFindingNewest || (load.isLoadingNewer && !history.reachedEnd),
                 newerError = load.newerError.takeUnless { history.reachedEnd },
-                anchor = shown.anchor,
+                anchor = shown?.anchor ?: ListAnchor(target = AnchorTarget.Newest),
                 isSyncing = load.isSyncing,
             )
+        }
+
+        shown == null -> {
+            load.openError?.let(ChatContent::Error) ?: ChatContent.Loading
         }
 
         error != null -> {

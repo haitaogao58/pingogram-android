@@ -16,23 +16,29 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.selects.select
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import org.drinkless.tdlib.TdApi
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * Runs the loads of [TdlibMessageRepository] on the windows of [store]: one load of a history at a time ([chatLocks]),
- * each owning the window's [HistoryWindow.loadId] until it ends, so the changes that arrive meanwhile are applied again
- * to its page; and every caller that asks for a load while it runs or waits shares it ([loads]). Loads run in [scope],
- * the application's, so a caller that leaves does not cancel one for the others waiting for it, and it still ends up in
- * the window; TDLib could not cancel the request anyway. Only a prefetch's load ([load] with `cancellable`) stops when
- * its caller leaves, and only while no other caller has joined it: the window then stays as it was.
+ * Runs the loads of [TdlibMessageRepository] on the windows of [store].
+ *
+ * Stage 9.1, aligned with the official client's architecture: TDLib requests are independent and
+ * run concurrently — there is no per-history serial lock for a hung server fetch to poison and
+ * spread to other chats (the 9.0 root cause). Single-flight is per load ([loads]: callers asking
+ * for the same load share it), a replacing intent (a jump, the newest page) still supersedes the
+ * loads it replaces, and pages merge into the window in landing order under the generation guards
+ * of [HistoryWindow.finishingLoad], with the changes that arrived meanwhile applied again to the
+ * merged page. Loads run in [scope], the application's, so a caller that leaves does not cancel
+ * one for the others waiting for it, and it still ends up in the window; TDLib could not cancel
+ * the request anyway. Only a prefetch's load ([load] with `cancellable`) stops when its caller
+ * leaves, and only while no other caller has joined it: the window then stays as it was.
  */
 internal class HistoryLoads(
     private val store: UpdateStore<HistoryCache>,
@@ -41,28 +47,24 @@ internal class HistoryLoads(
     /** The loads running or waiting, which concurrent calls of the same load share. */
     private val loads = ConcurrentHashMap<LoadKey, Running>()
 
-    /** One load of a history at a time. */
-    private val chatLocks = ConcurrentHashMap<HistoryKey, Mutex>()
-
     /** Tells loads apart, across evictions and TDLib restarts. */
     private val loadIds = AtomicLong()
 
     /**
-     * Stage 7.1: the newest around-load asked for per history, by sequence. Rapid search
-     * navigation taps each enqueue an around-load on the history's serial lock, and a queued one
-     * cannot be cancelled by its caller leaving — so the final tap's load waited behind every
-     * superseded tap's server round trip and the list never moved (owner recording: counter
-     * 5→8→11→12, list still). A queued around-load that a newer one has superseded now skips
-     * its fetch entirely when its turn on the lock comes.
+     * The newest around-load asked for per history, by sequence (stage 7.1: rapid search
+     * navigation taps supersede each other; only the final tap's load may fetch, an earlier
+     * one that has not started yet skips its fetch entirely).
      */
     private val aroundSeqs = AtomicLong()
     private val latestAround = ConcurrentHashMap<HistoryKey, Long>()
 
     /**
-     * Runs load [key] once for every caller that asks while it runs or waits, after the other loads of its history,
-     * merging the page [fetch] answers for the window: null when there is nothing to load. Nothing if the window is
-     * evicted at once (while three other chats are observed). A [cancellable] caller that leaves stops the load while
-     * no other caller has joined it; one that joins a load a prefetch stopped meanwhile starts it again.
+     * Runs load [key] once for every caller that asks while it runs, merging the page [fetch]
+     * answers for the window: null when there is nothing to load. A replacing intent (the newest
+     * page, a page around a message) supersedes the history's other loads; superseded callers
+     * answer success silently (background work nobody waits for), and cancelling the running
+     * fetch drops its late answer. A [cancellable] caller that leaves stops the load while no
+     * other caller has joined it; one that joins a load a prefetch stopped meanwhile starts it again.
      */
     suspend fun load(
         key: LoadKey,
@@ -76,35 +78,11 @@ internal class HistoryLoads(
             // running one (same message) re-asserts it as the newest intent.
             if (key.kind == LoadKind.Around) latestAround[key.history] = running.aroundSeq
             if (!cancellable) running.joined = true
-            // Stage 7.2: a load toward what the user is looking at now (a jump to a message or
-            // to the newest, or paging toward the live end) supersedes the history's other
-            // loads instead of queueing behind them. The screenshot case: the opening's
-            // background fill (around the unread divider, a server round trip for a thread)
-            // held this serial lock for seconds while typing already showed, new messages
-            // stayed outside the not-reached-end window, and tapping the jump-to-newest
-            // button queued its loadNewest behind the fill — spinner over a chat whose
-            // newest messages TDLib already had locally. Superseded callers answer success
-            // silently (background work nobody waits for); cancelling the running fetch
-            // frees the lock at once (TDLib's request itself cannot be cancelled, its late
-            // answer is simply dropped by the cancelled continuation).
-            // Stage 7.3: the local opening read is superseded too. It used to be exempt,
-            // so on a cold start — where that read queues inside a TDLib still opening
-            // its database and syncing — the opening's own exact-page load (and any jump)
-            // queued behind it on this lock, and the spinner waited for both. A newer
-            // intent owns the window; the local page it replaces would only land stale.
-            // Stage 7.8: a jump's local read around its target (a Local load naming a
-            // message) is such an intent too: it must render the target on the first
-            // frame, not queue behind the opening fill's server round trip. The local
-            // opening read (no message) still supersedes nothing.
-            // Stage 9.0: the local opening read supersedes too. It is the first frame the
-            // user is waiting for and answers from the local database; queueing it behind
-            // a hung server fetch holding the lock was how a poisoned load spread to
-            // other channels — whole-page "no connection" over local history that was
-            // never even read. The superseded fill answers silent success as before.
-            if (
-                key.kind == LoadKind.Newest || key.kind == LoadKind.Around || key.kind == LoadKind.Newer ||
-                key.kind == LoadKind.Local
-            ) {
+            // Stage 9.1: only a replacing intent supersedes. Without the serial lock a
+            // newer page no longer has to cancel an older page to get through, and a local
+            // read racing the exact fill is resolved by the replacing-sequence guard at
+            // merge time instead of by cancellation — both may land, the newer intent wins.
+            if (key.kind == LoadKind.Newest || key.kind == LoadKind.Around) {
                 supersedeOthers(key.history, running)
             }
             running.load.start()
@@ -141,7 +119,7 @@ internal class HistoryLoads(
             loads.compute(key) { _, current -> current?.takeUnless { it.load.isCancelled } ?: newLoad(key, fetch) },
         ) { "compute never maps a load to null here" }
 
-    /** Marks every other load of [history] superseded and cancels it, freeing the lock for [keep]. */
+    /** Marks every other load of [history] superseded and cancels it; [keep] owns the window now. */
     private fun supersedeOthers(
         history: HistoryKey,
         keep: Running,
@@ -164,17 +142,15 @@ internal class HistoryLoads(
                 scope.async(start = CoroutineStart.LAZY) {
                     val self = coroutineContext[Job]
                     try {
-                        chatLocks.computeIfAbsent(key.history) { Mutex() }.withLock {
-                            // Superseded while queued: a newer jump owns the window now, and this
-                            // page would only replace it with a stale one nobody is waiting for.
-                            if (
-                                loads[key]?.superseded == true ||
-                                (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq)
-                            ) {
-                                Outcome.Success(Unit)
-                            } else {
-                                loadPage(key.history, fetch)
-                            }
+                        // Superseded before it started: a newer jump owns the window now, and this
+                        // page would only replace it with a stale one nobody is waiting for.
+                        if (
+                            loads[key]?.superseded == true ||
+                            (key.kind == LoadKind.Around && latestAround[key.history] != aroundSeq)
+                        ) {
+                            Outcome.Success(Unit)
+                        } else {
+                            loadPage(key.history, fetch)
                         }
                     } finally {
                         // Unless a newer load took its place after a prefetch stopped this one.
@@ -199,19 +175,17 @@ internal class HistoryLoads(
     ): Outcome<Unit> {
         val loadId = loadIds.incrementAndGet()
         store.update { cache -> cache.startingLoad(history, loadId) }
-        val window =
-            store.state.value.windows[history]
-                ?.takeIf { it.loadId == loadId }
+        // Stage 9.1: the snapshot this load pages from, and the generation it belongs to;
+        // concurrent loads each take their own, and the merge guards sort out landing order.
+        val window = store.state.value.windows[history]
+        val generation = window?.generation ?: 0L
         var page: Outcome<HistoryPage?>? = null
         try {
-            // Stage 9.0: one budget for the whole fetch. Its steps each had their own
-            // 30s request timeout (last-message lookup, then the page), so a hung topic
-            // load held this history's serial lock for a minute or more: every later
-            // opening/paging of the chat queued behind it, the spinner/error state
-            // persisted for the whole run, and recovery waited on those timeouts
-            // expiring by themselves (owner: 没清后台就很莫名其妙的又好了). Past the
-            // budget the fetch is cancelled, the lock frees, and the caller's silent
-            // retry asks again — recovery in seconds, attributed in the log.
+            // Stage 9.0/9.1: one budget for the whole fetch. Its steps each had their own
+            // 30s request timeout (last-message lookup, then the page). The budget no
+            // longer frees a lock — there is none — it bounds the caller's indicator and
+            // lets its silent retry ask again instead of joining a hung request forever;
+            // recovery in seconds, attributed in the log.
             page =
                 if (window == null) {
                     Outcome.Success(null)
@@ -226,7 +200,7 @@ internal class HistoryLoads(
                 }
         } finally {
             // A stopped load ends with nothing, so the window takes changes again as before.
-            store.update { cache -> cache.finishingLoad(history, loadId, page?.getOrNull()) }
+            store.update { cache -> cache.finishingLoad(history, loadId, page?.getOrNull(), generation) }
         }
         return page.map {}
     }
@@ -298,29 +272,97 @@ internal class HistoryPages(
             }
 
     /**
-     * Stage 6.8: only what TDLib's local database already holds, for a conversation's first frame;
-     * null when it holds nothing this history shows. A whole chat reads its newest local page and
-     * reads on locally to about a screenful. A topic/thread has no only-local request of its own,
-     * so the chat's local history is read and filtered to what the topic holds (a thread also reads
-     * locally around its head message, where its replies sit). The server is never asked: whether
-     * anything is new is the background fill's question, not the first frame's.
+     * The opening page for a conversation's first frame; null when nothing is held.
+     *
+     * A whole chat reads only what TDLib's local database holds ([localMessages]): the newest
+     * local page, read on locally to about a screenful, `reachedEnd` proven from the chat's
+     * last message in TDLib's memory (stage 7.2, so live messages join at once). The server is
+     * never asked for the first frame; whether anything is new is the background fill's question.
+     *
+     * Stage 9.1: a topic/thread races two first frames and takes the first non-empty one, as
+     * the official client simply asks TDLib for the topic's own history
+     * (`getForumTopicHistory` / `getMessageThreadHistory`, which TDLib answers from its local
+     * database when it can and from the server when it must) while our verified local path
+     * (stage 6.8/9.0: the chat's local history filtered to the topic, read on page by page)
+     * never waits for the network. Whichever lands first renders; the loser is cancelled, and
+     * the exact fill behind the opening still runs. An official page is the topic's newest
+     * page by construction, so it also proves `reachedEnd` — live messages join immediately
+     * instead of waiting for a catch-up page. Neither leg may hold the first frame hostage:
+     * the official leg is bounded, the local leg only reads the database.
      */
     suspend fun localOpening(key: HistoryKey): Outcome<HistoryPage?> {
+        if (key.topic == null) {
+            val local = localMessages(key)
+            if (local is Outcome.Failure) return local
+            val messages = (local as Outcome.Success).value
+            if (messages.isEmpty()) return Outcome.Success(null)
+            val reachedEnd = messages.reaches(lastMessageId(key))
+            return Outcome.Success(
+                HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = reachedEnd),
+            )
+        }
+        return coroutineScope {
+            val official =
+                async {
+                    true to
+                        (withTimeoutOrNull(TOPIC_OFFICIAL_TIMEOUT_MILLIS) {
+                            fetch(key, fromMessageId = 0, offset = 0, onlyLocal = false)
+                        } ?: Outcome.Failure(DomainError.Network))
+                }
+            val local = async { false to localMessages(key) }
+            var officialDone = false
+            var localDone = false
+            var page: HistoryPage? = null
+            while (page == null && (!officialDone || !localDone)) {
+                val (isOfficial, result) =
+                    select {
+                        if (!officialDone) official.onAwait { it }
+                        if (!localDone) local.onAwait { it }
+                    }
+                if (isOfficial) officialDone = true else localDone = true
+                val messages =
+                    when (result) {
+                        is Outcome.Success -> result.value
+                        is Outcome.Failure -> emptyList()
+                    }
+                if (messages.isNotEmpty()) {
+                    OpenChatLog.log(
+                        "topic-open-page source=${if (isOfficial) "official" else "local"} " +
+                            "count=${messages.size}",
+                    )
+                    page =
+                        HistoryPage(
+                            messages,
+                            Kind.Replacing,
+                            reachedStart = false,
+                            reachedEnd = isOfficial,
+                        )
+                }
+            }
+            official.cancel()
+            local.cancel()
+            Outcome.Success(page)
+        }
+    }
+
+    /**
+     * Only what TDLib's local database already holds for [key]'s opening: a whole chat's newest
+     * local page read on to about a screenful; a topic's messages filtered out of the chat's
+     * local history, read on page by page toward older messages until a screenful of the
+     * topic's own is held or the local history runs out (stage 9.0 — a forum topic's messages
+     * are rarely in the chat's newest page, so one filtered read came back empty and the
+     * opening fell into the cold server path although the history was on the device); a
+     * thread also reads locally around its head message, where its replies sit.
+     */
+    private suspend fun localMessages(key: HistoryKey): Outcome<List<Message>> {
         val newest = localChatPage(key, fromMessageId = 0, offset = 0)
         if (newest is Outcome.Failure) return newest
         var messages = (newest as Outcome.Success).value
-        if (key.topic == null && messages.isNotEmpty()) {
+        val topic = key.topic
+        if (topic == null && messages.isNotEmpty()) {
             messages = filled(key, messages)
         }
-        val topic = key.topic
         if (topic != null && topic !is MessageTopic.Thread && messages.size < SCREENFUL) {
-            // Stage 9.0: a forum topic's messages are rarely in the chat's newest page,
-            // so the filtered first read came back empty and the opening fell into the
-            // cold server path — pinned bar up, centre spinner, nothing rendered —
-            // although the topic's history was in the local database all along. Read on
-            // locally, page by page toward older messages, until a screenful of the
-            // topic's own messages is held or the local history runs out. Local only:
-            // the server is still never asked for the first frame.
             messages = filledTopicLocally(key, messages)
         }
         if (topic is MessageTopic.Thread && messages.size < SCREENFUL) {
@@ -329,17 +371,7 @@ internal class HistoryPages(
                 messages = (messages + around.value).distinctBy { it.id }.sortedByDescending { it.id }
             }
         }
-        if (messages.isEmpty()) return Outcome.Success(null)
-        // Stage 7.2: prove reachedEnd locally where TDLib's memory can (a whole chat's last
-        // message, getChat). It used to stay false until the background fill landed, and
-        // HistoryWindow.putting excludes live new messages from a not-reached-end window —
-        // so for the whole fill round trip (seconds on a slow proxy, a server fetch for a
-        // thread) typing showed at once while new messages did not join the list at all.
-        // A topic/thread keeps false (its last-message question may itself go to the
-        // server); the window's live catch-up then pages newer in the background.
-        // reachedStart stays unproven locally.
-        val reachedEnd = key.topic == null && messages.reaches(lastMessageId(key))
-        return Outcome.Success(HistoryPage(messages, Kind.Replacing, reachedStart = false, reachedEnd = reachedEnd))
+        return Outcome.Success(messages)
     }
 
     /**
@@ -618,8 +650,8 @@ private fun List<Message>.reaches(lastMessageId: Long): Boolean = lastMessageId 
 private const val PAGE_SIZE = 50
 
 /**
- * Stage 9.0: total budget for one history fetch (last-message lookup + page) while it
- * holds the history's serial lock; past it the lock frees and silent retries take over.
+ * Total budget for one history fetch (last-message lookup + page); past it the fetch is
+ * cancelled and the caller's silent retry asks again (stage 9.0/9.1).
  */
 private const val LOAD_FETCH_TIMEOUT_MILLIS = 20_000L
 
@@ -637,6 +669,9 @@ private const val MAX_FILL_READS = 5
 
 /** Stage 9.0: most local pages a topic's opening reads through for its own messages. */
 private const val MAX_TOPIC_LOCAL_READS = 10
+
+/** Stage 9.1: bound on a topic opening's official-history leg; the local leg renders meanwhile. */
+private const val TOPIC_OFFICIAL_TIMEOUT_MILLIS = 10_000L
 
 /** A last message id no page reaches. */
 private const val UNKNOWN_LAST_MESSAGE = Long.MAX_VALUE

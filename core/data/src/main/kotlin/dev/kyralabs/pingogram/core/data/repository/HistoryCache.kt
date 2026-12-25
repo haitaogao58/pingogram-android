@@ -80,17 +80,31 @@ internal data class HistoryCache(
     fun startingLoad(
         key: HistoryKey,
         loadId: Long,
-    ) = using(key) { it.copy(loadId = loadId, changesWhileLoading = persistentListOf()) }
+    ) = using(key) {
+        // Stage 9.1: loads of one history run concurrently, as TDLib requests do in the
+        // official client; only the merge is ordered (see HistoryWindow.finishingLoad).
+        // The change log is shared by the loads in flight and cleared by the last one.
+        it.copy(
+            loadId = loadId,
+            activeLoads = it.activeLoads + 1,
+            changesWhileLoading = if (it.activeLoads == 0) persistentListOf() else it.changesWhileLoading,
+        )
+    }
 
     /**
-     * Load [loadId] of [key] ends with [page], null if it failed. Ignored if the window is not the one the load
-     * started for: evicted, or TDLib closed, in between.
+     * Load [loadId] of [key] ends with [page], null if it failed; [generation] is the window generation the load
+     * started in. Ignored if the window is gone: evicted, or TDLib closed, in between.
      */
     fun finishingLoad(
         key: HistoryKey,
         loadId: Long,
         page: HistoryPage?,
-    ) = changing(key) { window -> if (window.loadId == loadId) window.finishingLoad(page) else window }
+        generation: Long,
+    ) = changing(key) { window ->
+        // No load in flight on this window: it was evicted and recreated (or TDLib closed
+        // and reopened) while the load ran, so its page belongs to the old window.
+        if (window.activeLoads == 0) window else window.finishingLoad(loadId, page, generation)
+    }
 
     /**
      * The windows someone observes, and the [MAX_TRIMMED_WINDOWS] most recently used others (stage 5.3: dropping
@@ -212,6 +226,12 @@ internal data class HistoryWindow(
     val collectors: Int = 0,
     val lastUsed: Long = 0,
     val loadId: Long? = null,
+    /** Stage 9.1: loads in flight for this window; the change log lives while any runs. */
+    val activeLoads: Int = 0,
+    /** Stage 9.1: bumped by every replacing page merged; paging pages of an older generation are dropped. */
+    val generation: Long = 0,
+    /** Stage 9.1: the newest replacing load merged; an older replacing page landing later is dropped. */
+    val lastReplacingLoadId: Long = 0,
     val changesWhileLoading: PersistentList<HistoryChange> = persistentListOf(),
     val replied: PersistentMap<Long, Message> = persistentMapOf(),
     val windowId: Long = 0,
@@ -223,23 +243,63 @@ internal data class HistoryWindow(
     /** Applies [change], from one of the chat's updates, for this window ([HistoryChange.within]). */
     fun applying(change: HistoryChange): HistoryWindow {
         val changed = applyingNow(change)
-        // Kept even if it changed nothing yet: it may concern a message of the page being loaded.
-        return if (loadId == null) changed else changed.copy(changesWhileLoading = changesWhileLoading.adding(change))
+        // Kept even if it changed nothing yet: it may concern a message of a page being loaded.
+        return if (activeLoads == 0) {
+            changed
+        } else {
+            changed.copy(changesWhileLoading = changesWhileLoading.adding(change))
+        }
     }
 
-    /** Ends the load with [page], null if it failed, which leaves the messages as they are. */
-    fun finishingLoad(page: HistoryPage?): HistoryWindow {
+    /**
+     * Ends load [finishedLoadId] with [page], null if it failed, which leaves the messages as they are.
+     * Stage 9.1: concurrent loads merge in landing order, guarded so a stale page cannot undo a newer
+     * intent — a replacing page older than the last replacing one merged is dropped (a local opening
+     * page landing after the exact fill it raced), and an older/newer page from before the last
+     * replacing merge is dropped (it pages from a window that no longer exists, and merging it could
+     * open a gap). Older and newer pages of the current generation merge by id beyond the current
+     * edges, so both directions landing in any order is safe.
+     */
+    fun finishingLoad(
+        finishedLoadId: Long,
+        page: HistoryPage?,
+        generationAtStart: Long,
+    ): HistoryWindow {
+        val remaining = (activeLoads - 1).coerceAtLeast(0)
         // A page that arrived is TDLib's current word on these messages: no longer stale. A failed load keeps
         // the flag, so the next opening refreshes again instead of trusting the kept messages.
-        val done = copy(loadId = null, changesWhileLoading = persistentListOf(), stale = stale && page == null)
+        val done =
+            copy(
+                loadId = if (remaining == 0) null else loadId,
+                activeLoads = remaining,
+                changesWhileLoading = if (remaining == 0) persistentListOf() else changesWhileLoading,
+                stale = stale && page == null,
+            )
         if (page == null) return done
-        val merged = done.merging(page)
-        // Filling an empty window replaces no run of messages.
-        val replacing = page.kind == HistoryPage.Kind.Replacing && messages.isNotEmpty()
-        val replaced = if (replacing) merged.copy(windowId = loadId ?: windowId) else merged
+        val stalePage =
+            when (page.kind) {
+                HistoryPage.Kind.Replacing -> finishedLoadId <= lastReplacingLoadId
+                HistoryPage.Kind.Older, HistoryPage.Kind.Newer -> generationAtStart != generation
+            }
+        val merged =
+            if (stalePage) {
+                done
+            } else {
+                val withPage = done.merging(page)
+                if (page.kind == HistoryPage.Kind.Replacing) {
+                    withPage.copy(
+                        generation = generation + 1,
+                        lastReplacingLoadId = finishedLoadId,
+                        // Filling an empty window replaces no run of messages.
+                        windowId = if (messages.isNotEmpty()) finishedLoadId else windowId,
+                    )
+                } else {
+                    withPage
+                }
+            }
         // An unload that arrived while the page loaded concerns the state before it: the page just returned
         // those messages from TDLib, so it does not mark the window stale again (stage 5.3).
-        return changesWhileLoading.fold(replaced) { window, change ->
+        return changesWhileLoading.fold(merged) { window, change ->
             if (change is HistoryChange.Unload) window else window.applyingNow(change)
         }
     }

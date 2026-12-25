@@ -52,8 +52,8 @@ import kotlin.reflect.KClass
  * then, when that is not enough, from the server. [loadOlder] asks for the page before the oldest loaded message,
  * [loadNewer] for the one after the newest, [loadNewest] for the newest page and [loadAround] for a page around a
  * message (`getChatHistory` with a negative offset, which returns messages on both sides of it), the last two replacing
- * the window. Loads of a chat run one at a time, shared by the callers that ask meanwhile, in the application scope
- * ([HistoryLoads]).
+ * the window. Loads of a chat run concurrently (stage 9.1), shared by the callers that ask for the same load
+ * meanwhile, in the application scope ([HistoryLoads]).
  *
  * [repliedMessage] serves the reply quotes of messages whose replied message is older than the loaded ones; the window
  * keeps what it fetched.
