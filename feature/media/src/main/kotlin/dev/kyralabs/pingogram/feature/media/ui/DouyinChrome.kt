@@ -101,6 +101,8 @@ internal fun DouyinChrome(
     feedMode: Boolean = false,
     // Stage 8.0 双指清屏：全部 chrome 不画，只剩覆盖层的暂停/倍速保留钮。
     clearScreen: Boolean = false,
+    // Stage 9.2: ···菜单选速直写锁定值（替代原 overlay 同步 effect 的竞态写法）。
+    onSpeedChosen: (Float) -> Unit = {},
 ) {
     if (clearScreen) return
     val item = content.current
@@ -180,7 +182,7 @@ internal fun DouyinChrome(
         ) {
             DouyinRail(
                 content, onEvent, canPictureInPicture, toast, moreOpen, onMoreOpenChange,
-                onOpenProfile, onOpenChatInfo, feedMode,
+                onOpenProfile, onOpenChatInfo, feedMode, onSpeedChosen,
             )
         }
         // 底部：视频细进度条 / 图片相册分段指示。
@@ -215,6 +217,7 @@ private fun DouyinRail(
     onOpenProfile: ((userId: Long) -> Unit)? = null,
     onOpenChatInfo: ((chatId: Long) -> Unit)? = null,
     feedMode: Boolean = false,
+    onSpeedChosen: (Float) -> Unit = {},
 ) {
     val item = content.current
     val actions = content.actions
@@ -316,7 +319,7 @@ private fun DouyinRail(
                 description = stringResource(R.string.media_more),
                 small = true,
             ) { onMoreOpenChange(true) }
-            DouyinMoreMenu(content, moreOpen, onMoreOpenChange, onEvent, feedMode)
+            DouyinMoreMenu(content, moreOpen, onMoreOpenChange, onEvent, feedMode, onSpeedChosen)
         }
     }
 }
@@ -332,6 +335,7 @@ private fun DouyinMoreMenu(
     onExpandedChange: (Boolean) -> Unit,
     onEvent: (MediaViewerEvent) -> Unit,
     feedMode: Boolean = false,
+    onSpeedChosen: (Float) -> Unit = {},
 ) {
     val item = content.current
     val actions = content.actions
@@ -358,6 +362,7 @@ private fun DouyinMoreMenu(
                     colors = menuItemColors(),
                 )
                 SpeedItems(current = actions.speed, first = 1, count = count) {
+                    onSpeedChosen(it)
                     choose(MediaViewerEvent.SetSpeed(it))
                 }
             }

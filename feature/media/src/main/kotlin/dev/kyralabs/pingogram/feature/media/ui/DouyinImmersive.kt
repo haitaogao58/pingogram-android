@@ -47,7 +47,6 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.PointerInputChange
 import androidx.compose.ui.input.pointer.PointerId
 import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -133,13 +132,8 @@ internal fun DouyinImmersiveOverlay(
             state.fingerInLock = false
         }
     }
-    // ···菜单里改的倍速同步为锁定值（调速进行中不算，那是临时值）。
-    LaunchedEffect(content.actions.speed, state.adjustingSpeed == null) {
-        val locked = state.lockedSpeed
-        if (state.adjustingSpeed == null && locked != null && content.actions.speed != locked) {
-            state.lockedSpeed = content.actions.speed.takeIf { it != 1f }
-        }
-    }
+    // Stage 9.2: 原同步 effect 在调速结束瞬间会把临时倍速误写进锁定值（或把锁定
+    // 清掉），是锁定无效的来源之一；菜单选速改走 onSpeedChosen 直写锁定，删 effect。
     LaunchedEffect(state.noticeKey) {
         if (state.noticeKey > 0) {
             delay(1900)
@@ -227,6 +221,34 @@ internal fun DouyinImmersiveOverlay(
             ) {
                 Text(
                     text = state.notice.orEmpty(),
+                    color = Color.White,
+                    style = douyinTextStyle(14.sp, FontWeight.Bold),
+                )
+            }
+        }
+        // Stage 9.2: 锁定常驻胶囊，显示与实际倍速一致（actions.speed 为播放层真值），
+        // 点按解锁回 1.0；清屏时由保留钮胶囊承担同一职责。
+        val locked = state.lockedSpeed
+        if (locked != null && adjusting == null && !state.clearScreen && isClip && state.notice == null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .windowInsetsPadding(WindowInsets.navigationBars)
+                    .padding(bottom = 104.dp)
+                    .canonicalGlass(
+                        shape = RoundedCornerShape(50),
+                        tint = GlassTint.TopBar,
+                        sampling = GlassSampling.Half,
+                    )
+                    .clickable(role = Role.Button, onClickLabel = "解锁倍速") {
+                        state.lockedSpeed = null
+                        onEvent(MediaViewerEvent.SetSpeed(1f))
+                        state.showNotice("已解锁，恢复 1.0 倍速")
+                    }
+                    .padding(horizontal = 18.dp, vertical = 9.dp),
+            ) {
+                Text(
+                    text = "已锁定 " + formatSpeed(content.actions.speed) + "× · 点按解锁",
                     color = Color.White,
                     style = douyinTextStyle(14.sp, FontWeight.Bold),
                 )
@@ -341,7 +363,14 @@ private fun ClearScreenControls(
                         sampling = GlassSampling.Half,
                     )
                     .clickable(role = Role.Button, onClickLabel = stringResource(R.string.media_speed)) {
-                        speedsOpen = true
+                        // Stage 9.2: 已锁定时点胶囊直接解锁回 1.0，未锁定才开档位菜单。
+                        if (state.lockedSpeed != null) {
+                            state.lockedSpeed = null
+                            onEvent(MediaViewerEvent.SetSpeed(1f))
+                            state.showNotice("已解锁，恢复 1.0 倍速")
+                        } else {
+                            speedsOpen = true
+                        }
                     },
                 horizontalArrangement = Arrangement.Center,
                 verticalAlignment = Alignment.CenterVertically,
@@ -465,8 +494,10 @@ private suspend fun PointerInputScope.detectDouyinImmersive(
                 event.changes.forEach { it.consume() }
                 if (change != null) lastPosition = change.position
                 if (pressed.isEmpty() || change == null || !change.pressed) {
-                    val cancelled = change != null && !change.pressed && !change.changedToUp()
-                    finishAdjust(state, adjustSpeed, restoreSpeed, lastPosition, !cancelled, onEvent, haptics)
+                    // Stage 9.2: 松手即按锁定判定，不再用 changedToUp 猜取消——
+                    // 本层 Initial pass 已消费抬起事件，该判定会把正常松手误判取消、
+                    // 锁定被丢弃恢复原速（加速锁定无效）。
+                    finishAdjust(state, adjustSpeed, restoreSpeed, lastPosition, true, onEvent, haptics)
                     // 第二指还按着时消费到全部抬起，不让 pager 接管剩余手指。
                     while (event.changes.any { it.pressed }) {
                         val rest = awaitPointerEvent(PointerEventPass.Initial)
@@ -571,13 +602,15 @@ private fun PointerInputScope.finishAdjust(
     onEvent: (MediaViewerEvent) -> Unit,
     haptics: HapticFeedback,
 ) {
-    val lock = allowLock && inLockCircle(lastPosition)
-    state.adjustingSpeed = null
-    state.crossedLine = false
-    state.fingerInLock = false
+    // Stage 9.2: 以调速中实时算出的 fingerInLock 为准（圆圈已亮「松手锁定」就必锁），
+    // 松手坐标只作兜底；先写锁定+下发倍速再清调速态，中间态不被同步逻辑误读。
+    val lock = allowLock && (state.fingerInLock || inLockCircle(lastPosition))
     if (lock) {
         state.lockedSpeed = adjustSpeed.takeIf { it != 1f }
         onEvent(MediaViewerEvent.SetSpeed(adjustSpeed))
+        state.adjustingSpeed = null
+        state.crossedLine = false
+        state.fingerInLock = false
         haptics.performHapticFeedback(HapticFeedbackType.Confirm)
         state.showNotice(
             if (adjustSpeed == 1f) {
@@ -587,6 +620,9 @@ private fun PointerInputScope.finishAdjust(
             },
         )
     } else {
+        state.adjustingSpeed = null
+        state.crossedLine = false
+        state.fingerInLock = false
         onEvent(MediaViewerEvent.SetSpeed(restoreSpeed))
         if (adjustSpeed != restoreSpeed) {
             state.showNotice("未锁定，恢复 " + formatSpeed(restoreSpeed) + " 倍速")

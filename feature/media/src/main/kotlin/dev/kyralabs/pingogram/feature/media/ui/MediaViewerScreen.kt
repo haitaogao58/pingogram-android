@@ -1,6 +1,7 @@
 package dev.kyralabs.pingogram.feature.media.ui
 
 import android.content.res.Resources
+import androidx.activity.compose.BackHandler
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -161,7 +162,6 @@ internal fun MediaViewerScreen(
         val dismiss = rememberDismissState()
         // Every way out closes the viewer once, however quickly the next one follows (DismissState.dismiss).
         val leave = remember(dismiss, onBack) { { dismiss.dismiss(onBack) } }
-        PredictiveBackDismiss(dismiss, onBack)
         // Stage 7.0 抖音版（默认开，actions.douyinStyle）：无顶/底栏、竖滑翻页、右侧栏 chrome；
         // 原版完整保留。切换只换 chrome/pager 方向，ViewModel/播放器不重建、进度不丢。
         val douyin = content?.actions?.douyinStyle == true
@@ -172,6 +172,17 @@ internal fun MediaViewerScreen(
         var moreOpen by remember { mutableStateOf(false) }
         // Stage 8.0 双指清屏 + 长按两侧调速锁定（与刷视频流共用覆盖层）。
         val immersive = rememberDouyinImmersiveState()
+        // Stage 9.2 返回分层：评论抽屉/菜单/清屏开着时返回先关覆盖层回图片界面，
+        // 页面级预测返回禁用；都关了再返回才退媒体页回对话。
+        val overlayOpen = commentsOpen || moreOpen || immersive.clearScreen
+        PredictiveBackDismiss(dismiss, onBack, enabled = !overlayOpen)
+        BackHandler(enabled = overlayOpen) {
+            when {
+                commentsOpen -> onEvent(MediaViewerEvent.CloseComments)
+                moreOpen -> moreOpen = false
+                else -> immersive.clearScreen = false
+            }
+        }
         val toastScope = rememberCoroutineScope()
         val toast: (String) -> Unit = remember(snackbarHostState, toastScope) {
             { message -> toastScope.launch { snackbarHostState.showSnackbar(message) } }
@@ -286,6 +297,7 @@ internal fun MediaViewerScreen(
                             onOpenProfile = onOpenProfile,
                             onOpenChatInfo = onOpenChatInfo,
                             clearScreen = immersive.clearScreen,
+                            onSpeedChosen = { immersive.lockedSpeed = it.takeIf { s -> s != 1f } },
                         )
                         DouyinImmersiveOverlay(content = content, onEvent = onEvent, state = immersive)
                         AnimatedVisibility(

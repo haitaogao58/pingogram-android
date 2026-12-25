@@ -10,6 +10,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -236,6 +237,18 @@ internal fun VideoFeedScreen(
             onEvent = onEvent,
             state = immersive,
         )
+        // Stage 9.2 返回分层（与单媒体页同款）：抽屉/菜单/清屏开着时返回先关覆盖层，
+        // 都关了返回才由导航退刷视频流。
+        val feedCommentsOpen = readyContent != null &&
+            readyContent.comments !is MediaCommentsState.Closed
+        BackHandler(enabled = feedCommentsOpen || moreOpen || modeMenuOpen || immersive.clearScreen) {
+            when {
+                feedCommentsOpen -> onEvent(MediaViewerEvent.CloseComments)
+                moreOpen -> moreOpen = false
+                modeMenuOpen -> modeMenuOpen = false
+                else -> immersive.clearScreen = false
+            }
+        }
         Box(modifier.fillMaxSize().background(Color.Black).then(immersiveGestures)) {
             CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
                 when (val phase = state.phase) {
@@ -294,6 +307,7 @@ internal fun VideoFeedScreen(
                             onOpenChatInfo = onOpenChatInfo,
                             feedMode = true,
                             clearScreen = immersive.clearScreen,
+                            onSpeedChosen = { immersive.lockedSpeed = it.takeIf { s -> s != 1f } },
                         )
                         DouyinImmersiveOverlay(content = content, onEvent = onEvent, state = immersive)
                         AnimatedVisibility(
