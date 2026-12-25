@@ -11,13 +11,13 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.DropdownMenuGroup
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.DropdownMenuPopup
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassProgressRing
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
@@ -451,11 +451,7 @@ private fun PauseResumeButton(
 ) {
     val progress = row.progress
     Box(Modifier.size(WavyProgressIndicatorDefaults.CircularContainerSize), contentAlignment = Alignment.Center) {
-        CircularWavyProgressIndicator(
-            progress = { progress },
-            modifier = Modifier.matchParentSize(),
-            amplitude = if (row.entry.isPaused) Still else WavyProgressIndicatorDefaults.indicatorAmplitude,
-        )
+        GlassProgressRing(progress = { progress }, modifier = Modifier.matchParentSize())
         IconButton(onClick = onClick, shapes = IconButtonDefaults.shapes()) {
             val icon = if (row.entry.isPaused) UiR.drawable.ic_play_arrow_filled else UiR.drawable.ic_pause_filled
             Icon(painterResource(icon), contentDescription = label)
@@ -505,5 +501,3 @@ private val DownloadKind.icon: Int
             DownloadKind.VideoNote -> UiR.drawable.ic_videocam
         }
 
-/** A wave held flat. */
-private val Still: (Float) -> Float = { 0f }

@@ -42,10 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -66,6 +63,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.kyralabs.pingogram.core.ui.glass.GlassProgressBar
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
@@ -558,8 +556,8 @@ internal fun MediaAvatar(
 }
 
 /**
- * 底部细进度条：3dp 轨，缓冲段白 40%、已播白，拖动/点按 seek（松手才发 [onSeek]，
- * 拖动中本地跟手）。进度在 draw 阶段读 snapshot，不重组。触摸高 28dp 好拖。
+ * 底部进度条（Stage 9.4 液态玻璃轨）：缓冲段低透明、已播白，拖动/点按 seek（松手才发 [onSeek]，
+ * 拖动中本地跟手，玻璃圆钮显形）。触摸高 28dp 好拖。
  */
 @Composable
 private fun DouyinProgressBar(
@@ -599,30 +597,18 @@ private fun DouyinProgressBar(
                     onDragCancel = { scrub = -1f },
                 )
             }
-            .drawBehind {
-                val trackHeight = 3.dp.toPx()
-                val top = (size.height - trackHeight) / 2
-                val radius = CornerRadius(trackHeight / 2)
-                drawRoundRect(Color.White.copy(alpha = 0.3f), Offset(0f, top), Size(size.width, trackHeight), radius)
-                val bufferedWidth = size.width * buffered().coerceIn(0f, 1f)
-                if (bufferedWidth > 0f) {
-                    drawRoundRect(
-                        Color.White.copy(alpha = 0.55f),
-                        Offset(0f, top),
-                        Size(bufferedWidth, trackHeight),
-                        radius,
-                    )
-                }
-                val played = if (scrub >= 0f) scrub else progress().coerceIn(0f, 1f)
-                val playedWidth = size.width * played
-                if (playedWidth > 0f) {
-                    drawRoundRect(Color.White, Offset(0f, top), Size(playedWidth, trackHeight), radius)
-                }
-                if (scrub >= 0f) {
-                    drawCircle(Color.White, radius = 6.dp.toPx(), center = Offset(playedWidth, size.height / 2))
-                }
-            },
-    )
+    ) {
+        // Stage 9.4: glass capsule track + glowing fill + glass knob
+        // while scrubbing, the shared GlassProgressBar look.
+        GlassProgressBar(
+            progress = { if (scrub >= 0f) scrub else progress().coerceIn(0f, 1f) },
+            buffered = buffered,
+            height = 6.dp,
+            fillColor = Color.White,
+            showKnob = scrub >= 0f,
+            modifier = Modifier.fillMaxWidth().align(Alignment.Center),
+        )
+    }
 }
 
 /**

@@ -11,6 +11,9 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
@@ -60,6 +63,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.painterResource
@@ -1283,6 +1287,44 @@ fun GlassMaterialSlider(
                     .canonicalGlass(shape = CircleShape, tint = GlassTint.Selected, sampling = GlassSampling.Fallback),
             )
         } },
-        track = { st -> if (track != null) track(st) else androidx.compose.material3.SliderDefaults.Track(sliderState = st) },
+        track = { st ->
+            if (track != null) {
+                track(st)
+            } else {
+                // Stage 9.4: the track itself is a canonical-glass
+                // capsule with the glowing fill inside, the same look
+                // as GlassSlider/GlassProgressBar, instead of the flat
+                // Material track. Material still owns the mechanics
+                // (drag, steps, accessibility); only the drawing is
+                // glass. The thumb above is already a glass disc.
+                val span = (st.valueRange.endInclusive - st.valueRange.start)
+                    .takeIf { it > 0f } ?: 1f
+                val fraction = ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(12.dp)
+                        .clip(RoundedCornerShape(50))
+                        .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback),
+                ) {
+                    if (fraction > 0f) {
+                        Box(
+                            Modifier
+                                .fillMaxWidth(fraction)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(50))
+                                .background(
+                                    Brush.horizontalGradient(
+                                        listOf(
+                                            scheme.primary.copy(alpha = 0.85f),
+                                            scheme.primary.copy(alpha = 0.95f),
+                                        ),
+                                    ),
+                                ),
+                        )
+                    }
+                }
+            }
+        },
     )
 }

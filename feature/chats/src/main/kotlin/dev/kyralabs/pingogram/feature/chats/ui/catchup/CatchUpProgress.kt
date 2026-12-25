@@ -2,9 +2,11 @@ package dev.kyralabs.pingogram.feature.chats.ui.catchup
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -14,6 +16,8 @@ import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.core.ui.theme.spacing
 import dev.kyralabs.pingogram.feature.chats.R
@@ -37,10 +41,15 @@ internal fun CatchUpProgress(
     val gap = with(LocalDensity.current) { MaterialTheme.spacing.extraSmall.toPx() }
     Canvas(
         modifier =
-            modifier.height(MaterialTheme.sizes.pinnedIndicator).semantics {
-                contentDescription = description
-                progressBarRangeInfo = ProgressBarRangeInfo(position.toFloat(), 0f..total.toFloat(), total)
-            },
+            // Stage 9.4: segments ride a canonical-glass capsule track.
+            modifier
+                .height(MaterialTheme.sizes.pinnedIndicator)
+                .clip(RoundedCornerShape(50))
+                .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
+                .semantics {
+                    contentDescription = description
+                    progressBarRangeInfo = ProgressBarRangeInfo(position.toFloat(), 0f..total.toFloat(), total)
+                },
     ) {
         val radius = CornerRadius(size.height / 2)
         val segments = if (total <= MAX_SEGMENTS) total else 1

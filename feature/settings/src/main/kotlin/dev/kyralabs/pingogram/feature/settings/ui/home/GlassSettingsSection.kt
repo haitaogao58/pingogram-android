@@ -4,18 +4,23 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.animation.core.Animatable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -29,6 +34,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import dev.kyralabs.pingogram.core.ui.glass.GlassButton
+import dev.kyralabs.pingogram.core.ui.glass.GlassChip
+import dev.kyralabs.pingogram.core.ui.glass.GlassProgressBar
+import dev.kyralabs.pingogram.core.ui.glass.LocalGlassBackdrop
+import dev.kyralabs.pingogram.core.ui.glass.glassAuroraBackground
+import dev.kyralabs.pingogram.core.ui.glass.glassBackdropSource
+import dev.kyralabs.pingogram.core.ui.glass.rememberGlassBackdrop
 import dev.kyralabs.pingogram.core.ui.glass.GlassRowShape
 import dev.kyralabs.pingogram.core.ui.glass.GlassPanel
 import dev.kyralabs.pingogram.core.ui.glass.GlassParams
@@ -92,6 +103,7 @@ internal fun GlassSettingsSection(modifier: Modifier = Modifier) {
                     Text("恢复默认", maxLines = 1, style = MaterialTheme.typography.labelLarge)
                 }
             }
+            GlassPreviewCard()
             GlassParamSlider(
                 label = "折射高度",
                 value = params.refractionHeight,
@@ -285,4 +297,64 @@ private fun GlassParamSlider(
         onValueChangeFinished = onFinished,
         modifier = Modifier.fillMaxWidth(),
     )
+}
+
+/**
+ * Stage 9.4 (owner: 外观那边加一个液态玻璃预览，这样调节玻璃参数
+ * 可视化比较好): a live sample at the top of the glass section — a
+ * glass card, pill button, chips, a slider and a progress bar over the
+ * real wallpaper/aurora, recorded into its own backdrop so every
+ * sample refracts the scene behind it. Every parameter slider below
+ * writes [GlassSettings.params] live, and canonical glass reads it on
+ * each draw, so the preview follows the finger with no extra wiring:
+ * refraction, dispersion, highlight, rim, tint, sheen, blur and
+ * saturation all show at once. The sample slider is local-only.
+ */
+@Composable
+private fun GlassPreviewCard() {
+    val backdrop = rememberGlassBackdrop()
+    var sample by remember { mutableFloatStateOf(0.6f) }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(168.dp)
+            .glassBackdropSource(backdrop)
+            .glassAuroraBackground(),
+    ) {
+        CompositionLocalProvider(LocalGlassBackdrop provides backdrop) {
+            Column(
+                Modifier.fillMaxSize().padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                GlassPanel(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = "液态玻璃预览",
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
+                }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    GlassButton(onClick = {}) {
+                        Text("胶囊按钮", maxLines = 1, style = MaterialTheme.typography.labelLarge)
+                    }
+                    GlassChip(selected = true, onClick = {}, label = "选中")
+                    GlassChip(selected = false, onClick = {}, label = "未选")
+                }
+                GlassSlider(
+                    value = sample,
+                    valueRange = 0f..1f,
+                    onValueChange = { sample = it },
+                    onValueChangeFinished = {},
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                GlassProgressBar(progress = { sample }, buffered = { 0.85f }, showKnob = true)
+            }
+        }
+    }
 }

@@ -1800,6 +1800,15 @@ fun GlassSlider(
     modifier: Modifier = Modifier,
 ) {
     var dragging by remember { mutableStateOf(false) }
+    // Stage 9.4 (owner: 拖动进度条的时候，会乱跳): while the finger is
+    // down the thumb follows this local drag fraction, never the
+    // external value. Writing a glass parameter recomposes every glass
+    // surface in the app, so the external value lags a frame or more
+    // behind the finger and the thumb snapped back and forth between
+    // the finger and the stale value. The external value still updates
+    // live (the preview follows), it just cannot move the thumb until
+    // the drag ends and the value settles.
+    var dragFraction by remember { mutableStateOf<Float?>(null) }
     // Stage 5.6: pointerInput below is keyed only by valueRange, so the
     // gesture lambdas captured the FIRST onValueChange — which closed
     // over the params snapshot from first composition. Dragging one
@@ -1808,9 +1817,14 @@ fun GlassSlider(
     // Always invoke the latest callbacks.
     val currentOnValueChange by rememberUpdatedState(onValueChange)
     val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
-    val fraction = ((value - valueRange.start) /
-        (valueRange.endInclusive - valueRange.start).coerceAtLeast(1f))
-        .coerceIn(0f, 1f)
+    // Stage 9.4: the span was coerced to at least 1, so every range
+    // narrower than 1 (顶部光泽 0..0.4, 置顶栏底色 0..0.85) put the
+    // thumb at value/1 of the track while the finger mapped x/width
+    // onto the real range — the thumb chased the finger at the wrong
+    // ratio and jumped. Divide by the real span.
+    val span = (valueRange.endInclusive - valueRange.start).takeIf { it > 0f } ?: 1f
+    val fraction = dragFraction
+        ?: ((value - valueRange.start) / span).coerceIn(0f, 1f)
     val trackSpec = remember {
         Snapshot.withoutReadObservation {
             spring<androidx.compose.ui.unit.Dp>(dampingRatio = GlassSprings.slideDamping, stiffness = 500f)
@@ -1839,13 +1853,13 @@ fun GlassSlider(
             .pointerInput(valueRange) {
                 fun update(x: Float) {
                     val f = (x / size.width).coerceIn(0f, 1f)
-                    currentOnValueChange(
-                        valueRange.start + f * (valueRange.endInclusive - valueRange.start)
-                    )
+                    dragFraction = f
+                    currentOnValueChange(valueRange.start + f * span)
                 }
                 detectTapGestures { offset ->
                     update(offset.x)
                     currentOnValueChangeFinished()
+                    dragFraction = null
                 }
             }
             .pointerInput(valueRange) {
@@ -1853,25 +1867,24 @@ fun GlassSlider(
                     onDragStart = { offset ->
                         dragging = true
                         val f = (offset.x / size.width).coerceIn(0f, 1f)
-                        currentOnValueChange(
-                            valueRange.start +
-                                f * (valueRange.endInclusive - valueRange.start)
-                        )
+                        dragFraction = f
+                        currentOnValueChange(valueRange.start + f * span)
                     },
                     onDragEnd = {
                         dragging = false
                         currentOnValueChangeFinished()
+                        dragFraction = null
                     },
                     onDragCancel = {
                         dragging = false
                         currentOnValueChangeFinished()
+                        dragFraction = null
                     },
                 ) { change, _ ->
                     change.consume()
                     val f = (change.position.x / size.width).coerceIn(0f, 1f)
-                    currentOnValueChange(
-                        valueRange.start + f * (valueRange.endInclusive - valueRange.start)
-                    )
+                    dragFraction = f
+                    currentOnValueChange(valueRange.start + f * span)
                 }
             },
         contentAlignment = Alignment.CenterStart,

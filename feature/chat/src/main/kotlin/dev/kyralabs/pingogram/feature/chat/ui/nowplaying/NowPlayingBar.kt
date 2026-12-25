@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import dev.kyralabs.pingogram.core.domain.repository.PlaybackSpeed
 import dev.kyralabs.pingogram.core.ui.R as UiR
 import dev.kyralabs.pingogram.core.ui.component.isCompactWindow
+import dev.kyralabs.pingogram.core.ui.glass.GlassProgressRing
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreview
 import dev.kyralabs.pingogram.core.ui.preview.PingogramPreviews
@@ -102,7 +102,7 @@ private fun PlayPause(
                     stringResource(if (isPlaying) R.string.now_playing_pause else R.string.now_playing_play),
             )
         }
-        CircularProgressIndicator(progress = progress, modifier = Modifier.matchParentSize())
+        GlassProgressRing(progress = progress, modifier = Modifier.matchParentSize())
     }
 }
 

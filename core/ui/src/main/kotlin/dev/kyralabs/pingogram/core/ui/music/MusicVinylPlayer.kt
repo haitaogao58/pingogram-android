@@ -31,7 +31,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -56,6 +55,7 @@ import coil3.compose.AsyncImage
 import dev.kyralabs.pingogram.core.domain.repository.MusicPlayMode
 import dev.kyralabs.pingogram.core.ui.R
 import dev.kyralabs.pingogram.core.ui.glass.GlassSampling
+import dev.kyralabs.pingogram.core.ui.glass.GlassSlider
 import dev.kyralabs.pingogram.core.ui.glass.GlassSettings
 import dev.kyralabs.pingogram.core.ui.glass.GlassTint
 import dev.kyralabs.pingogram.core.ui.glass.canonicalGlass
@@ -274,8 +274,9 @@ private fun SeekBar(
     var dragging by remember { mutableFloatStateOf(-1f) }
     val shown = if (dragging >= 0f) dragging else progress().coerceIn(0f, 1f)
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
-        Slider(
+        GlassSlider(
             value = shown,
+            valueRange = 0f..1f,
             onValueChange = { dragging = it },
             onValueChangeFinished = {
                 if (dragging >= 0f) onSeek(dragging)

@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularWavyProgressIndicator
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialFilledIconButton as FilledIconButton
 import androidx.compose.material3.Icon
 import dev.kyralabs.pingogram.core.ui.glass.GlassMaterialIconButton as IconButton
@@ -22,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import dev.kyralabs.pingogram.core.domain.model.FileState
+import dev.kyralabs.pingogram.core.ui.glass.GlassProgressRing
 import dev.kyralabs.pingogram.core.ui.theme.BubbleColors
 import dev.kyralabs.pingogram.core.ui.theme.sizes
 import dev.kyralabs.pingogram.feature.chat.R
@@ -33,7 +33,7 @@ import dev.kyralabs.pingogram.core.ui.R as UiR
 /**
  * Play or pause a voice message or a song: a [FilledIconButton] in the bubble's accent whose shape morphs while
  * pressed (`IconButtonDefaults.shapes()`, `docs/DESIGN_SYSTEM.md` §4). While its file downloads ([fileState] is
- * [FileState.Downloading]), a determinate [CircularWavyProgressIndicator] runs around a plain [IconButton] that still
+ * [FileState.Downloading]), a determinate glass progress ring runs around a plain [IconButton] that still
  * plays and pauses.
  */
 @Composable
@@ -70,7 +70,7 @@ internal fun PlayPauseButton(
 }
 
 /**
- * A download's [progress] (0–1) as a determinate [CircularWavyProgressIndicator] in the bubble's accent on its
+ * A download's [progress] (0–1) as a determinate glass progress ring in the bubble's accent on its
  * [BubbleColors.track], around [content], typically an icon button; its wave flat while the download is not [moving]
  * (paused), so a stopped download never looks like one under way.
  */
@@ -83,12 +83,13 @@ internal fun DownloadRing(
     content: @Composable () -> Unit,
 ) {
     Box(modifier.size(WavyProgressIndicatorDefaults.CircularContainerSize), contentAlignment = Alignment.Center) {
-        CircularWavyProgressIndicator(
+        // Stage 9.4: glass disc + arc instead of the flat wavy ring;
+        // a paused download dims its arc so it never looks under way.
+        GlassProgressRing(
             progress = { progress },
             modifier = Modifier.matchParentSize(),
-            color = colors.accent,
+            color = if (moving) colors.accent else colors.accent.copy(alpha = 0.45f),
             trackColor = colors.track,
-            amplitude = if (moving) WavyProgressIndicatorDefaults.indicatorAmplitude else STILL,
         )
         content()
     }
@@ -148,5 +149,3 @@ internal fun playbackTimeText(
         mediaDurationText(duration)
     }
 
-/** A ring's wave at no height: a flat ring. */
-private val STILL: (Float) -> Float = { 0f }
