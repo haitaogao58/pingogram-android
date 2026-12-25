@@ -195,9 +195,11 @@ internal fun ContactsScreen(
             ContentSheet(
                 innerPadding.withTop(0.dp),
                 Modifier.consumeWindowInsets(innerPadding),
-                // Stage 4.4: same thin veil as the chat list — contact
-                // rows are liquid glass over the aurora, gaps show it.
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+                // Stage 9.3: no veil (same as the chat list) — the
+                // sheet's top edge read as an occluding band across
+                // the header; wallpaper/aurora continuous, glass rows
+                // carry their own tint.
+                color = Color.Transparent,
                 surround = Color.Transparent, // stage 6.7: no grey corner marks over the wallpaper
             ) { contentPadding ->
                 ContactsBody(state, syncControls, callbacks, listState, contentPadding.plusTopOf(innerPadding), listBackdrop)

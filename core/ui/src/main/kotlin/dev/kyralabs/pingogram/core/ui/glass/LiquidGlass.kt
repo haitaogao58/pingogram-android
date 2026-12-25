@@ -1202,15 +1202,32 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
         )
         else -> 0f
     }
-    val rimWidth = minOf(1.5f.dp.toPx(), cornerRadius * 0.12f).coerceAtLeast(0.5f.dp.toPx())
+    // Stage 9.3 (owner screenshot: 顶栏圆钮一圈白边, 有一块遮挡):
+    // on a small near-square surface (the 36-48dp header circles) the
+    // canonical 1.5dp diagonal rim wraps the whole disc at full
+    // strength and reads as a white outline ring, unlike the long
+    // bar pill where the gradient pools at the ends. Geometry
+    // adaptation, same family as the small-corner rule below: discs
+    // take a thinner, weaker rim so the button is tint + refraction
+    // with no drawn ring. The bar pill and its indicator are long
+    // (aspect > 1.6) and keep the canonical rim byte-identical.
+    val disc = size.minDimension <= 56.dp.toPx() &&
+        maxOf(size.width, size.height) <= size.minDimension * 1.25f &&
+        cornerRadius >= size.minDimension * 0.35f
+    val rimWidth = if (disc) {
+        0.6f.dp.toPx()
+    } else {
+        minOf(1.5f.dp.toPx(), cornerRadius * 0.12f).coerceAtLeast(0.5f.dp.toPx())
+    }
+    val rimScale = if (disc) 0.4f else 1f
     val edgeNormal = cornerRadius < size.minDimension * 0.35f &&
         maxOf(size.width, size.height) > size.minDimension * 1.6f
     val brush = if (edgeNormal) {
         Brush.verticalGradient(
             colors = listOf(
-                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (1f * h * rimScale).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h * rimScale).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h * rimScale).coerceIn(0f, 1f)),
             ),
             startY = 0f,
             endY = size.height,
@@ -1218,9 +1235,9 @@ private fun DrawScope.drawGlassHighlight(shape: Shape, press: Float) {
     } else {
         Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = (1f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.35f * h).coerceIn(0f, 1f)),
-                Color.White.copy(alpha = (0.75f * h).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (1f * h * rimScale).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.35f * h * rimScale).coerceIn(0f, 1f)),
+                Color.White.copy(alpha = (0.75f * h * rimScale).coerceIn(0f, 1f)),
             ),
             start = Offset.Zero,
             end = Offset(size.width, size.height),

@@ -375,9 +375,14 @@ private fun ChatListBody(
         // Stage 8.6/8.8: on the main chat list with no global
         // wallpaper the sheet is the solid theme surface itself — the
         // gaps between the glass rows show pure surface, no aurora
-        // gradient or arcs. With a wallpaper (and on the archive) the
-        // stage 4.4 thin veil lets it show through the gaps.
-        color = if (solidPage) pageSurface else MaterialTheme.colorScheme.surface.copy(alpha = 0.10f),
+        // gradient or arcs.
+        // Stage 9.3 (owner: 有一块遮挡): with a wallpaper (and on the
+        // archive) no veil at all — the stage 4.4 surface 0.10 sheet
+        // top edge crossed the header button row as a hard-edged
+        // occluding band over the wallpaper. Transparent sheet, the
+        // wallpaper is continuous behind title, buttons and rows;
+        // the glass rows carry their own tint for contrast.
+        color = if (solidPage) pageSurface else Color.Transparent,
         surround = if (solidPage) pageSurface else Color.Transparent,
     ) { sheetPadding ->
         // Leaves room for the folder bar above or below, read in the layout phase (FolderBarSpace).

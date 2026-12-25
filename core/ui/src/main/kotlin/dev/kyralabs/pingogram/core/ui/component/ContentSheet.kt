@@ -22,7 +22,6 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
@@ -67,11 +66,13 @@ fun ContentSheet(
         // Stage 6.7: over a global wallpaper the veil is thinner in
         // dark theme — a near-black 0.22 sheet over the (now dimmed)
         // photo read as a grey band under the title.
-        alpha = when {
-            dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri == null -> 0.52f
-            MaterialTheme.colorScheme.surface.luminance() < 0.5f -> 0.14f
-            else -> 0.22f
-        },
+        // Stage 9.3 (owner: 有一块遮挡): over a global wallpaper no
+        // veil at all, light or dark — even 0.10-0.22 left a
+        // hard-edged occluding band where the sheet top crosses the
+        // header. Wallpaper continuous; glass rows/cards carry
+        // their own tint. The aurora-only veil stays for readability
+        // over the default gradient.
+        alpha = if (dev.kyralabs.pingogram.core.ui.glass.GlassSettings.backgroundUri == null) 0.52f else 0f,
     ),
     // Stage 6.7 (owner: 暗色模式有黑印): with a global wallpaper the
     // surround must not paint — its corner squares showed through the

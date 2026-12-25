@@ -366,17 +366,16 @@ fun GlassMaterialSnackbar(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Modifier.topBarGlass(colors: TopAppBarColors?): Modifier {
-    val container = colors?.containerColor ?: Color.Transparent
-    if (container != Color.Transparent && container.alpha > 0.9f) return this
-    return canonicalGlass(
-        shape = RoundedCornerShape(bottomStart = 20.dp, bottomEnd = 20.dp),
-        tint = GlassTint.TopBar,
-        // Top bars float over scrolling content: Half tier, with the
-        // directional bottom shade instead of a grey edge (stage 4.2b).
-        sampling = GlassSampling.Half,
-        elevationHint = 1f,
-    )
+private fun Modifier.topBarGlass(@Suppress("UNUSED_PARAMETER") colors: TopAppBarColors?): Modifier {
+    // Stage 9.3 (owner: 有一块遮挡): no full-width glass strip behind
+    // top bars any more. The TopBar-tint band with its hard bottom
+    // edge covered the wallpaper across the whole header and read as
+    // an occluding slab, unlike the floating bar which is one pill.
+    // The header is title + its own glass buttons only; the wallpaper
+    // runs continuous behind them. A caller that passes an opaque
+    // container colour still gets it from Material itself (the mirrors
+    // below force transparent, as before).
+    return this
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
