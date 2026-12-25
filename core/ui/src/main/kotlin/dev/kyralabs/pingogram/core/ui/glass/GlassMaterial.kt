@@ -1254,6 +1254,9 @@ fun GlassMaterialOutlinedTextField(
 @Composable
 fun GlassMaterialSlider(
     state: androidx.compose.material3.SliderState,
+    // SliderState keeps its range internal in material3 1.5, so callers
+    // whose state range is not 0f..1f pass it here for the track fill.
+    valueRange: ClosedFloatingPointRange<Float> = 0f..1f,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     onValueChange: ((Float) -> Unit)? = null,
@@ -1310,10 +1313,10 @@ fun GlassMaterialSlider(
                         .canonicalGlass(shape = RoundedCornerShape(50), sampling = GlassSampling.Fallback)
                         .drawWithContent {
                             drawContent()
-                            val span = (st.valueRange.endInclusive - st.valueRange.start)
+                            val span = (valueRange.endInclusive - valueRange.start)
                                 .takeIf { it > 0f } ?: 1f
                             val fraction =
-                                ((st.value - st.valueRange.start) / span).coerceIn(0f, 1f)
+                                ((st.value - valueRange.start) / span).coerceIn(0f, 1f)
                             if (fraction > 0f) {
                                 drawRect(
                                     brush = Brush.horizontalGradient(

@@ -188,6 +188,7 @@ private fun SizeLimitSegment(
         }
         Slider(
             state = sliderState,
+            valueRange = 0f..AutoDownloadSizeLimits.lastIndex.toFloat(),
             onValueChange = { value ->
                 sliderState.value = value
                 val step = value.roundToInt().coerceIn(AutoDownloadSizeLimits.indices)

@@ -247,6 +247,7 @@ internal fun SizeLimitSegment(
         }
         Slider(
             state = sliderState,
+            valueRange = 0f..ExportSizeLimits.lastIndex.toFloat(),
             onValueChange = { value ->
                 sliderState.value = value
                 val next = value.roundToInt().coerceIn(ExportSizeLimits.indices)

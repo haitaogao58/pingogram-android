@@ -211,6 +211,7 @@ internal fun StepSlider(
         }
         Slider(
             state = sliderState,
+            valueRange = 0f..labels.lastIndex.toFloat(),
             onValueChange = { position ->
                 sliderState.value = position
                 val step = position.roundToInt().coerceIn(labels.indices)

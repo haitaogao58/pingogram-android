@@ -143,6 +143,7 @@ private fun SlowModeSegment(
                 }
                 Slider(
                     state = sliderState,
+                    valueRange = 0f..SlowModeDelays.lastIndex.toFloat(),
                     onValueChange = { value ->
                         val next = value.roundToInt().coerceIn(SlowModeDelays.indices)
                         if (next != step) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
